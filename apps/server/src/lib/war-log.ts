@@ -5,7 +5,7 @@ import { db } from "@/lib/db";
 import { clanInfoTable, clanWarTable } from "@/lib/db/schema";
 import { ClashAPIError, type APIClanWar, type APIWarClan } from "@repo/clashofclans-api";
 import * as Sentry from "@sentry/node";
-import { and, between, desc, eq, isNotNull, lt, sql } from "drizzle-orm";
+import { and, between, desc, eq, isNotNull, lt, or, sql } from "drizzle-orm";
 import { Redis } from "ioredis";
 
 const redis = new Redis(config.JPA_REDIS_URL);
@@ -369,11 +369,23 @@ export async function getWarLogClans() {
 }
 
 export async function listClanWars(tag: string, { limit, before }: { limit: number; before?: number }) {
+    // Pages follow the sort order, not the id: backfilled history gets higher ids than newer
+    // wars recorded live, so an `id < before` cursor repeated wars across pages.
+    const [cursor] = before
+        ? await db.select({ id: clanWarTable.id, endTime: clanWarTable.endTime }).from(clanWarTable).where(eq(clanWarTable.id, before)).limit(1)
+        : [];
     const rows = await db
         .select(summaryColumns)
         .from(clanWarTable)
-        .where(and(eq(clanWarTable.clanTag, normalizeTag(tag)), before ? lt(clanWarTable.id, before) : undefined))
-        .orderBy(desc(clanWarTable.endTime))
+        .where(
+            and(
+                eq(clanWarTable.clanTag, normalizeTag(tag)),
+                cursor
+                    ? or(lt(clanWarTable.endTime, cursor.endTime), and(eq(clanWarTable.endTime, cursor.endTime), lt(clanWarTable.id, cursor.id)))
+                    : undefined,
+            ),
+        )
+        .orderBy(desc(clanWarTable.endTime), desc(clanWarTable.id))
         .limit(limit + 1);
     return { wars: rows.slice(0, limit), hasMore: rows.length > limit };
 }
