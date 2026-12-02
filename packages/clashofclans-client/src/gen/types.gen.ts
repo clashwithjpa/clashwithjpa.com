@@ -4568,6 +4568,7 @@ export type GetAuditLogResponses = {
                 apiKeys: Array<{
                     id: string;
                     name: string | null;
+                    start: string | null;
                 }>;
                 channels: Array<{
                     id: string;
@@ -4832,6 +4833,7 @@ export type GetAuditLogEntryResponses = {
                 apiKeys: Array<{
                     id: string;
                     name: string | null;
+                    start: string | null;
                 }>;
                 channels: Array<{
                     id: string;

@@ -160,7 +160,8 @@ export function createResolver(lookup: AuditLookup) {
             }
             case "api_key": {
                 const k = id ? apiKeys.get(id) : undefined;
-                return { type: "api_key", id, name: k?.name ?? fallbackName ?? `Key ${id?.slice(0, 8) ?? "?"}`, detail: id, gone: !k };
+                // `start` is a display prefix. The key itself is only stored hashed.
+                return { type: "api_key", id, name: k?.name ?? fallbackName ?? "Unnamed key", detail: k?.start ? `${k.start}…` : null, gone: !k };
             }
             case "discord_channel": {
                 const ch = id ? channels.get(id) : undefined;

@@ -1280,6 +1280,8 @@ async function auditLogWhere(f: AuditLogFilters) {
                 ilike(auditLogTable.targetId, pattern),
                 // Tags and ids typed directly.
                 sql`${auditLogTable.subjects}::text ilike ${pattern}`,
+                eq(auditLogTable.apiKeyId, f.q),
+                ilike(auditLogTable.apiKeyName, pattern),
                 ...(users.length ? [involvesUsers(users.map((u) => u.id))] : []),
                 ...contains("clan", clans),
                 ...contains("cwl_clan", cwlClans),
@@ -1323,6 +1325,7 @@ async function resolveAuditRefs(rows: AuditLogRow[]) {
     };
     for (const r of rows) {
         add("user", r.actorId);
+        add("api_key", r.apiKeyId);
         if (r.targetType === "user") add("user", r.targetId);
         const impersonatorId = r.context?.impersonatorId;
         if (typeof impersonatorId === "string") add("user", impersonatorId);
@@ -1397,7 +1400,7 @@ async function resolveAuditRefs(rows: AuditLogRow[]) {
         seasonIds.length
             ? db.select({ id: cwlSeasonTable.id, name: cwlSeasonTable.name }).from(cwlSeasonTable).where(inArray(cwlSeasonTable.id, seasonIds))
             : [],
-        keyIds.length ? db.select({ id: apikey.id, name: apikey.name }).from(apikey).where(inArray(apikey.id, keyIds)) : [],
+        keyIds.length ? db.select({ id: apikey.id, name: apikey.name, start: apikey.start }).from(apikey).where(inArray(apikey.id, keyIds)) : [],
     ]);
 
     const live = new Map(accounts.map((a) => [a.tag, a]));

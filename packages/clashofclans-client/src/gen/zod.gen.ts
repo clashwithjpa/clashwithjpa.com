@@ -2380,6 +2380,7 @@ export const zGetAuditLogResponse = z.object({
                 z.object({
                     id: z.string(),
                     name: z.string().nullable(),
+                    start: z.string().nullable(),
                 }),
             ),
             channels: z.array(
@@ -2632,6 +2633,7 @@ export const zGetAuditLogEntryResponse = z.object({
                 z.object({
                     id: z.string(),
                     name: z.string().nullable(),
+                    start: z.string().nullable(),
                 }),
             ),
             channels: z.array(

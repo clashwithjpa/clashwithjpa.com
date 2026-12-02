@@ -2103,7 +2103,7 @@ const auditLookupSchema = z4.object({
     clans: z4.array(z4.object({ tag: z4.string(), name: z4.string().nullable(), code: z4.string() })),
     cwlClans: z4.array(z4.object({ tag: z4.string(), name: z4.string(), league: z4.string() })),
     seasons: z4.array(z4.object({ id: z4.number(), name: z4.string() })),
-    apiKeys: z4.array(z4.object({ id: z4.string(), name: z4.string().nullable() })),
+    apiKeys: z4.array(z4.object({ id: z4.string(), name: z4.string().nullable(), start: z4.string().nullable() })),
     channels: z4.array(z4.object({ id: z4.string(), name: z4.string() })),
 });
 
