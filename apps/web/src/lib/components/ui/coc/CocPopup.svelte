@@ -5,6 +5,7 @@
     import { Popover } from "@ark-ui/svelte/popover";
     import { Portal } from "@ark-ui/svelte/portal";
     import { onMount, type Snippet } from "svelte";
+    import ScrollArea from "../ScrollArea.svelte";
 
     let {
         trigger,
@@ -71,7 +72,7 @@
         side = align ? `${chosen}-${align}` : chosen;
     }
 
-    const scrollArea = "min-h-0 flex-1 overflow-x-hidden overflow-y-auto scrollbar-none [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden";
+    const scrollArea = "min-h-0 flex-1 overflow-x-hidden overflow-y-auto";
 </script>
 
 {#snippet heading()}
@@ -111,11 +112,11 @@
                     )}
                 >
                     {@render heading()}
-                    <div class={scrollArea}>
+                    <ScrollArea wrapperClass="flex min-h-0 flex-1 flex-col" class={scrollArea} tone="coc">
                         <div class={cn("w-full p-4 font-coc text-parchment", contentClass)}>
                             {@render children()}
                         </div>
-                    </div>
+                    </ScrollArea>
                 </Drawer.Content>
             </Drawer.Positioner>
         </Portal>
@@ -140,11 +141,11 @@
                     )}
                 >
                     {@render heading()}
-                    <div class={scrollArea}>
+                    <ScrollArea wrapperClass="flex min-h-0 flex-1 flex-col" class={scrollArea} tone="coc">
                         <div class={cn("w-full p-4 font-coc text-parchment", maxWidth, contentClass)}>
                             {@render children()}
                         </div>
-                    </div>
+                    </ScrollArea>
                 </Popover.Content>
             </Popover.Positioner>
         </Portal>

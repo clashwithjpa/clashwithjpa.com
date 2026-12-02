@@ -1,4 +1,5 @@
 <script lang="ts">
+    import ScrollArea from "#lib/components/ui/ScrollArea.svelte";
     import { cn } from "#lib/utils.js";
     import { Slider } from "@ark-ui/svelte/slider";
     import { onMount } from "svelte";
@@ -104,42 +105,44 @@
         </Slider.Root>
     </div>
 
-    <ul class="flex max-h-56 [scrollbar-width:none] flex-col overflow-y-auto overscroll-contain">
-        {#each TRACKS as track (track.id)}
-            {@const active = track.id === player.current.id}
-            <li>
-                <button
-                    type="button"
-                    class="flex w-full cursor-pointer items-center justify-between gap-3 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-stone-800"
-                    onclick={() => player.toggle(track)}
-                >
-                    <span class="flex min-w-0 flex-col">
-                        <span class={cn("truncate text-sm", active ? "text-lime-300" : "text-stone-200")}>{track.title}</span>
-                        <span class="truncate text-[11px] text-stone-500">{track.artist}</span>
-                    </span>
-                    <span class="shrink-0 text-stone-500">
-                        {#if track.href}
-                            <TablerExternalLink class="size-3.5" />
-                        {:else if active && player.playing}
-                            <TablerPlayerPauseFilled class="size-3.5 text-lime-300" />
-                        {:else}
-                            <TablerPlayerPlayFilled class="size-3.5" />
-                        {/if}
-                    </span>
-                </button>
-            </li>
-        {/each}
-    </ul>
+    <ScrollArea wrapperClass="-mr-3" class="max-h-56 overflow-x-hidden overscroll-contain pr-3">
+        <ul class="flex flex-col">
+            {#each TRACKS as track (track.id)}
+                {@const active = track.id === player.current.id}
+                <li>
+                    <button
+                        type="button"
+                        class="flex w-full cursor-pointer items-center justify-between gap-3 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-stone-800"
+                        onclick={() => player.toggle(track)}
+                    >
+                        <span class="flex min-w-0 flex-col">
+                            <span class={cn("truncate text-sm", active ? "text-lime-300" : "text-stone-200")}>{track.title}</span>
+                            <span class="truncate text-[11px] text-stone-500">{track.artist}</span>
+                        </span>
+                        <span class="shrink-0 text-stone-500">
+                            {#if track.href}
+                                <TablerExternalLink class="size-3.5" />
+                            {:else if active && player.playing}
+                                <TablerPlayerPauseFilled class="size-3.5 text-lime-300" />
+                            {:else}
+                                <TablerPlayerPlayFilled class="size-3.5" />
+                            {/if}
+                        </span>
+                    </button>
+                </li>
+            {/each}
+        </ul>
+    </ScrollArea>
 
     <p class="px-2 text-[11px] leading-snug text-stone-500">
         Supercell fan kit tracks are used under Supercell's
-        <a href="https://supercell.com/en/fan-content-policy/" target="_blank" rel="noopener noreferrer" class="underline hover:text-stone-300"
-            >Fan Content Policy</a
-        >. Tracks by Kevin MacLeod are from
+        <a href="https://supercell.com/en/fan-content-policy/" target="_blank" rel="noopener noreferrer" class="underline hover:text-stone-300">
+            Fan Content Policy
+        </a>. Tracks by Kevin MacLeod are from
         <a href="https://incompetech.com" target="_blank" rel="noopener noreferrer" class="underline hover:text-stone-300">incompetech.com</a>
         and licensed under
-        <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer" class="underline hover:text-stone-300"
-            >CC BY 4.0</a
-        >.
+        <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer" class="underline hover:text-stone-300">
+            CC BY 4.0
+        </a>.
     </p>
 </div>

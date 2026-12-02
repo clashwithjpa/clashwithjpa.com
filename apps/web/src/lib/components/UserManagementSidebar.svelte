@@ -1,6 +1,7 @@
 <script lang="ts">
     import { authClient } from "#lib/auth.js";
     import CardSkeleton from "#lib/components/ui/CardSkeleton.svelte";
+    import ScrollArea from "#lib/components/ui/ScrollArea.svelte";
     import Spinner from "#lib/components/ui/Spinner.svelte";
     import type { Role } from "#lib/config/roles.js";
     import { ROLE_LEVELS, roleLevel } from "#lib/config/roles.js";
@@ -278,7 +279,7 @@
         <Tabs label="Sections" options={tabs.map((key) => ({ key, label: key.charAt(0).toUpperCase() + key.slice(1) }))} bind:value={activeTab} />
     </div>
 
-    <div class="-mx-1 flex-1 scrollbar-none overflow-y-auto px-1 py-4 [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+    <ScrollArea wrapperClass="-ml-1 -mr-4 flex min-h-0 flex-1 flex-col" class="min-h-0 flex-1 overflow-x-hidden py-4 pr-4 pl-1">
         {#if activeTab === "overview"}
             <div class="space-y-4">
                 <div class="space-y-1">
@@ -565,7 +566,7 @@
                 {/await}
             {/key}
         {/if}
-    </div>
+    </ScrollArea>
 
     <div class="border-t border-stone-700/50 pt-4">
         {#if !isCurrentUser && canActOnTarget}

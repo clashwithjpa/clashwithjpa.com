@@ -22,7 +22,7 @@
     });
 </script>
 
-<div class="pointer-events-none absolute inset-0 z-10 flex items-end justify-center overflow-hidden px-4 pb-6">
+<div class="pointer-events-none absolute inset-0 z-40 flex items-end justify-center overflow-hidden px-4 pb-6">
     <div
         {...drag.attach}
         class={cn(

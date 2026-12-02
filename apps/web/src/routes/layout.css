@@ -195,15 +195,16 @@ body {
     -moz-osx-font-smoothing: grayscale;
 }
 
-/* Public pages draw their own fading page scrollbar (PageScrollbar) and admin scroll areas
-   use OverlayScrollbar, so neither reserves a strip for the native one. */
-html.overlay-scrollbar,
-[data-overlay-scrollbar] {
-    scrollbar-width: none;
-}
-html.overlay-scrollbar::-webkit-scrollbar,
-[data-overlay-scrollbar]::-webkit-scrollbar {
-    display: none;
+/* PageScrollbar and OverlayScrollbar replace the native bars. Hidden before hydration so nothing reflows. */
+@media (pointer: fine) {
+    html,
+    [data-overlay-scrollbar] {
+        scrollbar-width: none;
+    }
+    html::-webkit-scrollbar,
+    [data-overlay-scrollbar]::-webkit-scrollbar {
+        display: none;
+    }
 }
 
 ::-webkit-scrollbar {

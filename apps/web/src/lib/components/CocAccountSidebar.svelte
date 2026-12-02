@@ -3,6 +3,7 @@
     import Badge from "#lib/components/ui/Badge.svelte";
     import Button from "#lib/components/ui/Button.svelte";
     import RoleBadge from "#lib/components/ui/RoleBadge.svelte";
+    import ScrollArea from "#lib/components/ui/ScrollArea.svelte";
     import Tabs from "#lib/components/ui/Tabs.svelte";
     import Tooltip from "#lib/components/ui/Tooltip.svelte";
     import TownHall from "#lib/components/ui/TownHall.svelte";
@@ -266,7 +267,7 @@
         <Tabs label="Sections" options={tabs.map((key) => ({ key, label: key.charAt(0).toUpperCase() + key.slice(1) }))} bind:value={activeTab} />
     </div>
 
-    <div class="-mx-1 flex-1 scrollbar-none overflow-y-auto px-1 py-4 [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+    <ScrollArea wrapperClass="-ml-1 -mr-4 flex min-h-0 flex-1 flex-col" class="min-h-0 flex-1 overflow-x-hidden py-4 pr-4 pl-1">
         {#if activeTab === "overview"}
             <div class="space-y-4">
                 <!-- Owner -->
@@ -479,5 +480,5 @@
                 {@render stateBox(TablerWorldX, "Couldn't load live data")}
             {/await}
         {/if}
-    </div>
+    </ScrollArea>
 </div>

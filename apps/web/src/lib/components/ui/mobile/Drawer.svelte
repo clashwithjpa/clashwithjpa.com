@@ -5,6 +5,7 @@
     import type { Snippet } from "svelte";
     import TablerX from "~icons/tabler/x";
     import Button from "../Button.svelte";
+    import ScrollArea from "../ScrollArea.svelte";
 
     interface Props {
         open?: boolean;
@@ -88,11 +89,9 @@
                         </div>
                     {/if}
 
-                    <div
-                        class="no-drag min-h-0 flex-1 scrollbar-none overflow-x-hidden overflow-y-auto p-4 [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
-                    >
+                    <ScrollArea wrapperClass="flex min-h-0 flex-1 flex-col" class="no-drag min-h-0 flex-1 overflow-x-hidden overflow-y-auto p-4">
                         {@render children()}
-                    </div>
+                    </ScrollArea>
                 </div>
             </Drawer.Content>
         </Drawer.Positioner>

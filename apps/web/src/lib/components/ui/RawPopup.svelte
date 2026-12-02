@@ -3,6 +3,7 @@
     import { Popover } from "@ark-ui/svelte/popover";
     import { Portal } from "@ark-ui/svelte/portal";
     import { getContext, type Snippet } from "svelte";
+    import OverlayScrollbar from "./OverlayScrollbar.svelte";
     import { getPopupHost } from "./popupHost";
 
     let {
@@ -39,6 +40,8 @@
 
     const renderInline = getContext<boolean>("render-inline") ?? false;
     const host = getPopupHost();
+
+    let content = $state<HTMLElement | null>(null);
 </script>
 
 <Popover.Root
@@ -72,16 +75,20 @@
             <!-- In a host it stays at the default stacking level, below sticky table headers. -->
             <Popover.Positioner class={cn(host ? "" : renderInline ? "z-9999" : "z-60")}>
                 <Popover.Content
+                    bind:ref={content}
                     class={cn(
                         "transition-all duration-200 outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95",
                         "flex max-h-[calc(var(--available-height)-1rem)] flex-col overflow-x-hidden overflow-y-auto rounded-lg border-2 border-stone-700/50 bg-stone-900 p-4 shadow-2xl",
-                        "scrollbar-none [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden",
                         maxWidth,
                         contentClass,
                     )}
                 >
                     {@render children()}
                 </Popover.Content>
+                <!-- Outside Content, so it needs its own fade to match Content's exit -->
+                <div class={cn("transition-opacity duration-200", !open && "opacity-0")} inert={!open}>
+                    <OverlayScrollbar viewport={content} />
+                </div>
             </Popover.Positioner>
         </Portal>
     {/key}

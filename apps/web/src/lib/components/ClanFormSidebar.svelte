@@ -2,6 +2,7 @@
     import Badge from "#lib/components/ui/Badge.svelte";
     import Button from "#lib/components/ui/Button.svelte";
     import Input from "#lib/components/ui/Input.svelte";
+    import ScrollArea from "#lib/components/ui/ScrollArea.svelte";
     import Spinner from "#lib/components/ui/Spinner.svelte";
     import type { Component } from "svelte";
     import SimpleIconsDiscord from "~icons/simple-icons/discord";
@@ -99,7 +100,7 @@
         </div>
     </div>
 
-    <div class="-mx-1 flex-1 scrollbar-none overflow-y-auto px-1 py-4 [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+    <ScrollArea wrapperClass="-ml-1 -mr-4 flex min-h-0 flex-1 flex-col" class="min-h-0 flex-1 overflow-x-hidden py-4 pr-4 pl-1">
         <div class="flex flex-col gap-6">
             <!-- Clan details -->
             <section class="flex flex-col gap-3">
@@ -185,7 +186,7 @@
                 </div>
             </section>
         </div>
-    </div>
+    </ScrollArea>
 
     <div class="space-y-2 border-t border-stone-700/50 pt-4">
         <Button class="w-full gap-2" variant="base" disabled={saving || verifying || !discordFilled} onclick={onSubmit}>

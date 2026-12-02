@@ -1,4 +1,5 @@
 <script lang="ts">
+    import ScrollArea from "#lib/components/ui/ScrollArea.svelte";
     import { actionConfig, actorOf, describe, fieldLabel, type AuditEntry, type AuditResolver } from "#lib/config/auditLog.js";
     import { formatDateTime } from "#lib/utils.js";
     import TablerArrowRight from "~icons/tabler/arrow-right";
@@ -84,7 +85,7 @@
         </div>
     {/if}
 
-    <div class="-mx-1 flex-1 scrollbar-none space-y-6 overflow-y-auto px-1 pb-4 [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+    <ScrollArea wrapperClass="-ml-1 -mr-4 flex min-h-0 flex-1 flex-col" class="min-h-0 flex-1 space-y-6 overflow-x-hidden pr-4 pb-4 pl-1">
         {#if entry.changes?.length}
             <div class="space-y-2">
                 {@render sectionTitle("What changed")}
@@ -155,5 +156,5 @@
         {/if}
 
         <p class="text-xs text-stone-500">{cfg.label}</p>
-    </div>
+    </ScrollArea>
 </div>
