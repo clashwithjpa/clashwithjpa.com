@@ -3,13 +3,11 @@ ARG NODE_IMAGE=node:26-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e9670
 FROM ${NODE_IMAGE} AS base
 ENV PNPM_HOME=/pnpm \
     PATH=/pnpm:$PATH \
-    COREPACK_ENABLE_DOWNLOAD_PROMPT=0 \
     CI=true
 WORKDIR /app
 COPY package.json ./
-# Pins pnpm to the root `packageManager` and bakes it into this layer, so later
-# stages never download it again.
-RUN corepack enable && corepack install
+# Pins pnpm to the root `packageManager` in this layer, so later stages never download it again
+RUN npm install -g --allow-scripts=pnpm "$(node -p 'require("./package.json").packageManager')"
 
 FROM base AS build
 COPY pnpm-lock.yaml pnpm-workspace.yaml ./

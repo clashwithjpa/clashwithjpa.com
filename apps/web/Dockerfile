@@ -4,13 +4,11 @@ ARG CADDY_IMAGE=caddy:2.11-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d46109903
 FROM ${NODE_IMAGE} AS base
 ENV PNPM_HOME=/pnpm \
     PATH=/pnpm:$PATH \
-    COREPACK_ENABLE_DOWNLOAD_PROMPT=0 \
     CI=true
 WORKDIR /app
 COPY package.json ./
-# Pins pnpm to the root `packageManager` and bakes it into this layer, so later
-# stages never download it again.
-RUN corepack enable && corepack install
+# Pins pnpm to the root `packageManager` in this layer, so later stages never download it again
+RUN npm install -g --allow-scripts=pnpm "$(node -p 'require("./package.json").packageManager')"
 
 FROM base AS build
 COPY pnpm-lock.yaml pnpm-workspace.yaml ./
