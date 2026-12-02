@@ -28,13 +28,13 @@
         getBonusLedger,
         getCwlSeasons,
         getCwlStats,
-        getJPAClans,
-        getJPACwlClans,
+        getJpaClans,
+        getJpaCwlClans,
         setUserSeasonBonus,
         updateCocAccountStats,
-        type GetBonusDataStatus200,
-        type GetCwlSeasonsStatus200,
-        type GetCwlStatsStatus200,
+        type GetBonusDataResponse,
+        type GetCwlSeasonsResponse,
+        type GetCwlStatsResponse,
     } from "@repo/clashofclans-client";
     import { renderComponent, renderSnippet, type SortingState } from "@tanstack/svelte-table";
     import TablerCircleCheck from "~icons/tabler/circle-check";
@@ -42,10 +42,10 @@
     import TablerDownload from "~icons/tabler/download";
     import TablerShield from "~icons/tabler/shield";
 
-    type BonusRow = GetBonusDataStatus200["data"]["rows"][number] & { discordNickname?: string };
-    type Season = GetCwlSeasonsStatus200["data"]["seasons"][number];
-    type CwlStat = GetCwlStatsStatus200["data"]["stats"][number];
-    type CwlClanRecord = GetCwlStatsStatus200["data"]["clans"][number];
+    type BonusRow = GetBonusDataResponse["data"]["rows"][number] & { discordNickname?: string };
+    type Season = GetCwlSeasonsResponse["data"]["seasons"][number];
+    type CwlStat = GetCwlStatsResponse["data"]["stats"][number];
+    type CwlClanRecord = GetCwlStatsResponse["data"]["clans"][number];
     // A bonus is per Discord user per season; each row carries the set of season
     // ids its owner has been awarded (shared across that user's accounts). CWL
     // attacks/stars are live-fetched when the page loads.
@@ -269,7 +269,7 @@
 
     async function loadClans() {
         try {
-            const resp = await getJPAClans({});
+            const resp = await getJpaClans({});
             if (resp.data) {
                 clanNameByTag = Object.fromEntries(
                     Object.values(resp.data.data.clans).map((c) => [normalizeTag(c.clanTag), c.clanName ?? c.clanTag]),
@@ -282,7 +282,7 @@
 
     async function loadCwlClans() {
         try {
-            const resp = await getJPACwlClans({});
+            const resp = await getJpaCwlClans({});
             if (resp.data) {
                 const clans = Object.values(resp.data.data.clans);
                 cwlClanOptions = [

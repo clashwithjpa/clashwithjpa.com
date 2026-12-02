@@ -17,9 +17,9 @@
         getAnalyticsOverview,
         getAnalyticsUserJoins,
         getAuditLog,
-        type GetAnalyticsAdminActivityStatus200,
-        type GetAnalyticsCwlSeasonOverviewStatus200,
-        type GetAnalyticsOverviewStatus200,
+        type GetAnalyticsAdminActivityResponse,
+        type GetAnalyticsCwlSeasonOverviewResponse,
+        type GetAnalyticsOverviewResponse,
     } from "@repo/clashofclans-client";
     import { curveMonotoneX } from "d3-shape";
     import { AreaChart, BarChart } from "layerchart";
@@ -30,9 +30,9 @@
     import TablerTool from "~icons/tabler/tool";
     import type { PageProps } from "./$types";
 
-    type Overview = GetAnalyticsOverviewStatus200["data"];
-    type CwlSeason = GetAnalyticsCwlSeasonOverviewStatus200["data"];
-    type Actor = GetAnalyticsAdminActivityStatus200["data"]["data"][number];
+    type Overview = GetAnalyticsOverviewResponse["data"];
+    type CwlSeason = GetAnalyticsCwlSeasonOverviewResponse["data"];
+    type Actor = GetAnalyticsAdminActivityResponse["data"]["data"][number];
     type DailyPoint = { date: Date; count: number };
 
     let { data }: PageProps = $props();

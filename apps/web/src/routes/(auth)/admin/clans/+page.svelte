@@ -17,14 +17,14 @@
         createAdminClan,
         deleteAdminClan,
         getAdminClans,
-        getCOCClan,
+        getCocClan,
         updateAdminClan,
         verifyAdminClanDiscord,
-        type CreateAdminClanBody,
-        type GetAdminClansStatus200,
-        type GetCOCClanStatus200,
-        type UpdateAdminClanBody,
-        type VerifyAdminClanDiscordStatus200,
+        type CreateAdminClanData,
+        type GetAdminClansResponse,
+        type GetCocClanResponse,
+        type UpdateAdminClanData,
+        type VerifyAdminClanDiscordResponse,
     } from "@repo/clashofclans-client";
     import { renderSnippet } from "@tanstack/svelte-table";
     import TablerPencil from "~icons/tabler/pencil";
@@ -32,8 +32,8 @@
     import TablerShield from "~icons/tabler/shield";
     import TablerTrash from "~icons/tabler/trash";
 
-    type Clan = GetAdminClansStatus200["data"]["clans"][number];
-    type LiveClan = GetCOCClanStatus200["data"]["clan"];
+    type Clan = GetAdminClansResponse["data"]["clans"][number];
+    type LiveClan = GetCocClanResponse["data"]["clan"];
     // A clan plus its live game data: undefined while loading, null when the CoC API had nothing.
     type Row = Clan & { live: LiveClan | null | undefined };
 
@@ -73,7 +73,7 @@
 
     let form = $state<ClanForm>(emptyForm());
 
-    type DiscordResults = VerifyAdminClanDiscordStatus200["data"]["results"];
+    type DiscordResults = VerifyAdminClanDiscordResponse["data"]["results"];
     let discordResults = $state<DiscordResults | null>(null);
     let verifying = $state(false);
     let verified = $state(false);
@@ -133,7 +133,7 @@
         await Promise.all(
             tags.map(async (tag) => {
                 try {
-                    const resp = await getCOCClan({ path: { tag } });
+                    const resp = await getCocClan({ path: { tag } });
                     live[tag] = resp.data?.data.clan ?? null;
                 } catch {
                     live[tag] = null;
@@ -279,7 +279,7 @@
     }
 
     // Validate + normalise the form into a create payload (null if invalid).
-    function buildPayload(): CreateAdminClanBody | null {
+    function buildPayload(): CreateAdminClanData["body"] | null {
         let tag = form.cocClanTag.trim().toUpperCase();
         if (tag && !tag.startsWith("#")) tag = `#${tag}`;
         const code = form.cocClanCode.trim();
@@ -352,9 +352,9 @@
 
         // Send only changed fields so the audit log is accurate.
         const original = clans.find((c) => c.id === id);
-        const diff: UpdateAdminClanBody = {};
+        const diff: UpdateAdminClanData["body"] = {};
         if (original) {
-            for (const key of Object.keys(payload) as (keyof CreateAdminClanBody)[]) {
+            for (const key of Object.keys(payload) as (keyof CreateAdminClanData["body"])[]) {
                 if (original[key as keyof Clan] !== payload[key]) (diff as Record<string, unknown>)[key] = payload[key];
             }
         }

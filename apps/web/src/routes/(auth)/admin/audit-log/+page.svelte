@@ -29,14 +29,7 @@
     import { cn, errorMessage, formatDate, formatDateTime } from "#lib/utils.js";
     import { replaceState } from "$app/navigation";
     import { page } from "$app/state";
-    import {
-        getAdminUsers,
-        getAuditLog,
-        getAuditLogEntry,
-        type GetAuditLogActionKey,
-        type GetAuditLogSourceKey,
-        type GetAuditLogTargetTypeKey,
-    } from "@repo/clashofclans-client";
+    import { getAdminUsers, getAuditLog, getAuditLogEntry, type GetAuditLogData } from "@repo/clashofclans-client";
     import type { UserWithRole } from "better-auth/plugins";
     import { onMount, untrack } from "svelte";
     import TablerCheck from "~icons/tabler/check";
@@ -45,6 +38,8 @@
     import TablerRefresh from "~icons/tabler/refresh";
     import TablerSearch from "~icons/tabler/search";
     import TablerX from "~icons/tabler/x";
+
+    type AuditLogQuery = NonNullable<GetAuditLogData["query"]>;
 
     const PAGE_SIZE = 50;
 
@@ -75,10 +70,10 @@
         return {
             limit: PAGE_SIZE,
             offset,
-            action: (actionFilter || undefined) as GetAuditLogActionKey | undefined,
-            targetType: ((scope?.filter.targetType ?? targetTypeFilter) || undefined) as GetAuditLogTargetTypeKey | undefined,
+            action: (actionFilter || undefined) as AuditLogQuery["action"] | undefined,
+            targetType: ((scope?.filter.targetType ?? targetTypeFilter) || undefined) as AuditLogQuery["targetType"] | undefined,
             targetId: scope?.filter.targetId,
-            source: (sourceFilter || undefined) as GetAuditLogSourceKey | undefined,
+            source: (sourceFilter || undefined) as AuditLogQuery["source"] | undefined,
             involvingUserId: userFilter?.id,
             q: (scope?.filter.q ?? debouncedSearch.trim()) || undefined,
             after: days ? new Date(Date.now() - days * 86_400_000).toISOString() : undefined,

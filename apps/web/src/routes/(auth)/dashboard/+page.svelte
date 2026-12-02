@@ -15,14 +15,14 @@
     import { formatDate, formatDateTime } from "#lib/utils.js";
     import { page } from "$app/state";
     import {
-        getCOCPlayer,
-        getJPAClans,
-        getJPACwlClans,
+        getCocPlayer,
+        getJpaClans,
+        getJpaCwlClans,
         getUserAccounts,
         getUserCwlApplications,
         importUserAccounts,
         setUserAccountExternal,
-        type GetUserCwlApplicationsStatus200,
+        type GetUserCwlApplicationsResponse,
     } from "@repo/clashofclans-client";
     import TablerBuildingCastle from "~icons/tabler/building-castle";
     import TablerCalendarClock from "~icons/tabler/calendar-clock";
@@ -125,7 +125,7 @@
         });
     }
 
-    type CwlApplication = GetUserCwlApplicationsStatus200["data"]["applications"][number];
+    type CwlApplication = GetUserCwlApplicationsResponse["data"]["applications"][number];
 </script>
 
 <Seo title="Dashboard" />
@@ -276,7 +276,7 @@
                             style="--i:{i}"
                         >
                             <div class="flex w-full grow items-center justify-center">
-                                {#await getCOCPlayer({ path: { tag: account.cocAccountTag } })}
+                                {#await getCocPlayer({ path: { tag: account.cocAccountTag } })}
                                     {@render playerSkeleton()}
                                 {:then acc}
                                     {#if !acc.data}
@@ -352,7 +352,7 @@
 
 {#await hasPermission($session.data?.user.id, "cwl") then canApplyCWL}
     {#if canApplyCWL}
-        {#await Promise.all([getUserCwlApplications({}).unwrap(), getJPAClans({}).unwrap(), getJPACwlClans({}).unwrap()])}
+        {#await Promise.all( [getUserCwlApplications( { throwOnError: true } ).then((r) => r.data), getJpaClans( { throwOnError: true } ).then((r) => r.data), getJpaCwlClans( { throwOnError: true } ).then((r) => r.data)] )}
             <!-- With CWL closed the section usually stays hidden, so a placeholder would only flash and vanish. -->
             <div aria-busy="true" class={cwlEnabled ? "" : "hidden"}>
                 <h1 class="pb-4 text-2xl font-bold">CWL Applications</h1>

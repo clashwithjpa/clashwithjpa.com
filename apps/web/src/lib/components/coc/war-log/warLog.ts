@@ -1,11 +1,11 @@
-import type { GetWarLogClansStatus200, GetWarLogPlayersStatus200, GetWarLogWarsStatus200, GetWarLogWarStatus200 } from "@repo/clashofclans-client";
+import type { GetWarLogClansResponse, GetWarLogPlayersResponse, GetWarLogWarResponse, GetWarLogWarsResponse } from "@repo/clashofclans-client";
 
-export type WarDetail = GetWarLogWarStatus200["data"]["war"];
-export type WarSummary = GetWarLogWarsStatus200["data"]["wars"][number];
+export type WarDetail = GetWarLogWarResponse["data"]["war"];
+export type WarSummary = GetWarLogWarsResponse["data"]["wars"][number];
 export type WarAttack = WarDetail["attacks"][number];
 export type WarMember = WarDetail["clan"]["members"][number];
-export type PlayerStats = GetWarLogPlayersStatus200["data"]["players"][number];
-export type WarLogClan = GetWarLogClansStatus200["data"]["clans"][number];
+export type PlayerStats = GetWarLogPlayersResponse["data"]["players"][number];
+export type WarLogClan = GetWarLogClansResponse["data"]["clans"][number];
 export type Side = WarAttack["side"];
 
 // Checked with the dataviz palette validator against the plank surface. A green/red

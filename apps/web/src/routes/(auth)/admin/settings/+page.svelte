@@ -30,10 +30,10 @@
         testCwlPing,
         updateAdminSettings,
         updateCwlPingSettings,
-        type GetAdminSettingsStatus200,
-        type GetCwlPingSettingsStatus200,
-        type GetCwlSeasonsStatus200,
-        type PreviewCwlPingStatus200,
+        type GetAdminSettingsResponse,
+        type GetCwlPingSettingsResponse,
+        type GetCwlSeasonsResponse,
+        type PreviewCwlPingResponse,
     } from "@repo/clashofclans-client";
     import { onMount } from "svelte";
     import SimpleIconsDiscord from "~icons/simple-icons/discord";
@@ -58,10 +58,10 @@
 
     let { data }: PageProps = $props();
 
-    type Settings = GetAdminSettingsStatus200["data"]["settings"];
-    type CwlPingSettings = GetCwlPingSettingsStatus200["data"]["settings"];
-    type CwlPingPreview = PreviewCwlPingStatus200["data"];
-    type Season = GetCwlSeasonsStatus200["data"]["seasons"][number];
+    type Settings = GetAdminSettingsResponse["data"]["settings"];
+    type CwlPingSettings = GetCwlPingSettingsResponse["data"]["settings"];
+    type CwlPingPreview = PreviewCwlPingResponse["data"];
+    type Season = GetCwlSeasonsResponse["data"]["seasons"][number];
 
     let settings = $state<Settings>(null);
     let cwlPingSettings = $state<CwlPingSettings>(null);
@@ -337,10 +337,10 @@
     });
 
     function previewPing() {
-        jobs.start("cwl-ping:preview", "Checking who'd be pinged", async () => {
+        jobs.start<CwlPingPreview | undefined>("cwl-ping:preview", "Checking who'd be pinged", async () => {
             try {
                 const resp = await previewCwlPing({});
-                if (resp.data) return resp.data;
+                if (resp.data) return resp.data.data;
                 toast.error("Failed to preview CWL ping");
             } catch (e) {
                 toast.error("Failed to preview CWL ping", { description: errorMessage(e) });

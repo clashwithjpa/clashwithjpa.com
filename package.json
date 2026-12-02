@@ -29,5 +29,5 @@
         "turbo": "^2.11.13",
         "typescript": "catalog:"
     },
-    "packageManager": "pnpm@12.24.0"
+    "packageManager": "pnpm@12.25.1"
 }

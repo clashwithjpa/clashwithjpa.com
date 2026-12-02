@@ -10,10 +10,10 @@
         getApiKeyUsageEndpoints,
         getApiKeyUsageStatus,
         getApiKeyUsageSummary,
-        type GetApiKeyUsageDailyStatus200,
-        type GetApiKeyUsageEndpointsStatus200,
-        type GetApiKeyUsageStatusStatus200,
-        type GetApiKeyUsageSummaryStatus200,
+        type GetApiKeyUsageDailyResponse,
+        type GetApiKeyUsageEndpointsResponse,
+        type GetApiKeyUsageStatusResponse,
+        type GetApiKeyUsageSummaryResponse,
     } from "@repo/clashofclans-client";
     import { curveMonotoneX } from "d3-shape";
     import { AreaChart, BarChart, PieChart } from "layerchart";
@@ -22,10 +22,10 @@
 
     let { apiKey }: { apiKey: ApiKeyRow } = $props();
 
-    type Summary = GetApiKeyUsageSummaryStatus200["data"];
-    type DailyPoint = GetApiKeyUsageDailyStatus200["data"]["data"][number];
-    type EndpointPoint = GetApiKeyUsageEndpointsStatus200["data"]["data"][number];
-    type StatusPoint = GetApiKeyUsageStatusStatus200["data"]["data"][number];
+    type Summary = GetApiKeyUsageSummaryResponse["data"];
+    type DailyPoint = GetApiKeyUsageDailyResponse["data"]["data"][number];
+    type EndpointPoint = GetApiKeyUsageEndpointsResponse["data"]["data"][number];
+    type StatusPoint = GetApiKeyUsageStatusResponse["data"]["data"][number];
 
     const WINDOW_DAYS = 30;
     // Known before the stats arrive, so the skeleton can show charts or the "no requests" line up front.

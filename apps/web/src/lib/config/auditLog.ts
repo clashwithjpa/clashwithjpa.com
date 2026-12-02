@@ -1,6 +1,6 @@
 import type { Option } from "#lib/components/ui/Select.svelte";
 import type { Role } from "#lib/config/roles.js";
-import type { GetAuditLogStatus200 } from "@repo/clashofclans-client";
+import type { GetAuditLogResponse } from "@repo/clashofclans-client";
 import type { Component } from "svelte";
 import TablerArrowBackUp from "~icons/tabler/arrow-back-up";
 import TablerArrowRight from "~icons/tabler/arrow-right";
@@ -43,7 +43,7 @@ import TablerWeight from "~icons/tabler/weight";
 import TablerWorld from "~icons/tabler/world";
 import TablerX from "~icons/tabler/x";
 
-export type AuditLogData = GetAuditLogStatus200["data"];
+export type AuditLogData = GetAuditLogResponse["data"];
 export type AuditEntry = AuditLogData["entries"][number];
 export type AuditLookup = AuditLogData["lookup"];
 export type AuditAction = AuditEntry["action"];

@@ -4,23 +4,21 @@
     "private": true,
     "type": "module",
     "exports": {
-        ".": "./src/gen/index.ts"
+        ".": "./src/gen/index.ts",
+        "./client": "./src/gen/client/index.ts",
+        "./zod": "./src/gen/zod.gen.ts"
     },
     "main": "src/gen/index.ts",
     "types": "src/gen/index.ts",
     "scripts": {
-        "generate": "kubb generate"
+        "generate": "openapi-ts"
     },
     "dependencies": {
         "zod": "catalog:"
     },
     "devDependencies": {
-        "@kubb/parser-ts": "^5.28.6",
-        "@kubb/plugin-fetch": "^5.13.2",
-        "@kubb/plugin-ts": "^5.7.4",
-        "@kubb/plugin-zod": "^5.13.4",
+        "@hey-api/openapi-ts": "^0.99.0",
         "@types/node": "catalog:",
-        "kubb": "^5.28.6",
         "prettier": "catalog:",
         "typescript": "catalog:"
     },

@@ -105,8 +105,10 @@
                             x={x(tick.t)}
                             y={H - 6}
                             text-anchor={tick.h === 0 ? "start" : tick.h === 24 ? "end" : "middle"}
-                            class="fill-parchment/50 font-coc text-[10px]">{tick.h}h</text
+                            class="fill-parchment/50 font-coc text-[10px]"
                         >
+                            {tick.h}h
+                        </text>
                     {/each}
                     <line x1={PAD.l} x2={PAD.l + plotW} y1={PAD.t + plotH} y2={PAD.t + plotH} stroke="rgba(255,240,210,0.2)" />
 
@@ -123,8 +125,10 @@
                             x={x(chart.to) + 6}
                             y={y(s.total) + 4}
                             class="fill-white font-coc text-xs font-bold"
-                            style="paint-order: stroke; stroke: #000; stroke-width: 3px">{s.total}</text
+                            style="paint-order: stroke; stroke: #000; stroke-width: 3px"
                         >
+                            {s.total}
+                        </text>
                     {/each}
 
                     {#if hoverT !== null}

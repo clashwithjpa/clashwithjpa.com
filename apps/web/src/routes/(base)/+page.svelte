@@ -8,12 +8,12 @@
     import Seo from "#lib/components/ui/Seo.svelte";
     import { LINKS } from "#lib/utils/links.js";
     import { page } from "$app/state";
-    import { getCOCClan, type GetCOCClanStatus200 } from "@repo/clashofclans-client";
+    import { getCocClan, type GetCocClanResponse } from "@repo/clashofclans-client";
     import { onMount } from "svelte";
     import SimpleIconsDiscord from "~icons/simple-icons/discord";
     import type { PageProps } from "./$types";
 
-    type Clan = GetCOCClanStatus200["data"]["clan"];
+    type Clan = GetCocClanResponse["data"]["clan"];
 
     let { data }: PageProps = $props();
 
@@ -27,7 +27,7 @@
             failed = true;
             return;
         }
-        const results = await Promise.allSettled(data.clanTags.map((tag) => getCOCClan({ path: { tag } })));
+        const results = await Promise.allSettled(data.clanTags.map((tag) => getCocClan({ path: { tag } })));
         const loaded: Clan[] = [];
         for (const r of results) {
             if (r.status === "fulfilled" && r.value.data && r.value.data?.data.clan) loaded.push(r.value.data.data.clan);

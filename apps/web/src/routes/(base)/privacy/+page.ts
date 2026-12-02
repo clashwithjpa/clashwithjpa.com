@@ -4,7 +4,7 @@ import type { PageLoad } from "./$types";
 
 export const load: PageLoad = async () => {
     try {
-        const privacy = await getPrivacy({}).unwrap();
+        const privacy = (await getPrivacy({ throwOnError: true })).data;
         const markdown = privacy.data.privacy || "";
 
         const { sections } = await renderSections(markdown);

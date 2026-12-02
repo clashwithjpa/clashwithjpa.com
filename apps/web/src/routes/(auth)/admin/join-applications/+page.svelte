@@ -20,7 +20,7 @@
         deleteJoinApplication,
         getJoinApplications,
         updateJoinApplicationStatus,
-        type GetJoinApplicationsStatus200,
+        type GetJoinApplicationsResponse,
     } from "@repo/clashofclans-client";
     import TablerBolt from "~icons/tabler/bolt";
     import TablerCheck from "~icons/tabler/check";
@@ -35,7 +35,7 @@
 
     let { data }: { data: { canDelete: boolean } } = $props();
 
-    type Application = GetJoinApplicationsStatus200["data"]["applications"][number];
+    type Application = GetJoinApplicationsResponse["data"]["applications"][number];
     type Status = Application["status"];
 
     let applications = $state<Application[]>([]);

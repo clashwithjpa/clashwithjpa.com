@@ -20,7 +20,7 @@
     import { loadGuildNicknames } from "#lib/discordNicknames.js";
     import { toast } from "#lib/toast.js";
     import { formatDate } from "#lib/utils.js";
-    import { getAdminUsers, type GetAdminUsersQuery } from "@repo/clashofclans-client";
+    import { getAdminUsers, type GetAdminUsersData } from "@repo/clashofclans-client";
     import { renderComponent, type SortingState } from "@tanstack/svelte-table";
     import type { UserWithRole } from "better-auth/plugins";
     import { untrack } from "svelte";
@@ -167,7 +167,7 @@
 
     const list = new InfiniteRows<User>(async (offset, limit) => {
         const sort = sorting[0];
-        const queryParams: GetAdminUsersQuery = { limit, offset };
+        const queryParams: NonNullable<GetAdminUsersData["query"]> = { limit, offset };
         if (searchText) queryParams.search = searchText;
         if (roleFilter) queryParams.role = roleFilter;
         if (apiAccessFilter !== null) queryParams.apiAccess = String(apiAccessFilter);

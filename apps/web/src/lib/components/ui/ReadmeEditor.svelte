@@ -424,13 +424,15 @@
                 <Tabs.Trigger
                     value="editor"
                     class="flex-1 cursor-pointer py-2 text-stone-200 transition-colors duration-200 data-selected:bg-stone-800 data-selected:text-stone-50"
-                    >Editor</Tabs.Trigger
                 >
+                    Editor
+                </Tabs.Trigger>
                 <Tabs.Trigger
                     value="preview"
                     class="flex-1 cursor-pointer py-2 text-stone-200 transition-colors duration-200 data-selected:bg-stone-800 data-selected:text-stone-50"
-                    >Preview</Tabs.Trigger
                 >
+                    Preview
+                </Tabs.Trigger>
             </Tabs.List>
             <Tabs.Content value="editor" class="relative w-full flex-1 overflow-hidden">
                 <div use:attachEditor class="size-full"></div>

@@ -24,8 +24,9 @@
 <label class={cn("coc-input group flex h-10 items-center gap-2 rounded-xl border-2 border-black px-3 coc-slot", className)}>
     <span class="sr-only">{label}</span>
     {#if icon}
-        <span class="flex shrink-0 text-parchment/50 transition-colors duration-200 ease-out group-focus-within:text-[#ffcd6a]">{@render icon()}</span
-        >
+        <span class="flex shrink-0 text-parchment/50 transition-colors duration-200 ease-out group-focus-within:text-[#ffcd6a]">
+            {@render icon()}
+        </span>
     {/if}
     <input
         bind:this={input}

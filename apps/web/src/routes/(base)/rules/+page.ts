@@ -4,7 +4,7 @@ import type { PageLoad } from "./$types";
 
 export const load: PageLoad = async () => {
     try {
-        const rules = await getRules({}).unwrap();
+        const rules = (await getRules({ throwOnError: true })).data;
         const { intro, sections } = await renderSections(rules.data.rules || "# Enjoy! There are no rules.");
         return { intro, sections };
     } catch {

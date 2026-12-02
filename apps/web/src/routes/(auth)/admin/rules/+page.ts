@@ -11,6 +11,6 @@ export const load: PageLoad = async () => {
         throw error(401, "Unauthorized");
     }
 
-    const rules = await getRules({}).unwrap();
+    const rules = (await getRules({ throwOnError: true })).data;
     return { session, rules };
 };

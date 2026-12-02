@@ -21,7 +21,7 @@
 
     async function handleSave() {
         try {
-            const saved = await setPrivacy({ body: { privacy: privacyContent } }).unwrap();
+            const saved = (await setPrivacy({ body: { privacy: privacyContent }, throwOnError: true })).data;
             privacyContent = saved.data.privacy;
             toast.success("Privacy policy updated successfully");
         } catch (e) {

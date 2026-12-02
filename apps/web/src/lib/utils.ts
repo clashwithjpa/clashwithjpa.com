@@ -100,7 +100,7 @@ export function errorMessage(error: unknown): string | undefined {
     if (error && typeof error === "object") {
         const { message, error: apiError } = error as { message?: unknown; error?: unknown };
         if (typeof message === "string") return message;
-        // A failed API call's `.unwrap()` rejects with the `{ success: false, error }` body itself.
+        // A failed API call with `throwOnError` rejects with the `{ success: false, error }` body itself.
         if (typeof apiError === "string") return apiError;
     }
     return undefined;

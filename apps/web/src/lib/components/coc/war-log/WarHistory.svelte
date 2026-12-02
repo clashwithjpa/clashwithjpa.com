@@ -72,9 +72,9 @@
                     <span class="flex flex-col text-[0.7rem] leading-tight">
                         <span class="text-parchment/60">{formatShortDate(w.endTime)}</span>
                         {#if w.result}
-                            <b class={cn("text-outline", RESULT_TEXT[w.result])}
-                                >{w.result === "win" ? "Win" : w.result === "lose" ? "Lose" : "Draw"}</b
-                            >
+                            <b class={cn("text-outline", RESULT_TEXT[w.result])}>
+                                {w.result === "win" ? "Win" : w.result === "lose" ? "Lose" : "Draw"}
+                            </b>
                         {:else}
                             <b class="text-[#ffcd6a]">{isActive(w.state) ? "Live" : STATE_LABEL[w.state]}</b>
                         {/if}

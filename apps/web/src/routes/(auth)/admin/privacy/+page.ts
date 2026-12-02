@@ -11,6 +11,6 @@ export const load: PageLoad = async () => {
         throw error(401, "Unauthorized");
     }
 
-    const privacy = await getPrivacy({}).unwrap();
+    const privacy = (await getPrivacy({ throwOnError: true })).data;
     return { session, privacy };
 };

@@ -31,15 +31,15 @@
         createCwlApplication,
         deleteCwlApplicationsBulk,
         getAdminUsers,
-        getCOCClanMembers,
-        getCOCPlayer,
+        getCocClanMembers,
+        getCocPlayer,
         getCwlApplications,
         getCwlSeasons,
-        getJPAClans,
-        getJPACwlClans,
+        getJpaClans,
+        getJpaCwlClans,
         getUserCocAccountsByUserId,
         updateCocAccountWarWeight,
-        type GetCwlApplicationsStatus200,
+        type GetCwlApplicationsResponse,
     } from "@repo/clashofclans-client";
     import { renderComponent, renderSnippet, type RowSelectionState } from "@tanstack/svelte-table";
     import { untrack } from "svelte";
@@ -54,7 +54,7 @@
     import TablerUserPlus from "~icons/tabler/user-plus";
     import TablerX from "~icons/tabler/x";
 
-    type Application = GetCwlApplicationsStatus200["data"]["applications"][number] & { discordNickname?: string };
+    type Application = GetCwlApplicationsResponse["data"]["applications"][number] & { discordNickname?: string };
     type TableRow = Application & { joinedStatus: JoinStatus; wrongClan: string };
 
     let { data }: { data: { canDelete: boolean } } = $props();
@@ -180,7 +180,7 @@
 
     async function loadClans() {
         try {
-            const resp = await getJPACwlClans({});
+            const resp = await getJpaCwlClans({});
             if (resp.data) {
                 const clans = Object.values(resp.data.data.clans);
                 clanOptions = [
@@ -196,7 +196,7 @@
 
     async function loadFamilyClans() {
         try {
-            const resp = await getJPAClans({});
+            const resp = await getJpaClans({});
             if (resp.data) {
                 familyClanNameByTag = Object.fromEntries(
                     Object.values(resp.data.data.clans).map((c) => [normalizeTag(c.clanTag), c.clanName ?? c.clanTag]),
@@ -272,7 +272,7 @@
                 linkedAccounts = await Promise.all(
                     resp.data.data.accounts.map(async (acc) => {
                         try {
-                            const { player } = (await getCOCPlayer({ path: { tag: acc.cocAccountTag } }).unwrap()).data;
+                            const { player } = (await getCocPlayer({ path: { tag: acc.cocAccountTag }, throwOnError: true })).data.data;
                             return {
                                 cocAccountTag: acc.cocAccountTag,
                                 isExternal: acc.isExternal,
@@ -507,7 +507,7 @@
             const results = await Promise.all(
                 missing.map(async (tag): Promise<readonly [string, RosterEntry]> => {
                     try {
-                        const resp = await getCOCClanMembers({ path: { tag } });
+                        const resp = await getCocClanMembers({ path: { tag } });
                         if (resp.data) {
                             return [tag, { ok: true, tags: new Set(resp.data.data.clanMembers.items.map((m) => normalizeTag(m.tag))) }];
                         }

@@ -73,8 +73,9 @@
             {#each visible as option (option.value)}
                 <label class="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 transition-colors hover:bg-stone-700/50">
                     <Input type="checkbox" checked={selected.includes(option.value)} onchange={() => toggle(option.value)} />
-                    <span class={cn("min-w-0 flex-1 truncate", option.value === "" ? "text-stone-400 italic" : "text-stone-200")}>{option.label}</span
-                    >
+                    <span class={cn("min-w-0 flex-1 truncate", option.value === "" ? "text-stone-400 italic" : "text-stone-200")}>
+                        {option.label}
+                    </span>
                     <span class="shrink-0 text-xs text-stone-500">{option.count}</span>
                 </label>
             {:else}

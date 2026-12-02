@@ -6,7 +6,7 @@
     import Icon from "#lib/components/ui/Icon.svelte";
     import Seo from "#lib/components/ui/Seo.svelte";
     import { page } from "$app/state";
-    import { getCOCClan, getCOCClanCurrentWar } from "@repo/clashofclans-client";
+    import { getCocClan, getCocClanCurrentWar } from "@repo/clashofclans-client";
     import { onMount } from "svelte";
     import type { PageProps } from "./$types";
 
@@ -22,13 +22,13 @@
     let now = $state(Date.now());
 
     async function load(tag: string): Promise<WarEntry | null> {
-        const war = await getCOCClanCurrentWar({ path: { tag } })
+        const war = await getCocClanCurrentWar({ path: { tag } })
             .then((r) => (r.data ? r.data.data.currentWar : null))
             .catch(() => null);
         if (war?.clan?.name) return { tag, name: war.clan.name, badge: war.clan.badgeUrls.large, war };
 
         // Outside a war the response carries no clan details, so the name and badge come from the clan itself.
-        const clan = await getCOCClan({ path: { tag } })
+        const clan = await getCocClan({ path: { tag } })
             .then((r) => (r.data ? r.data.data.clan : null))
             .catch(() => null);
         return clan ? { tag, name: clan.name, badge: clan.badgeUrls.large, war } : null;

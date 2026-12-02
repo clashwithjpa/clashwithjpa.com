@@ -31,9 +31,9 @@
         updateCocAccountExternal,
         updateCocAccountStats,
         updateCocAccountWarWeight,
-        type GetAdminCocAccountsStatus200,
-        type SyncCocAccountsStatus200,
-        type SyncCocAccountWarWeightsStatus200,
+        type GetAdminCocAccountsResponse,
+        type SyncCocAccountsResponse,
+        type SyncCocAccountWarWeightsResponse,
     } from "@repo/clashofclans-client";
     import { renderComponent, renderSnippet, type RowSelectionState, type SortingState } from "@tanstack/svelte-table";
     import { untrack } from "svelte";
@@ -47,9 +47,9 @@
     import TablerUserPlus from "~icons/tabler/user-plus";
     import TablerX from "~icons/tabler/x";
 
-    type SyncResult = SyncCocAccountsStatus200["data"];
-    type WarWeightSyncResult = SyncCocAccountWarWeightsStatus200["data"];
-    type Account = GetAdminCocAccountsStatus200["data"]["accounts"][number] & { discordNickname?: string };
+    type SyncResult = SyncCocAccountsResponse["data"];
+    type WarWeightSyncResult = SyncCocAccountWarWeightsResponse["data"];
+    type Account = GetAdminCocAccountsResponse["data"]["accounts"][number] & { discordNickname?: string };
 
     let { data }: { data: { canDelete: boolean } } = $props();
 

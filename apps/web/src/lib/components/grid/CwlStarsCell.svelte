@@ -56,8 +56,10 @@
                             {#if stealRounds.includes(d.round)}
                                 <span
                                     class="ml-1 rounded border border-orange-700/50 bg-orange-900 px-1 text-[10px] text-orange-200"
-                                    title="#{d.firstOpenPosition} was still untouched">star steal</span
+                                    title="#{d.firstOpenPosition} was still untouched"
                                 >
+                                    star steal
+                                </span>
                             {/if}
                         </span>
                         <span class="truncate text-stone-400">{d.defenderName} · TH{d.defenderTh} · {d.destruction}%</span>

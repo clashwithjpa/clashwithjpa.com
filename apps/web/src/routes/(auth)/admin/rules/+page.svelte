@@ -21,7 +21,7 @@
 
     async function handleSave() {
         try {
-            const saved = await setRules({ body: { rules: rulesContent } }).unwrap();
+            const saved = (await setRules({ body: { rules: rulesContent }, throwOnError: true })).data;
             rulesContent = saved.data.rules;
             toast.success("Rules updated successfully");
         } catch (e) {

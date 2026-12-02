@@ -75,9 +75,9 @@
 {/snippet}
 
 {#snippet starsCell(m: WarMember)}
-    <span title="{m.newStars} new of {m.stars} stars"
-        ><b class="text-white">{m.newStars}</b><span class="text-parchment/60">{` / ${m.stars}`}</span></span
-    >
+    <span title="{m.newStars} new of {m.stars} stars">
+        <b class="text-white">{m.newStars}</b><span class="text-parchment/60">{` / ${m.stars}`}</span>
+    </span>
 {/snippet}
 
 {#snippet defenseCell(m: WarMember)}

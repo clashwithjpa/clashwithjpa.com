@@ -27,7 +27,7 @@
     import { PUBLIC_SERVER_URL } from "$app/env/public";
     import { goto } from "$app/navigation";
     import { page } from "$app/state";
-    import { getFWAClanPoints, getWarLogClans, getWarLogWar, getWarLogWars } from "@repo/clashofclans-client";
+    import { getFwaClanPoints, getWarLogClans, getWarLogWar, getWarLogWars } from "@repo/clashofclans-client";
     import { onMount, tick, untrack } from "svelte";
     import type { PageProps } from "./$types";
 
@@ -142,7 +142,7 @@
         const opponent = liveOpponent;
         if (!opponent) return;
         let cancelled = false;
-        getFWAClanPoints({ path: { tag: data.tag } })
+        getFwaClanPoints({ path: { tag: data.tag } })
             .then((r) => {
                 const m = r.data ? r.data.data.points?.matchup : null;
                 if (!cancelled && m?.winner && m.opponent.tag.toUpperCase() === opponent.toUpperCase()) {

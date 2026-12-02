@@ -10,7 +10,7 @@
     import { toast } from "#lib/toast.js";
     import { errorMessage } from "#lib/utils.js";
     import { Field } from "@ark-ui/svelte/field";
-    import { applyCwl, getCOCPlayer, getJPAClans, getUserAccounts } from "@repo/clashofclans-client";
+    import { applyCwl, getCocPlayer, getJpaClans, getUserAccounts } from "@repo/clashofclans-client";
 
     let options: (Option & { warWeight: number; clanTag?: string; isExternal: boolean })[] = $state([]);
     let clanOptions: Option[] = $state([]);
@@ -53,11 +53,11 @@
     };
 
     async function setOptions() {
-        const { accounts } = (await getUserAccounts({}).unwrap()).data;
+        const { accounts } = (await getUserAccounts({ throwOnError: true })).data.data;
         const accsInfo = await Promise.all(
             accounts.map(async (acc) => {
                 try {
-                    const { player } = (await getCOCPlayer({ path: { tag: acc.cocAccountTag } }).unwrap()).data;
+                    const { player } = (await getCocPlayer({ path: { tag: acc.cocAccountTag }, throwOnError: true })).data.data;
                     return {
                         tag: acc.cocAccountTag,
                         name: player.name,
@@ -89,7 +89,7 @@
     }
 
     async function setClanOptions() {
-        const { clans } = (await getJPAClans({}).unwrap()).data;
+        const { clans } = (await getJpaClans({ throwOnError: true })).data.data;
         Object.values(clans).forEach((clan) => {
             clanOptions.push({ label: `${clan.clanTag} - ${clan.clanName}`, value: clan.clanTag });
         });
@@ -200,9 +200,9 @@
                 {#if selectedAccountWeight !== null}
                     <div class="flex flex-col gap-1">
                         <span class="text-sm font-medium">Account Weight</span>
-                        <span class="rounded-lg border-2 border-stone-700/50 bg-stone-900/50 px-4 py-2 text-base text-stone-300"
-                            >{selectedAccountWeight.toLocaleString()}</span
-                        >
+                        <span class="rounded-lg border-2 border-stone-700/50 bg-stone-900/50 px-4 py-2 text-base text-stone-300">
+                            {selectedAccountWeight.toLocaleString()}
+                        </span>
                         <span class="text-xs text-stone-400">Using saved war weight from your account</span>
                     </div>
                 {/if}
@@ -221,9 +221,9 @@
                     {#if fieldErrors.preferenceNum}
                         <Field.ErrorText class="text-xs text-red-400">{fieldErrors.preferenceNum}</Field.ErrorText>
                     {:else}
-                        <Field.HelperText class="text-xs text-stone-400"
-                            >Lower number means higher preference for CWL bonus if signing up with multiple accounts</Field.HelperText
-                        >
+                        <Field.HelperText class="text-xs text-stone-400">
+                            Lower number means higher preference for CWL bonus if signing up with multiple accounts
+                        </Field.HelperText>
                     {/if}
                 </Field.Root>
 

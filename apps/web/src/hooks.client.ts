@@ -49,7 +49,7 @@ function reloadIntoNewBuild(error: unknown) {
 }
 
 export const init: ClientInit = () => {
-    client.setConfig({ baseURL: PUBLIC_SERVER_URL, credentials: "include" });
+    client.setConfig({ baseUrl: PUBLIC_SERVER_URL, credentials: "include" });
 };
 
 export const handleError: HandleClientError = ({ kind, error, event }) => {

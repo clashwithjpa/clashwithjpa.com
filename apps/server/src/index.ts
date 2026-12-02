@@ -335,6 +335,8 @@ app.get(
     "/",
     Scalar(() => {
         return {
+            // Pinned since 1.85.0 changed Kepler's palette and fonts.
+            cdn: "https://cdn.jsdelivr.net/npm/@scalar/api-reference@1.84.0",
             pageTitle: "ClashWithJPA API Documentation",
             url: "/openapi.json",
             theme: "kepler",
@@ -342,6 +344,9 @@ app.get(
                 disabled: true,
             },
             darkMode: true,
+            hideDarkModeToggle: true,
+            showDeveloperTools: "never",
+            authentication: { preferredSecurityScheme: "x-api-key" },
             favicon: "https://avatars.githubusercontent.com/u/154704188?s=200&v=4",
             showOperationId: true,
             metaData: {

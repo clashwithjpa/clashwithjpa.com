@@ -8,12 +8,12 @@
     import Icon from "#lib/components/ui/Icon.svelte";
     import Seo from "#lib/components/ui/Seo.svelte";
     import { page } from "$app/state";
-    import { getCOCClan, type GetCOCClanStatus200 } from "@repo/clashofclans-client";
+    import { getCocClan, type GetCocClanResponse } from "@repo/clashofclans-client";
     import { onMount } from "svelte";
     import TablerSearch from "~icons/tabler/search";
     import type { PageProps } from "./$types";
 
-    type Clan = GetCOCClanStatus200["data"]["clan"];
+    type Clan = GetCocClanResponse["data"]["clan"];
     type SortKey = "level" | "trophies" | "space";
 
     let { data }: PageProps = $props();
@@ -27,7 +27,7 @@
     let sort = $state<SortKey>("level");
 
     onMount(async () => {
-        const results = await Promise.allSettled(tags.map((tag) => getCOCClan({ path: { tag } })));
+        const results = await Promise.allSettled(tags.map((tag) => getCocClan({ path: { tag } })));
         clans = results.flatMap((r) => (r.status === "fulfilled" && r.value.data && r.value.data?.data.clan ? [r.value.data.data.clan] : []));
         loading = false;
     });

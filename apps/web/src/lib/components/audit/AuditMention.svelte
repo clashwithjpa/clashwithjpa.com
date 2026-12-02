@@ -83,8 +83,8 @@
 <HoverCard placement="top" maxWidth="max-w-72" class="inline p-0 align-baseline" contentClass="w-64 p-3">
     {#snippet trigger()}
         <!-- Inline elements only: this sits inside the hover card's <button> trigger, mid-sentence. -->
-        <span class="whitespace-nowrap"
-            >{#if resolved.user && !resolved.user.ghost}<img
+        <span class="whitespace-nowrap">
+            {#if resolved.user && !resolved.user.ghost}<img
                     src={resolved.user.image ?? `https://api.dicebear.com/9.x/identicon/svg?seed=${encodeURIComponent(resolved.user.name)}`}
                     alt=""
                     class="mr-1 inline size-4 rounded-full align-[-3px] ring-1 ring-stone-700"
@@ -99,9 +99,11 @@
                 class={cn(
                     "font-semibold text-stone-50 decoration-stone-500 underline-offset-2 hover:underline",
                     resolved.gone && "font-medium text-stone-400 italic",
-                )}>{resolved.name}</span
-            ></span
-        >
+                )}
+            >
+                {resolved.name}
+            </span>
+        </span>
     {/snippet}
 
     <div class="flex flex-col gap-3">

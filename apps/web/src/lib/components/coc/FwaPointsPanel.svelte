@@ -1,10 +1,10 @@
 <script lang="ts">
     import Icon from "#lib/components/ui/Icon.svelte";
     import { cn } from "#lib/utils.js";
-    import { getFWAClanPoints, type GetFWAClanPointsStatus200 } from "@repo/clashofclans-client";
+    import { getFwaClanPoints, type GetFwaClanPointsResponse } from "@repo/clashofclans-client";
     import { onMount } from "svelte";
 
-    type Points = NonNullable<GetFWAClanPointsStatus200["data"]["points"]>;
+    type Points = NonNullable<GetFwaClanPointsResponse["data"]["points"]>;
 
     let { tag }: { tag: string } = $props();
 
@@ -15,8 +15,8 @@
 
     onMount(async () => {
         try {
-            const res = await getFWAClanPoints({ path: { tag } });
-            if (!res.data) throw new Error(`FWA points request failed with ${res.status}`);
+            const res = await getFwaClanPoints({ path: { tag } });
+            if (!res.data) throw new Error(`FWA points request failed with ${res.response?.status}`);
             points = res.data.data.points;
             status = points ? "ready" : "missing";
         } catch {
@@ -81,9 +81,9 @@
                 {@render label(`Win calculator${m.sync ? ` · Sync #${m.sync}` : ""}`)}
                 <div class="flex flex-col gap-2 rounded-xl p-3 coc-slot">
                     <div class="flex items-center justify-between gap-2 text-sm">
-                        <span class={cn("truncate font-bold text-outline", m.winner === "clan" ? "text-[#b9f07a]" : "text-white")}
-                            >{points.clan.name}</span
-                        >
+                        <span class={cn("truncate font-bold text-outline", m.winner === "clan" ? "text-[#b9f07a]" : "text-white")}>
+                            {points.clan.name}
+                        </span>
                         <span class="shrink-0 text-xs text-parchment/60">vs</span>
                         <span class={cn("truncate text-right font-bold text-outline", m.winner === "opponent" ? "text-[#b9f07a]" : "text-white")}>
                             {m.opponent.name}

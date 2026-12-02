@@ -16,7 +16,7 @@
         deleteAdminCwlClan,
         getAdminCwlClans,
         syncAdminCwlClanLeagues,
-        type GetAdminCwlClansStatus200,
+        type GetAdminCwlClansResponse,
     } from "@repo/clashofclans-client";
     import TablerPlus from "~icons/tabler/plus";
     import TablerRefresh from "~icons/tabler/refresh";
@@ -24,7 +24,7 @@
     import TablerTrash from "~icons/tabler/trash";
     import TablerX from "~icons/tabler/x";
 
-    type CwlClan = GetAdminCwlClansStatus200["data"]["clans"][number];
+    type CwlClan = GetAdminCwlClansResponse["data"]["clans"][number];
     type LeagueTier = { key: string; label: string; variant: "red" | "purple" | "blue" | "yellow" | "orange" | "ghost"; order: number };
 
     const LEAGUE_TIERS: LeagueTier[] = [

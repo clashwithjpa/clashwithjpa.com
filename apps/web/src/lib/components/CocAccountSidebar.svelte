@@ -9,7 +9,7 @@
     import type { Role } from "#lib/config/roles.js";
     import { toast } from "#lib/toast.js";
     import { num, str } from "#lib/utils.js";
-    import { getCOCPlayer, type GetCOCPlayerStatus200 } from "@repo/clashofclans-client";
+    import { getCocPlayer, type GetCocPlayerResponse } from "@repo/clashofclans-client";
     import type { Component } from "svelte";
     import TablerActivity from "~icons/tabler/activity";
     import TablerBuildingBank from "~icons/tabler/building-bank";
@@ -57,10 +57,10 @@
     let copied = $state(false);
 
     // Fetched once per account; switching tabs re-awaits the same resolved promise (no refetch).
-    let playerRequest = $derived(getCOCPlayer({ path: { tag: account.cocAccountTag } }));
+    let playerRequest = $derived(getCocPlayer({ path: { tag: account.cocAccountTag } }));
 
     // Resolved live player, used to backfill any CoC field the caller didn't pass.
-    type PlayerData = GetCOCPlayerStatus200["data"]["player"];
+    type PlayerData = GetCocPlayerResponse["data"]["player"];
     let player = $state<PlayerData | null>(null);
     let playerLoading = $state(false);
     $effect(() => {
