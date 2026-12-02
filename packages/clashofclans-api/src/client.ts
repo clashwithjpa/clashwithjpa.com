@@ -113,22 +113,28 @@ export class ClashOfClansAPI {
             url += `?${params.toString()}`;
         }
 
-        const response = await fetch(url, {
-            method,
-            headers: {
-                Authorization: `Bearer ${this.apiToken}`,
-                Accept: "application/json",
-                ...(options?.body ? { "Content-Type": "application/json" } : {}),
-            },
-            ...(options?.body ? { body: JSON.stringify(options.body) } : {}),
-        });
+        let data: T;
+        try {
+            const response = await fetch(url, {
+                method,
+                headers: {
+                    Authorization: `Bearer ${this.apiToken}`,
+                    Accept: "application/json",
+                    ...(options?.body ? { "Content-Type": "application/json" } : {}),
+                },
+                ...(options?.body ? { body: JSON.stringify(options.body) } : {}),
+            });
 
-        if (!response.ok) {
-            const errorBody = await response.text().catch(() => "Unknown error");
-            throw new ClashAPIError(response.status, errorBody, path);
+            if (!response.ok) {
+                const errorBody = await response.text().catch(() => "Unknown error");
+                throw new ClashAPIError(response.status, errorBody, path);
+            }
+
+            data = (await response.json()) as T;
+        } catch (error) {
+            if (error instanceof ClashAPIError) throw error;
+            throw new ClashAPIError(0, error instanceof Error ? error.message : String(error), path, { cause: error });
         }
-
-        const data = (await response.json()) as T;
 
         // Cache GET responses
         if (method === "GET") {
@@ -521,12 +527,13 @@ export class ClashOfClansAPI {
  * Structured error for CoC API failures.
  */
 export class ClashAPIError extends Error {
+    /** HTTP status, or 0 when the request never got a full response. */
     public status: number;
     public body: string;
     public path: string;
 
-    constructor(status: number, body: string, path: string) {
-        super(`CoC API error ${status} on ${path}: ${body}`);
+    constructor(status: number, body: string, path: string, options?: ErrorOptions) {
+        super(`CoC API error ${status} on ${path}: ${body}`, options);
         this.name = "ClashAPIError";
         this.status = status;
         this.body = body;

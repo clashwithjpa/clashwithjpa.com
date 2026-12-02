@@ -23,8 +23,30 @@ Sentry.init({
               httpBodies: [],
               urlQueryParams: identityHeaders,
           },
+    ignoreErrors: [
+        /^(TypeError: )?(Failed to fetch|Load failed|NetworkError when attempting to fetch resource)/,
+        /dynamically imported module|Importing a module script failed|Unable to preload CSS/,
+        /__firefox__|window\.ethereum/,
+    ],
     debug: false,
 });
+
+const STALE_BUILD = /dynamically imported module|Importing a module script failed|Unable to preload CSS/;
+const RELOADED_KEY = "jpa:stale-build-reload";
+
+// At most once a minute, so a chunk that's really missing can't loop reloads.
+function reloadIntoNewBuild(error: unknown) {
+    if (!(error instanceof Error) || !STALE_BUILD.test(error.message)) return false;
+    try {
+        const last = Number(sessionStorage.getItem(RELOADED_KEY) ?? 0);
+        if (Date.now() - last < 60_000) return false;
+        sessionStorage.setItem(RELOADED_KEY, String(Date.now()));
+    } catch {
+        return false;
+    }
+    location.reload();
+    return true;
+}
 
 export const init: ClientInit = () => {
     client.setConfig({ baseURL: PUBLIC_SERVER_URL, credentials: "include" });
@@ -33,6 +55,7 @@ export const init: ClientInit = () => {
 export const handleError: HandleClientError = ({ kind, error, event }) => {
     // `error(...)` calls and framework errors (404s and the like) are expected and safe to show as-is.
     if (kind === "app" || kind === "framework") return error;
+    if (reloadIntoNewBuild(error)) return { message: "Loading the latest version…" };
 
     const errorId = crypto.randomUUID();
     Sentry.captureException(error, {
