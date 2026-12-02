@@ -2,6 +2,48 @@
 
 All notable changes to this project are documented in this file.
 
+## [2.7.0] - 2026-12-02
+
+### Features
+
+- **audit:** Restyle the flow and fix API key refs ([263dac7](https://git.bymini.dev/clashwithjpa/clashwithjpa.com/commit/263dac7b53b5a124ae9f7849f7ebf81ee82afd6d))
+- **web:** Overlay scrollbars for inner scroll areas ([feb15bb](https://git.bymini.dev/clashwithjpa/clashwithjpa.com/commit/feb15bba9932497d26232d2aae0f771d16c5f2ce))
+- **audit:** Rebuild audit log with real before/after changes ([1c3dad3](https://git.bymini.dev/clashwithjpa/clashwithjpa.com/commit/1c3dad30e59a9bc56b42b606a3826b9b141095df))
+
+### Bug Fixes
+
+- **docker:** Install pnpm with npm ([1c7cd5c](https://git.bymini.dev/clashwithjpa/clashwithjpa.com/commit/1c7cd5c14a6fcf5c8946eda36bdbfff325f8987e))
+- **web:** Fullscreen on iOS Safari and inline select edits ([5cdc1a7](https://git.bymini.dev/clashwithjpa/clashwithjpa.com/commit/5cdc1a79f3da758bad7df5e7e07c6043feac5f38))
+- **sentry:** Filter CoC API and network noise ([95ee994](https://git.bymini.dev/clashwithjpa/clashwithjpa.com/commit/95ee994a9ac4d0d67cf10733a86fd933b6ad50b2))
+- **war-log:** Page by end time, not id ([39fe524](https://git.bymini.dev/clashwithjpa/clashwithjpa.com/commit/39fe524b6bba92e84b65f0ab21f819de92f7f26c))
+- **deps:** Update all non-major dependencies ([8800844](https://git.bymini.dev/clashwithjpa/clashwithjpa.com/commit/8800844eade7dde2aaa82a74a5e5bafb708a1c36))
+- **web:** Keep checkboxes from covering sticky table headers ([211b7ca](https://git.bymini.dev/clashwithjpa/clashwithjpa.com/commit/211b7cac7c685897b699da525212bb1593b03812))
+
+### Documentation
+
+- Update README ([7ffda1b](https://git.bymini.dev/clashwithjpa/clashwithjpa.com/commit/7ffda1b25e04cbac78c9618074f411a325455d76))
+
+### Build
+
+- Rework Justfile ([c711388](https://git.bymini.dev/clashwithjpa/clashwithjpa.com/commit/c711388f240703ecd1c9be6c6a52ad028cd4bb31))
+- **db:** Upgrade to Postgres 19 ([8bf19ad](https://git.bymini.dev/clashwithjpa/clashwithjpa.com/commit/8bf19ad4e73a3e342afe941b31090f840caeaab2))
+- **deps:** Update to Node 26, Capacitor 9 and hey-api ([d91d023](https://git.bymini.dev/clashwithjpa/clashwithjpa.com/commit/d91d0234d07a2079e0dddda538c6229be295d9b8))
+
+### Dependencies
+
+- **deps:** Lock file maintenance ([d09b36f](https://git.bymini.dev/clashwithjpa/clashwithjpa.com/commit/d09b36fbfef4ac9f14480934cd45ca6aad6c9bfd))
+- **deps:** Update digests ([59b5f72](https://git.bymini.dev/clashwithjpa/clashwithjpa.com/commit/59b5f728bbf392d717e3f1a1512b4e6993d6deac))
+- **deps:** Update digests ([91247c8](https://git.bymini.dev/clashwithjpa/clashwithjpa.com/commit/91247c86911d2fe84856305109a6ccf075029561))
+- **deps:** Lock file maintenance ([427f4fc](https://git.bymini.dev/clashwithjpa/clashwithjpa.com/commit/427f4fc69ccff4c4219a6de6dde2c88c57e8d426))
+- **deps:** Lock file maintenance ([9461204](https://git.bymini.dev/clashwithjpa/clashwithjpa.com/commit/946120442de5cfab3cb9730bf76c461856f760d8))
+- **deps:** Update digests ([b138b1f](https://git.bymini.dev/clashwithjpa/clashwithjpa.com/commit/b138b1fd0b423f1b225f51b998441221c31671ef))
+- **deps:** Lock file maintenance ([6f4d861](https://git.bymini.dev/clashwithjpa/clashwithjpa.com/commit/6f4d861258d15e6b59e48e03a2572e539b70e8c9))
+- **deps:** Lock file maintenance ([acecc09](https://git.bymini.dev/clashwithjpa/clashwithjpa.com/commit/acecc097ab22d41ee3ebe1becb2d6bce0d76a7ad))
+- **deps:** Lock file maintenance ([455f550](https://git.bymini.dev/clashwithjpa/clashwithjpa.com/commit/455f55050c7afdcdd963e4705776253beb91d1fe))
+- **deps:** Update digests ([2fa9786](https://git.bymini.dev/clashwithjpa/clashwithjpa.com/commit/2fa9786c4d1e0bb13ef1511b999a498033443ebf))
+- **deps:** Lock file maintenance ([2584535](https://git.bymini.dev/clashwithjpa/clashwithjpa.com/commit/2584535d32ef618552d5fe1ea3d9d0acfa9bc00d))
+- **deps:** Update digests ([aa5d89b](https://git.bymini.dev/clashwithjpa/clashwithjpa.com/commit/aa5d89bbf9c6af143aa6af168682f4dc00a55b42))
+- **deps:** Update dependency better-auth to ^1.7.12 [security] ([c95809b](https://git.bymini.dev/clashwithjpa/clashwithjpa.com/commit/c95809bf967471e3a150e2dcd50bb3e8854ba916))
 ## [2.6.1] - 2026-10-26
 
 ### Refactor
