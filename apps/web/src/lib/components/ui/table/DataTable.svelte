@@ -542,7 +542,13 @@
                                         {#if meta?.edit?.type === "select"}
                                             <Select
                                                 options={meta.edit.options?.() ?? []}
-                                                bind:value={editing.value}
+                                                bind:value={
+                                                    // The closing menu still reads this after a commit has cleared `editing`
+                                                    () => editing?.value ?? "",
+                                                    (v) => {
+                                                        if (editing) editing.value = v;
+                                                    }
+                                                }
                                                 bind:open={editorOpen}
                                                 onValueChange={(v) => {
                                                     commitEdit(cell, v);

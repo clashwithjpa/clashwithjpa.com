@@ -14,10 +14,13 @@
     import { player } from "../music/player.svelte";
 
     let isFullscreen = $state(false);
+    // iPhone Safari has no element fullscreen at all, so the button stays hidden there.
+    let canFullscreen = $state(false);
     let video = $state<HTMLVideoElement | null>(null);
     let videoPlaying = $state(false);
 
     onMount(() => {
+        canFullscreen = document.fullscreenEnabled && typeof document.documentElement.requestFullscreen === "function";
         const sync = () => (isFullscreen = !!document.fullscreenElement);
         sync();
         document.addEventListener("fullscreenchange", sync);
@@ -62,13 +65,15 @@
         {/if}
     </Button>
 
-    <Button tooltip="Toggle fullscreen" tooltipPlacement="top" class={btn} size="" onclick={toggleFullscreen}>
-        {#if isFullscreen}
-            <TablerMinimize class="size-6" />
-        {:else}
-            <TablerMaximize class="size-6" />
-        {/if}
-    </Button>
+    {#if canFullscreen}
+        <Button tooltip="Toggle fullscreen" tooltipPlacement="top" class={btn} size="" onclick={toggleFullscreen}>
+            {#if isFullscreen}
+                <TablerMinimize class="size-6" />
+            {:else}
+                <TablerMaximize class="size-6" />
+            {/if}
+        </Button>
+    {/if}
 
     {#if video}
         <Button tooltip="Toggle background video" tooltipPlacement="top" class={btn} size="" onclick={toggleVideo}>
