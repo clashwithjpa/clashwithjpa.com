@@ -336,7 +336,7 @@ app.get(
     Scalar(() => {
         return {
             // Pinned since 1.85.0 changed Kepler's palette and fonts.
-            cdn: "https://cdn.jsdelivr.net/npm/@scalar/api-reference@1.84.0",
+            cdn: "https://cdn.jsdelivr.net/npm/@scalar/api-reference@1.86.1",
             pageTitle: "ClashWithJPA API Documentation",
             url: "/openapi.json",
             theme: "kepler",
