@@ -17,8 +17,8 @@ catalog:
   "@types/node": ^26.6.11
   better-auth: ^1.7.29
   eslint: ^10.16.0
-  ioredis: ^6.1.0
-  prettier: ^3.10.1
+  ioredis: ^6.1.1
+  prettier: ^3.10.2
   prettier-plugin-svelte: ^4.2.0
   prettier-plugin-tailwindcss: ^0.8.1
   tsc-alias: ^1.9.12
