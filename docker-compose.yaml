@@ -92,7 +92,7 @@ services:
 
   spotlight:
     container_name: spotlight
-    image: ghcr.io/getsentry/spotlight:latest@sha256:8c0db1d8ce11db8587b70bc1971cd731d0a71b37214de3ad322e28183f2e5a2c
+    image: ghcr.io/getsentry/spotlight:latest@sha256:2e8bcd1b00b51e76af355b71eda3fabca33a411cdc026aa730b9a1a5d4966845
     restart: unless-stopped
     ports:
       - 8969:8969
