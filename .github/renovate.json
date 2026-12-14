@@ -33,25 +33,12 @@
             "groupName": "drizzle"
         },
         {
-            "description": "Scalar restyles its themes in minors (1.85.0 changed Kepler), so the docs' pinned version waits for a tick.",
-            "matchPackageNames": ["@scalar/api-reference"],
-            "dependencyDashboardApproval": true
-        },
-        {
             "description": "Capacitor owns the native projects. cap sync rewrites these files, and their Gradle and Swift versions move with Capacitor upgrades.",
             "matchFileNames": ["apps/web/android/**", "apps/web/ios/**"],
             "enabled": false
         }
     ],
     "customManagers": [
-        {
-            "description": "The API docs load Scalar from a pinned jsDelivr URL, where no built-in manager sees it.",
-            "customType": "regex",
-            "managerFilePatterns": ["/^apps/server/src/index\\.ts$/"],
-            "matchStrings": ["cdn\\.jsdelivr\\.net/npm/@scalar/api-reference@(?<currentValue>[^\"/]+)"],
-            "depNameTemplate": "@scalar/api-reference",
-            "datasourceTemplate": "npm"
-        },
         {
             "description": "git-cliff runs through pnpm dlx in the release workflow, where no built-in manager sees it.",
             "customType": "regex",
