@@ -1,5 +1,6 @@
 <script lang="ts">
     import { clearIdentifiedUser } from "#lib/analytics.js";
+    import hudButton from "#lib/assets/icons/hud-button.avif";
     import { authClient, hasPermission, signInWithDiscord } from "#lib/auth.js";
     import { ROLE_CONFIG, type Role } from "#lib/config/roles.js";
     import { cn } from "#lib/utils.js";
@@ -94,10 +95,12 @@
     </div>
 
     <a href="/" class="flex h-12 items-center gap-4">
-        <div
-            class="size-12 bg-contain bg-center bg-no-repeat drop-shadow-[0_2px_2px_rgba(0,0,0,0.5)]"
-            style="background-image: url('/logo.webp');"
-        ></div>
+        <enhanced:img
+            src="#lib/assets/logo.avif?w=48;96;144&format=avif"
+            sizes="3rem"
+            alt=""
+            class="size-12 drop-shadow-[0_2px_2px_rgba(0,0,0,0.5)]"
+        />
         <div class="h-full border-l-2 border-black/40"></div>
         <div class="flex flex-col">
             <span class="text-xl leading-tight font-black text-white text-outline">JPA</span>
@@ -121,7 +124,8 @@
                     {:else}
                         <!-- The game's own HUD button face (Supercell fan kit) with outlined bars like its HUD glyphs. -->
                         <span
-                            class="flex size-12 flex-col items-center justify-center gap-[5px] bg-[url('/icons/hud-button.webp')] bg-contain bg-no-repeat transition-[filter] duration-200 hover:brightness-110 active:brightness-95"
+                            class="flex size-12 flex-col items-center justify-center gap-[5px] bg-contain bg-no-repeat transition-[filter] duration-200 hover:brightness-110 active:brightness-95"
+                            style="background-image: url('{hudButton}')"
                         >
                             <span class="sr-only">Open menu</span>
                             {#each [0, 1, 2] as bar (bar)}

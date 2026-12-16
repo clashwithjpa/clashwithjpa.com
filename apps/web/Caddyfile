@@ -12,6 +12,7 @@
 	header -Server
 
 	header /_app/immutable/* Cache-Control "public, max-age=31536000, immutable"
+	header /music/* Cache-Control "public, max-age=2592000"
 	# Pages (clean paths, served from .html files) revalidate. `?` leaves the API's own
 	# header on /meta cards alone.
 	@pages not path_regexp \.[A-Za-z0-9]+$

@@ -1,4 +1,5 @@
 <script lang="ts">
+    import goblinFacepalm from "#lib/assets/art/goblin-facepalm.avif";
     import { signInWithDiscord } from "#lib/auth.js";
     import CocBtn from "#lib/components/ui/coc/CocBtn.svelte";
     import CocCard from "#lib/components/ui/coc/CocCard.svelte";
@@ -59,13 +60,23 @@
 <Seo title={`${status} · ${scene.title}`} description={quip} />
 
 <main class="relative isolate flex size-full items-center justify-center overflow-y-auto bg-stone-950 px-4 py-10 font-coc">
-    <img src="/bg.webp" alt="" class="fixed inset-0 -z-20 size-full object-cover opacity-25 blur-sm" />
+    <enhanced:img
+        src="#lib/assets/bg.avif?w=640;1280&format=avif"
+        sizes="100vw"
+        alt=""
+        class="fixed inset-0 -z-20 size-full object-cover opacity-25 blur-sm"
+    />
     <div class="fixed inset-0 -z-10 bg-[radial-gradient(circle_at_center,transparent_0%,var(--color-stone-950)_75%)]"></div>
 
     <CocCard class="w-full max-w-3xl" contentClass="grid items-center gap-6 p-6 md:grid-cols-[minmax(0,16rem)_1fr] md:gap-8 md:p-8">
         <div class="@container relative mx-auto w-48 md:w-full">
             {#if scene.art === "goblin-sign"}
-                <img src="/art/goblin-sign.webp" alt="A goblin holding up a sign" class="w-full select-none" />
+                <enhanced:img
+                    src="#lib/assets/art/goblin-sign.avif?w=256;512;768&format=avif"
+                    sizes="16rem"
+                    alt="A goblin holding up a sign"
+                    class="w-full select-none"
+                />
                 <!-- The blank sign, measured on the source art. -->
                 <span
                     class="absolute top-[0.7%] left-[24%] grid h-[31.2%] w-[52%] place-items-center font-coc text-[19cqw] leading-none font-black text-[#3b2416]"
@@ -74,13 +85,14 @@
                 </span>
             {:else if scene.art === "goblin-facepalm"}
                 <img
-                    src="/art/goblin-facepalm.webp"
+                    src={goblinFacepalm}
                     alt="A goblin facepalming next to a hog"
                     class="w-full rounded-xl border border-black shadow-[0_0_0_1px_#000]"
                 />
             {:else}
-                <img
-                    src="/art/fallen-king.webp"
+                <enhanced:img
+                    src="#lib/assets/art/fallen-king.avif?w=256;512;768&format=avif"
+                    sizes="16rem"
                     alt="The Grand Warden holding an umbrella over a fallen Barbarian King"
                     class="w-full rounded-xl border border-black shadow-[0_0_0_1px_#000]"
                 />

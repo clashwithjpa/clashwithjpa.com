@@ -9,12 +9,16 @@ export const prerender = true;
 const W = 1200;
 const H = 630;
 
-const asset = (path: string) => readFile(resolve("static", path));
+const source = (path: string) => readFile(resolve(path));
 
 const el = (type: string, style: Record<string, unknown>, children?: unknown) => ({ type, props: { style, children } });
 
 export const GET: RequestHandler = async () => {
-    const [bg, logo, bold] = await Promise.all([asset("bg.webp"), asset("logo.webp"), asset("fonts/clash-bold.otf")]);
+    const [bg, logo, bold] = await Promise.all([
+        source("src/lib/assets/bg.avif"),
+        source("static/logo.webp"),
+        source("src/routes/og.jpg/clash-bold.otf"),
+    ]);
     const logoPng = await sharp(logo).resize(132).png().toBuffer();
 
     const outline = (px: number) => ({ WebkitTextStroke: `${px}px #000`, textShadow: `0 ${px + 2}px 0 #000` });

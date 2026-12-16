@@ -67,9 +67,11 @@
             aria-label="Collect gold from the storage"
             class="relative block size-20 cursor-pointer transition-[filter] duration-200 hover:brightness-110 active:brightness-90 md:size-24"
         >
-            <img
-                src="/art/gold-storage.webp"
+            <enhanced:img
+                src="#lib/assets/art/gold-storage.avif?w=96;192;288&format=avif"
+                sizes="6rem"
                 alt=""
+                loading="lazy"
                 class="size-full object-contain drop-shadow-[0_6px_6px_rgba(0,0,0,0.5)] select-none"
                 draggable="false"
             />
@@ -88,7 +90,13 @@
     <div class="relative mx-auto grid max-w-7xl gap-10 px-4 pt-14 pb-10 md:grid-cols-[1.5fr_1fr_1fr] md:px-6 lg:px-8">
         <div class="flex flex-col gap-5">
             <a href="/" class="flex w-fit items-center gap-3">
-                <img src="/logo.webp" alt="" class="size-12 drop-shadow-[0_2px_2px_rgba(0,0,0,0.5)]" />
+                <enhanced:img
+                    src="#lib/assets/logo.avif?w=48;96;144&format=avif"
+                    sizes="3rem"
+                    alt=""
+                    loading="lazy"
+                    class="size-12 drop-shadow-[0_2px_2px_rgba(0,0,0,0.5)]"
+                />
                 <span class="flex flex-col">
                     <span class="text-xl leading-tight font-black text-white text-outline">JPA</span>
                     <span class="text-xs text-parchment/75">FWA Clans</span>

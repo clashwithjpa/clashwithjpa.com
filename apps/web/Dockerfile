@@ -24,7 +24,9 @@ ARG PUBLIC_SERVER_URL \
     PUBLIC_SENTRY_DSN \
     PUBLIC_SENTRY_SPOTLIGHT \
     PUBLIC_TURNSTILE_SITE_KEY
-RUN NODE_ENV=production pnpm --filter "web..." run build
+# Encoding the AVIF images takes most of a cold build, so their cache survives between builds.
+RUN --mount=type=cache,id=web-imagetools,target=/app/apps/web/node_modules/.cache/imagetools \
+    NODE_ENV=production pnpm --filter "web..." run build
 
 FROM ${CADDY_IMAGE} AS runtime
 # Where the Caddyfile fetches /meta link-preview cards. The public API by default; the

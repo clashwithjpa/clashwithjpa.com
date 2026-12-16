@@ -1,4 +1,8 @@
 <script lang="ts">
+    import archerQueen from "#lib/assets/art/archer-queen.avif?w=192;384;576&format=avif&enhanced";
+    import barbarianKing from "#lib/assets/art/barbarian-king.avif?w=192;384;576&format=avif&enhanced";
+    import goldStorage from "#lib/assets/art/gold-storage.avif?w=192;384;576&format=avif&enhanced";
+    import grandWarden from "#lib/assets/art/grand-warden.avif?w=192;384;576&format=avif&enhanced";
     import ClanRoster from "#lib/components/coc/ClanRoster.svelte";
     import FamilyChart, { type FamilyClan } from "#lib/components/coc/FamilyChart.svelte";
     import CocBtn from "#lib/components/ui/coc/CocBtn.svelte";
@@ -64,22 +68,22 @@
 
     const features = [
         {
-            art: "barbarian-king",
+            art: barbarianKing,
             title: "Guaranteed wars",
             body: "Synchronized 50v50 FWA wars back-to-back. There's always a base waiting for your attacks.",
         },
         {
-            art: "archer-queen",
+            art: archerQueen,
             title: "CWL every season",
             body: "Clans spread across the leagues, with a Clan War League roster for every town hall level.",
         },
         {
-            art: "gold-storage",
+            art: goldStorage,
             title: "Loot, not drama",
             body: "War-farming keeps storages full and builders busy. No forced pushes, no rushed-base shaming.",
         },
         {
-            art: "grand-warden",
+            art: grandWarden,
             title: "A real community",
             body: "An active Discord, hands-on leaders, and players clashing from every corner of the map.",
         },
@@ -104,7 +108,14 @@
 <div class="-mx-2 p-0! md:-mx-4 lg:-mx-8">
     <!-- Pulled up under the transparent navbar so the art runs to the top edge. -->
     <section class="relative -mt-20 flex min-h-dvh flex-col justify-center overflow-hidden pt-20">
-        <img src="/bg.webp" alt="" class="hero-art absolute inset-0 -z-20 size-full object-cover object-[65%_center]" />
+        <!-- Cropped to the viewport height, so phones need about 100vh of width and wider screens the art's full 1.74 ratio. -->
+        <enhanced:img
+            src="#lib/assets/bg.avif?w=960;1440;1920;2560;3840;5128&format=avif"
+            sizes="(max-width: 48rem) 100vh, max(100vw, 174vh)"
+            alt=""
+            fetchpriority="high"
+            class="hero-art absolute inset-0 -z-20 size-full object-cover object-[65%_center]"
+        />
         <div class="absolute inset-0 -z-10 bg-linear-to-r from-stone-950/95 via-stone-950/60 to-stone-950/10"></div>
         <div class="absolute inset-x-0 bottom-0 -z-10 h-48 bg-linear-to-b from-transparent to-stone-950"></div>
 
@@ -153,9 +164,11 @@
                 <div class="grid grid-cols-1 gap-x-4 gap-y-2 sm:grid-cols-2 lg:grid-cols-4">
                     {#each features as feature (feature.title)}
                         <div class="relative flex flex-col pt-28">
-                            <img
-                                src="/art/{feature.art}.webp"
+                            <enhanced:img
+                                src={feature.art}
+                                sizes="12rem"
                                 alt=""
+                                loading="lazy"
                                 class="pointer-events-none absolute top-0 left-1/2 z-10 size-48 -translate-x-1/2 object-contain drop-shadow-[0_12px_16px_rgba(0,0,0,0.55)] select-none"
                             />
                             <CocCard class="h-full" contentClass="flex flex-col gap-2 px-5 pt-24 pb-6 text-center">
@@ -192,7 +205,13 @@
                 </div>
                 <!-- The sign's blank area, measured on the source art, carries the text. -->
                 <div class="@container relative mx-auto w-48 md:w-full" aria-hidden="true">
-                    <img src="/art/barbarian-sign.webp" alt="" class="w-full select-none" />
+                    <enhanced:img
+                        src="#lib/assets/art/barbarian-sign.avif?w=288;576;864&format=avif"
+                        sizes="18rem"
+                        alt=""
+                        loading="lazy"
+                        class="w-full select-none"
+                    />
                     <span
                         class="absolute top-[52.7%] left-[20%] grid h-[42.3%] w-[62%] place-items-center text-center font-coc text-[15cqw] leading-none font-black text-[#3b2416]"
                     >

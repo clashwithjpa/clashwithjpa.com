@@ -32,6 +32,9 @@ export interface NavigationLink {
 }
 
 export const load: LayoutLoad = async ({ url }) => {
+    // Table cells use the mono font first when their data arrives, so fetch it while the session loads.
+    void document.fonts.load('1em "JetBrains Mono Variable"');
+
     const session = await authClient.getSession();
     const user = session.data?.user;
 

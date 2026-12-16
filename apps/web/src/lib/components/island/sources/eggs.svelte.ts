@@ -1,13 +1,19 @@
+import archerQueen from "#lib/assets/art/archer-queen.avif?w=120&format=avif&enhanced";
+import barbarianKing from "#lib/assets/art/barbarian-king.avif?w=120&format=avif&enhanced";
+import goblinFacepalm from "#lib/assets/art/goblin-facepalm.avif";
+import goblinSign from "#lib/assets/art/goblin-sign.avif?w=120&format=avif&enhanced";
+import goldStorage from "#lib/assets/art/gold-storage.avif?w=120&format=avif&enhanced";
+import grandWarden from "#lib/assets/art/grand-warden.avif?w=120&format=avif&enhanced";
 import { storage } from "#lib/utils/storage.svelte.js";
 import { island } from "../island.svelte";
 
 const EGGS = [
-    { art: "/art/goblin-sign.webp", text: "psst… got any gold?", sub: "A goblin, probably" },
-    { art: "/art/barbarian-king.webp", text: "Nah, I'd win", sub: "Barbarian King, before every war" },
-    { art: "/art/grand-warden.webp", text: "Stand proud, you're strong", sub: "The Warden believes in you" },
-    { art: "/art/archer-queen.webp", text: "Both attacks used?", sub: "The Queen is watching" },
-    { art: "/art/gold-storage.webp", text: "Your storages look full", sub: "Just saying" },
-    { art: "/art/goblin-facepalm.webp", text: "Someone forgot to attack again", sub: "We don't talk about it" },
+    { art: goblinSign, text: "psst… got any gold?", sub: "A goblin, probably" },
+    { art: barbarianKing, text: "Nah, I'd win", sub: "Barbarian King, before every war" },
+    { art: grandWarden, text: "Stand proud, you're strong", sub: "The Warden believes in you" },
+    { art: archerQueen, text: "Both attacks used?", sub: "The Queen is watching" },
+    { art: goldStorage, text: "Your storages look full", sub: "Just saying" },
+    { art: goblinFacepalm, text: "Someone forgot to attack again", sub: "We don't talk about it" },
 ];
 
 // Kept rare on purpose: at most one per browser session, only some sessions get

@@ -1,7 +1,6 @@
 <script lang="ts">
     import CocCard from "#lib/components/ui/coc/CocCard.svelte";
     import CocTabs from "#lib/components/ui/coc/CocTabs.svelte";
-    import { BarChart, Bars, LinearGradient } from "layerchart";
 
     export type FamilyClan = {
         name: string;
@@ -50,8 +49,6 @@
             : clans.map((c) => ({ label: shorten(c.name), level: 0, value: c.members })).sort((a, b) => b.value - a.value),
     );
     const isRoster = $derived(mode === "roster");
-    // LayerChart haloes text in the surface colour by default, which smears the outlined font.
-    const axisText = "fill-parchment/70 stroke-transparent font-coc text-xs";
 </script>
 
 <CocCard variant="panel" contentClass="p-4 md:p-6">
@@ -72,36 +69,9 @@
                 </div>
             </div>
         {:else}
-            <!-- Clan names need the room, so the roster reads horizontally. -->
-            <BarChart
-                data={chartData}
-                orientation={isRoster ? "horizontal" : "vertical"}
-                x={isRoster ? "value" : "label"}
-                y={isRoster ? "label" : "value"}
-                xDomain={isRoster ? [0, 50] : undefined}
-                padding={isRoster ? { top: 8, left: 96, right: 48, bottom: 24 } : { top: 28, left: 36, bottom: 24 }}
-                series={[{ key: "value", label: isRoster ? "Members" : "Players" }]}
-                labels={{
-                    placement: "outside",
-                    format: (v: number) => (isRoster ? `${v}/50` : `${v}`),
-                    class: "fill-white stroke-transparent font-coc text-sm font-bold",
-                }}
-                props={{
-                    xAxis: { tickLabelProps: { class: axisText } },
-                    yAxis: { tickLabelProps: { class: axisText } },
-                    tooltip: { item: { format: (v: number) => (isRoster ? `${v} of 50 seats` : `${v} players`) } },
-                }}
-                style="--color-surface-content: rgba(246, 223, 186, 0.25)"
-            >
-                {#snippet marks()}
-                    <!-- Light end of the gradient sits at the bar's tip in both orientations. -->
-                    <LinearGradient stops={isRoster ? [...activeMode.gradient].reverse() : activeMode.gradient} vertical={!isRoster}>
-                        {#snippet children({ gradient })}
-                            <Bars fill={gradient} radius={4} rounded="edge" />
-                        {/snippet}
-                    </LinearGradient>
-                {/snippet}
-            </BarChart>
+            {#await import("./FamilyBars.svelte") then { default: FamilyBars }}
+                <FamilyBars data={chartData} {isRoster} gradient={activeMode.gradient} />
+            {/await}
         {/if}
     </div>
 </CocCard>

@@ -239,5 +239,13 @@
             </form>
         </div>
     {/await}
-    <div class="hidden h-full rounded-xl bg-cover bg-center bg-no-repeat md:flex" style="background-image: url('/cwl-bg.webp')"></div>
+    <div class="relative hidden h-full overflow-hidden rounded-xl md:block">
+        <enhanced:img
+            src="#lib/assets/cwl-bg.avif?w=1280;1920;2560;3840&format=avif"
+            sizes="max(50vw, 174vh)"
+            alt=""
+            loading="lazy"
+            class="absolute inset-0 size-full object-cover"
+        />
+    </div>
 </div>

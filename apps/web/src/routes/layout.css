@@ -67,12 +67,12 @@
 
 /* Plank edges, like the store's top bar: boards of uneven length with rounded ends. The shape is an SVG
    mask that repeats sideways as a fixed 720x24 tile, so planks keep their proportions at any width and the
-   wood texture runs right into them. /art/plank-edge.webp paints the grain, seams, darkened ends and lip
+   wood texture runs right into them. art/plank-edge.avif paints the grain, seams, darkened ends and lip
    over it; it's rendered for this exact plank layout, so change both together. */
 :root {
     --plank-edge: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 720 24' preserveAspectRatio='none'%3E%3Cpath d='M0 -2H96V12Q96 15 93 15H3Q0 15 0 12ZM96 -2H166V7Q166 10 163 10H99Q96 10 96 7ZM166 -2H294V13Q294 16 291 16H169Q166 16 166 13ZM294 -2H378V9Q378 12 375 12H297Q294 12 294 9ZM378 -2H488V14Q488 17 485 17H381Q378 17 378 14ZM488 -2H552V6Q552 9 549 9H491Q488 9 488 6ZM552 -2H644V11Q644 14 641 14H555Q552 14 552 11ZM644 -2H720V8Q720 11 717 11H647Q644 11 644 8Z'/%3E%3C/svg%3E");
     --plank-edge-top: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 720 24' preserveAspectRatio='none'%3E%3Cg transform='matrix%281 0 0 -1 0 24%29'%3E%3Cpath d='M0 -2H96V12Q96 15 93 15H3Q0 15 0 12ZM96 -2H166V7Q166 10 163 10H99Q96 10 96 7ZM166 -2H294V13Q294 16 291 16H169Q166 16 166 13ZM294 -2H378V9Q378 12 375 12H297Q294 12 294 9ZM378 -2H488V14Q488 17 485 17H381Q378 17 378 14ZM488 -2H552V6Q552 9 549 9H491Q488 9 488 6ZM552 -2H644V11Q644 14 641 14H555Q552 14 552 11ZM644 -2H720V8Q720 11 717 11H647Q644 11 644 8Z'/%3E%3C/g%3E%3C/svg%3E");
-    --plank-shade: url("/art/plank-edge.webp");
+    --plank-shade: url("../lib/assets/art/plank-edge.avif");
 }
 
 /* Plank-ends the bottom edge of an element. Height the element to include --plank-depth.
@@ -164,16 +164,16 @@
 @font-face {
     font-family: "COC";
     font-style: normal;
-    font-display: swap;
-    src: url("/fonts/clash-regular.otf") format("opentype");
+    font-display: block;
+    src: url("../lib/assets/fonts/clash-regular.woff2") format("woff2");
     font-weight: 100 600;
 }
 
 @font-face {
     font-family: "COC";
     font-style: normal;
-    font-display: swap;
-    src: url("/fonts/clash-bold.otf") format("opentype");
+    font-display: block;
+    src: url("../lib/assets/fonts/clash-bold.woff2") format("woff2");
     font-weight: 700 900;
 }
 

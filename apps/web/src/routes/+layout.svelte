@@ -13,7 +13,6 @@
     import "@fontsource-variable/rubik";
     import "@fontsource-variable/rubik/wght-italic.css";
     import "carta-md/default.css";
-    import { onMount } from "svelte";
     import "./layout.css";
 
     let { children } = $props();
@@ -34,17 +33,9 @@
             clearIdentifiedUser();
         }
     });
-
-    onMount(() => {
-        const el = document.getElementById("ls");
-        if (el) {
-            el.classList.add("out");
-            setTimeout(() => el.remove(), 850);
-        }
-    });
 </script>
 
-<div class="h-dvh w-full">
+<div id="app" class="h-dvh w-full">
     {@render children()}
 </div>
 
