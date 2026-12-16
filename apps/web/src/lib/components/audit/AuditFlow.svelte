@@ -20,7 +20,6 @@
     }: {
         entry: AuditEntry;
         resolver: AuditResolver;
-        // A node was clicked: show everything about that user or thing.
         onPick: (entity: AuditEntity, name: string) => void;
     } = $props();
 
@@ -49,7 +48,6 @@
         resolved: entity ? resolver.entity(entity, fallback) : null,
     });
 
-    // What fed into the actor: the key they used, or whoever was impersonating them.
     const sources = $derived.by(() => {
         const out: FlowNode[] = [];
         if (entry.source === "api")
@@ -81,8 +79,7 @@
         user: TablerUser,
     } as const;
 
-    // ── Wires ──
-    // Nodes lay out in normal flow; wires are measured from them and drawn in an SVG underneath.
+    // Wires are measured from the nodes' normal flow layout and drawn in an SVG underneath.
     let container = $state<HTMLDivElement | null>(null);
     const els: Record<string, HTMLElement | undefined> = $state({});
     let size = $state({ w: 0, h: 0 });

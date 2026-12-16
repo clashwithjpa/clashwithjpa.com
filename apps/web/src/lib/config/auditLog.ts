@@ -75,11 +75,6 @@ export const VARIANT_TILE: Record<AuditVariant, string> = {
     ghost: "border-stone-700/50 bg-stone-800 text-stone-300",
 };
 
-// ── Resolving references ────────────────────────────────────────────────────
-// Entries only hold ids. Everything a reader sees (names, avatars, roles, town
-// halls, clan names) comes from the response's live `lookup`. A user who no
-// longer exists is shown the way GitHub shows deleted accounts: as a ghost.
-
 export const GHOST_NAME = "Ghost";
 
 export type ResolvedUser = {
@@ -95,9 +90,7 @@ export type ResolvedEntity = {
     type: AuditEntityType;
     id: string | null;
     name: string;
-    // Secondary line: tag, league, town hall...
     detail: string | null;
-    // No longer exists (deleted user, unlinked account, removed clan).
     gone: boolean;
     user?: ResolvedUser;
     account?: AuditLookup["accounts"][number];
@@ -160,7 +153,6 @@ export function createResolver(lookup: AuditLookup) {
             }
             case "api_key": {
                 const k = id ? apiKeys.get(id) : undefined;
-                // `start` is a display prefix. The key itself is only stored hashed.
                 return { type: "api_key", id, name: k?.name ?? fallbackName ?? "Unnamed key", detail: k?.start ? `${k.start}…` : null, gone: !k };
             }
             case "discord_channel": {
@@ -173,7 +165,6 @@ export function createResolver(lookup: AuditLookup) {
     return { user, entity };
 }
 
-// Pages are fetched incrementally; their lookups are merged so earlier rows keep resolving.
 export function mergeLookups(a: AuditLookup, b: AuditLookup): AuditLookup {
     const by = <T>(xs: T[], ys: T[], key: (x: T) => string) => [...new Map([...xs, ...ys].map((x) => [key(x), x])).values()];
     return {
@@ -188,8 +179,6 @@ export function mergeLookups(a: AuditLookup, b: AuditLookup): AuditLookup {
 }
 
 export const EMPTY_LOOKUP: AuditLookup = { users: [], accounts: [], clans: [], cwlClans: [], seasons: [], apiKeys: [], channels: [] };
-
-// ── Fields ──────────────────────────────────────────────────────────────────
 
 export type FieldKind = "text" | "number" | "onoff" | "yesno" | "role" | "date" | "status" | "accountType" | "id" | "list" | "hidden" | "tag";
 
@@ -266,7 +255,6 @@ export const isRef = (v: AuditValue): v is AuditRef => !!v && typeof v === "obje
 
 const dateFmt = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
 
-// Plain-text rendering of a value; refs resolve to their live name.
 export function formatValue(field: string, v: AuditValue | undefined, r: AuditResolver): string {
     if (v === undefined || v === null || v === "") return "—";
     if (isRef(v)) return r.entity({ type: v.ref, id: v.id }).name;
@@ -292,11 +280,6 @@ export function formatValue(field: string, v: AuditValue | undefined, r: AuditRe
     return String(v);
 }
 
-// ── Sentences ───────────────────────────────────────────────────────────────
-// Each action describes itself as segments: text, entity chips and values. The
-// list and sidebar render them with hover cards; `toText` flattens them for
-// titles and the dashboard feed.
-
 export type Segment = string | { entity: AuditEntity; fallback?: string | null } | { field: string; value: AuditValue | undefined };
 
 export const subject = (e: AuditEntry, relation: string) => e.subjects?.find((s) => s.relation === relation);
@@ -315,7 +298,6 @@ const metaNum = (e: AuditEntry, key: string) => {
 };
 const itemCount = (e: AuditEntry) => metaNum(e, "itemsTotal") || e.items?.length || 0;
 
-// A deleted target's name survives in its own delete diff.
 const snapshot = (e: AuditEntry, field: string) => {
     const c = change(e, field);
     const v = c?.before ?? c?.after;
@@ -331,7 +313,6 @@ function userTarget(e: AuditEntry): Segment[] {
     return e.targetId ? [{ entity: subject(e, "target") ?? { type: "user", id: e.targetId } }] : ["a user"];
 }
 
-// "[applicant]'s clan application for [account]" — the possessive reads naturally whoever the applicant is.
 function applicationOf(e: AuditEntry, what: string): Segment[] {
     return [...ent(e, "applicant"), `'s ${what} for `, ...ent(e, "account", snapshot(e, "cocAccountTag"))];
 }
@@ -342,7 +323,6 @@ function fieldList(changes: AuditChange[] | null | undefined): string {
     return `${labels.slice(0, 3).join(", ")} and ${labels.length - 3} more`;
 }
 
-// One change reads as "from X to Y"; several fall back to naming the fields.
 function changeSummary(e: AuditEntry, noun: Segment[]): Segment[] {
     const changes = e.changes ?? [];
     if (changes.length === 1) {
@@ -753,7 +733,6 @@ export const AUDIT_ACTION_CONFIG: Record<AuditAction, AuditActionConfig> = {
         label: "User · API access revoked",
         icon: TablerKeyOff,
         variant: "red",
-        // Revoking access also disables every live key, which is the part a reader needs.
         describe: (e) => [
             "revoked API access from ",
             ...userTarget(e),
@@ -797,8 +776,7 @@ export function actionConfig(action: string): AuditActionConfig {
     return AUDIT_ACTION_CONFIG[action as AuditAction] ?? FALLBACK_CONFIG;
 }
 
-// Rows written before the revamp carry only free-form metadata. They keep the
-// action label plus whichever identifiers that metadata happened to hold.
+// Rows written before the audit revamp carry only free-form metadata.
 const LEGACY_KEYS = [
     "cocAccountTag",
     "cocClanTag",
@@ -891,8 +869,6 @@ export const auditTargetOptions: Option[] = [
     })),
 ];
 
-// Where an action came from, orthogonal to what it did. Filtering by it answers
-// "what have the bots been changing?" without wading through web traffic.
 export const auditSourceOptions: Option[] = [
     { label: "All sources", value: "", icon: TablerList },
     { label: "Web", value: "web", icon: TablerWorld },

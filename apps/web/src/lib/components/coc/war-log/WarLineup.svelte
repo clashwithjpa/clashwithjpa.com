@@ -39,7 +39,6 @@
             id: "defense",
             header: "Defense",
             size: 150,
-            // Stars given up first, then destruction, so the best-held bases sort to one end.
             accessorFn: (m) => (m.bestDefense ? m.bestDefense.stars * 1000 + m.bestDefense.destruction : 0),
             cell: ({ row }) => renderSnippet(defenseCell, row.original),
             meta: right,
@@ -93,6 +92,6 @@
 {/snippet}
 
 <div class="flex flex-col gap-3">
-    <CocTabs label="Lineup side" options={sideOptions} bind:value={side} class="w-full md:w-fit [&>*]:max-w-44 [&>*]:truncate" />
+    <CocTabs label="Lineup side" options={sideOptions} bind:value={side} class="w-full *:max-w-44 *:truncate md:w-fit" />
     <CocDataTable data={war[side].members} {columns} getRowId={(m) => m.tag} bind:sorting emptyText="No lineup stored for this war." />
 </div>

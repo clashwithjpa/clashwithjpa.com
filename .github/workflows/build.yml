@@ -65,8 +65,7 @@ jobs:
           file: ./apps/${{ matrix.app }}/Dockerfile
           platforms: linux/arm64
           push: true
-          # Keeps a plain single-arch manifest — no unknown/unknown attestation
-          # entry for `compose pull` to trip over.
+          # Keeps a plain single-arch manifest — no unknown/unknown attestation entry for `compose pull` to trip over.
           provenance: false
           build-args: ${{ matrix.build-args }}
           tags: ${{ steps.meta.outputs.tags }}

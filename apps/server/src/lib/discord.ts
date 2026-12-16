@@ -6,15 +6,14 @@ const redis = new Redis(config.JPA_REDIS_URL);
 
 const DISCORD_API = "https://discord.com/api/v10";
 
-// Cache the raw guild data (never a "valid" verdict) with short TTLs to avoid
-// rate limits while keeping stale-acceptance windows tiny.
-const LIST_TTL = 60; // roles & channels lists
+// Cache the raw guild data (never a "valid" verdict) with short TTLs to avoid rate limits while keeping stale-acceptance windows tiny.
+const LIST_TTL = 60;
 const MEMBER_OK_TTL = 60;
-const MEMBER_MISS_TTL = 15; // short, so fixing membership reflects quickly
+const MEMBER_MISS_TTL = 15;
 const RATE_LIMIT_KEY = "discord:ratelimit";
 const MEMBER_MISS = "\0miss"; // cached "not a member" vs cache miss
 
-// Transient failures: callers fail closed (treat as "could not verify", not "valid").
+// Callers fail closed: treat these as "could not verify", not "valid".
 export class DiscordRateLimitError extends Error {
     constructor(message = "Discord is rate limited, please retry shortly") {
         super(message);
@@ -30,7 +29,6 @@ export class DiscordUnavailableError extends Error {
 }
 
 async function discordRequest(path: string): Promise<Response> {
-    // Honour the cooldown set after a previous 429.
     const cooling = await redis.get(RATE_LIMIT_KEY).catch(() => null);
     if (cooling) throw new DiscordRateLimitError();
 
@@ -58,7 +56,6 @@ async function discordRequest(path: string): Promise<Response> {
     return res;
 }
 
-// role id -> role name (cached).
 async function getGuildRoles(guildId: string): Promise<Map<string, string>> {
     const key = `discord:guild:${guildId}:roles`;
     const cached = await redis.get(key).catch(() => null);
@@ -88,7 +85,6 @@ async function fetchGuildChannels(guildId: string): Promise<RawChannel[]> {
     return channels;
 }
 
-// channel id -> channel name (cached).
 async function getGuildChannels(guildId: string): Promise<Map<string, string>> {
     return new Map((await fetchGuildChannels(guildId)).map((ch) => [ch.id, ch.name]));
 }
@@ -98,7 +94,6 @@ const MESSAGEABLE = new Set([0, 5]); // text, announcement
 
 export type GuildTextChannel = { id: string; name: string; category: string | null; announcement: boolean };
 
-// Text channels in Discord's sidebar order: uncategorised first, then by category.
 export async function getGuildTextChannels(): Promise<{ guildId: string; channels: GuildTextChannel[] }> {
     const settings = await getCachedSettings();
     const guildId = settings?.guildId;
@@ -120,7 +115,6 @@ export async function getGuildTextChannels(): Promise<{ guildId: string; channel
     return { guildId, channels: text };
 }
 
-// Display name if the user is in the guild, else null.
 async function getGuildMemberName(guildId: string, userId: string): Promise<string | null> {
     const key = `discord:guild:${guildId}:member:${userId}`;
     const cached = await redis.get(key).catch(() => null);
@@ -141,7 +135,7 @@ async function getGuildMemberName(guildId: string, userId: string): Promise<stri
 
 type GuildMember = { nick?: string | null; user?: { id?: string; username?: string } };
 
-// Paginates the full guild member list. Requires the privileged GUILD_MEMBERS intent.
+// Requires the privileged GUILD_MEMBERS intent.
 async function fetchAllGuildMembers(): Promise<GuildMember[]> {
     const settings = await getCachedSettings();
     const guildId = settings?.guildId;
@@ -162,14 +156,12 @@ async function fetchAllGuildMembers(): Promise<GuildMember[]> {
     return members;
 }
 
-// Discord id -> username. Non-members are simply absent from the map.
 export async function getGuildUsernames(): Promise<Map<string, string>> {
     const usernames = new Map<string, string>();
     for (const m of await fetchAllGuildMembers()) if (m.user?.id && m.user.username) usernames.set(m.user.id, m.user.username);
     return usernames;
 }
 
-// Discord id -> guild nickname (only members who set one). Cached for display.
 export async function getGuildNicknames(): Promise<Record<string, string>> {
     const cacheKey = "discord:guild:nicknames";
     const cached = await redis.get(cacheKey).catch(() => null);
@@ -211,7 +203,6 @@ export function discordFieldLabel(field: string): string {
     return FIELD_LABELS[field] ?? field;
 }
 
-// Verify each provided (non-empty) Discord ID exists in the configured guild.
 export async function verifyClanDiscordIds(input: DiscordIdInput): Promise<VerifyResult> {
     const settings = await getCachedSettings();
     const guildId = settings?.guildId;
@@ -247,7 +238,6 @@ export async function verifyClanDiscordIds(input: DiscordIdInput): Promise<Verif
     return { ok, results };
 }
 
-// For the save routes: message listing invalid fields, or null when all valid.
 export async function assertClanDiscordIds(input: DiscordIdInput): Promise<string | null> {
     const { ok, results } = await verifyClanDiscordIds(input);
     if (ok) return null;

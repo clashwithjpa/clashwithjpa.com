@@ -39,8 +39,7 @@
     type Status = Application["status"];
 
     let applications = $state<Application[]>([]);
-    // Each card mounts several ark-ui tooltips, so 100 of them in one go blocked the main
-    // thread for ~600ms and froze the status dropdown mid-fade. Cards render a batch per frame.
+    // Rendering 100 cards of ark-ui tooltips at once blocked the main thread for ~600ms, so they come in a batch per frame.
     const REVEAL_BATCH = 4;
     let revealed = $state(REVEAL_BATCH);
     let revealRun = 0;
@@ -50,8 +49,7 @@
     let statusFilter = $state<string>("pending");
     let processingId = $state<number | null>(null);
     let clearingAccepted = $state(false);
-    // A single shared delete dialog is reused for every card so we don't mount
-    // one ark-ui Dialog (+ its matchMedia listener) per application.
+    // One shared dialog, because each one mounts its own matchMedia listener.
     let deleteOpen = $state(false);
     let deleteTarget = $state<Application | null>(null);
 
@@ -181,9 +179,6 @@
         };
     }
 
-    // The stat tiles sit in a 3-column grid; stretch the final tile to fill
-    // whatever columns are left in its row so the block is always flush right
-    // (4 → 3 + 1 full-width, 5 → 3 + [1, 2], 6 → 3 + 3).
     function lastTileSpan(count: number): string {
         const fill = 3 - ((count - 1) % 3);
         return fill === 3 ? "col-span-3" : fill === 2 ? "col-span-2" : "";
@@ -303,8 +298,6 @@
                         { icon: TablerBolt, label: "Level", value: p.expLevel != null ? String(p.expLevel) : "—" },
                         { icon: TablerMoneybag, label: "FN (Donations)", value: p.donations != null ? p.donations.toLocaleString() : "—" },
                     ]}
-                    <!-- content-visibility skips layout/paint (and pauses animations) for
-                         off-screen cards, so scrolling stays smooth as the list grows. -->
                     <div
                         class="stagger-card flex h-full min-w-0 flex-col gap-4 rounded-lg border-2 border-stone-700/50 bg-stone-900 p-4 [contain-intrinsic-size:auto_360px] [content-visibility:auto]"
                         style="--i:{i}"
@@ -358,7 +351,6 @@
                             {/if}
                         </div>
 
-                        <!-- User info (mirrors UserCell) -->
                         <div class="flex items-center gap-3 border-t border-stone-700/50 pt-3">
                             <Avatar
                                 src={app.image}
@@ -375,7 +367,6 @@
                             </div>
                         </div>
 
-                        <!-- Extra stats: last tile fills its row so the block stays flush -->
                         <div class="grid grid-cols-3 gap-2">
                             {#each stats as stat, i (stat.label)}
                                 {@render statTile(stat.icon, stat.label, stat.value, i === stats.length - 1 ? lastTileSpan(stats.length) : "")}
@@ -389,7 +380,6 @@
                             </div>
                         </Tooltip>
 
-                        <!-- Actions pinned to the bottom so every card aligns -->
                         <div class="mt-auto flex flex-col gap-2">
                             <Button
                                 variant="base"
@@ -436,7 +426,6 @@
     </div>
 </div>
 
-<!-- One shared, programmatically-opened delete dialog for all cards. -->
 <ConfirmationDialog
     bind:open={deleteOpen}
     title="Delete application?"

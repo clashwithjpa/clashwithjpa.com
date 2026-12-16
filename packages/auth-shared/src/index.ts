@@ -1,16 +1,7 @@
 import { createAccessControl } from "better-auth/plugins/access";
 import { defaultStatements } from "better-auth/plugins/admin/access";
 
-/*
-Better-auth's default admin statements:
-
-user: create list set-role ban impersonate impersonate-admins delete set-password get update
-session: list revoke delete
-
-We grant these explicitly per role (instead of spreading `adminAc.statements`)
-so a manager can't transitively gain destructive admin powers like impersonate
-or delete.
-*/
+/* Listed explicitly instead of spreading `adminAc.statements`, which would also give managers impersonate and delete. */
 
 /*
     We only have 1 resource, "jpa", with 6 permissions:
@@ -43,28 +34,13 @@ export const reviewer = ac.newRole({
 
 export const manager = ac.newRole({
     jpa: ["apply", "cwl", "review", "manage"],
-    // Read + moderate. No update/impersonate/delete/set-password and no session
-    // perms. set-role and ban are further constrained by the strict-hierarchy
-    // `before` hook in apps/server/src/lib/auth/index.ts.
-    //
-    // `list` is withheld: /admin/list-users searches and filters on `email` by
-    // default, which is an enumeration oracle even with the address redacted
-    // from the response. The users page reads GET /admin/users instead.
+    // `list` is withheld: /admin/list-users filters on `email`, so it leaks addresses even with the field redacted.
     user: ["create", "get", "set-role", "ban"],
 });
 
 export const admin = ac.newRole({
     jpa: ["apply", "cwl", "review", "manage", "sudo"],
-    // Like manager + delete. Notably withheld:
-    //   - `update`: `/admin/update-user` accepts arbitrary columns (banned,
-    //     email, role, ...) so granting it would re-open every other guarded
-    //     endpoint. Kept superadmin-only since the UI never calls it.
-    //   - `set-password`: would let an admin reset the superadmin's password.
-    //     Email/password auth is disabled but we keep the perm narrow as
-    //     defense-in-depth.
-    //   - `impersonate` / `impersonate-admins`: reserved for superadmin.
-    //   - `list`: same email-oracle reason as manager.
-    // No session perms.
+    // `update` could change any column, `set-password` could take over the superadmin, and `list` leaks emails as above.
     user: ["create", "get", "set-role", "ban", "delete"],
 });
 
@@ -77,11 +53,7 @@ export const superadmin = ac.newRole({
 export const ROLES = ["unverified", "verified", "reviewer", "manager", "admin", "superadmin"] as const;
 export type Role = (typeof ROLES)[number];
 
-// Strict hierarchy used by the `before` hook in apps/server/src/lib/auth/index.ts
-// to gate role mutations and destructive actions (ban / unban / remove /
-// impersonate). A user can only act on another user when their own level is
-// strictly greater than the target's, and can only assign roles strictly below
-// their own level.
+// Users can only act on, and assign, roles strictly below their own level.
 export const ROLE_LEVELS = {
     unverified: 0,
     verified: 1,
@@ -98,28 +70,20 @@ export function roleLevel(roleStr: string | null | undefined): number {
 
 export type JpaPermission = (typeof statement.jpa)[number];
 
-// API keys are scoped with the same `jpa` permissions the routes are guarded by,
-// so a key's scopes can be bounded by what its owner actually holds. The role
-// ladder is strictly cumulative — each role adds exactly one permission on top
-// of the one below — so a level maps to a prefix of `statement.jpa`. An unknown
-// role string yields `[]` rather than silently granting `apply`.
+// The role ladder is cumulative, so a level maps to a prefix of `statement.jpa`. Unknown roles get nothing.
 export function jpaPermsForRole(roleStr: string | null | undefined): JpaPermission[] {
     return statement.jpa.slice(0, roleLevel(roleStr) + 1);
 }
 
-// Rung of a single permission on that same ladder. -1 for anything unknown, so
-// a stray scope never outranks a real one.
+// -1 for anything unknown, so a stray scope never outranks a real one.
 export function permLevel(perm: string | null | undefined): number {
     return perm ? (statement.jpa as readonly string[]).indexOf(perm) : -1;
 }
 
-// The ceiling a set of scopes grants. Because the ladder is cumulative, callers
-// compare levels rather than testing membership.
 export function maxPermLevel(perms: readonly string[] | null | undefined): number {
     return (perms ?? []).reduce((max, perm) => Math.max(max, permLevel(perm)), -1);
 }
 
-// Expands a ceiling into every permission it implies.
 export function jpaPermsUpTo(perm: string): JpaPermission[] {
     return statement.jpa.slice(0, permLevel(perm) + 1);
 }

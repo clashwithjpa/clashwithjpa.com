@@ -40,7 +40,6 @@
     const isActive = (href: string) => (href === "/" ? page.url.pathname === "/" : page.url.pathname.startsWith(href));
     const navOptions = links.map((l) => ({ key: l.href, label: l.name, href: l.href }));
     const activeHref = $derived(links.find((l) => isActive(l.href))?.href);
-    // The homepage hero art runs under the bar, so the wood only comes in once you scroll.
     const showBar = $derived(!isHomePage || isScrolled);
     const login = () => signInWithDiscord();
     function logout() {
@@ -112,7 +111,6 @@
         <CocTabs label="Site" options={navOptions} value={activeHref} />
     </div>
 
-    <!-- Phones get one menu for both the site links and the account, opened from the avatar like on desktop. -->
     <div class="md:hidden">
         {#if $session.isPending}
             <div class="size-12 animate-pulse rounded-full bg-black/25"></div>
@@ -122,9 +120,8 @@
                     {#if user}
                         <Avatar src={user.image} name={user.name} {role} size="md" />
                     {:else}
-                        <!-- The game's own HUD button face (Supercell fan kit) with outlined bars like its HUD glyphs. -->
                         <span
-                            class="flex size-12 flex-col items-center justify-center gap-[5px] bg-contain bg-no-repeat transition-[filter] duration-200 hover:brightness-110 active:brightness-95"
+                            class="flex size-12 flex-col items-center justify-center gap-1.25 bg-contain bg-no-repeat transition-[filter] duration-200 hover:brightness-110 active:brightness-95"
                             style="background-image: url('{hudButton}')"
                         >
                             <span class="sr-only">Open menu</span>

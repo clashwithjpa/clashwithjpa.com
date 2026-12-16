@@ -43,7 +43,6 @@
     const ACTIVITY_DAYS = 30;
 
     let overview = $state<Overview | null>(null);
-    // The stat strip always describes the current season; the CWL panel can browse others.
     let currentSeason = $state<CwlSeason | null>(null);
     let season = $state<CwlSeason | null>(null);
     let seasonOptions = $state<Option[]>([]);
@@ -56,7 +55,6 @@
     let recentResolver = $state<AuditResolver | null>(null);
     const AREA_SKELETON_SHAPE =
         "polygon(0 72%, 8% 60%, 17% 66%, 26% 48%, 35% 55%, 45% 38%, 55% 46%, 64% 30%, 74% 42%, 84% 26%, 92% 34%, 100% 22%, 100% 100%, 0 100%)";
-    // Until the first round of requests settles, nulls mean "loading", not "nothing there".
     let loaded = $state(false);
 
     const canSeeAudit = $derived(!!data.permissions?.manage);
@@ -111,7 +109,6 @@
     const emptyClans = $derived((season?.byClan.length ?? 0) - placedClans.length);
     const clanMax = $derived(Math.max(1, seasonUnassigned, ...placedClans.map((c) => c.count)));
     const townHalls = $derived(season?.byTownHall.map((t) => ({ th: t.townHall ? `TH${t.townHall}` : "N/A", count: t.count })).reverse() ?? []);
-    // A band axis labels every bar, which crowds 14 dates; label every third day ending today.
     const auditTicks = $derived(auditTrend?.filter((_, i) => (auditTrend!.length - 1 - i) % 3 === 0).map((p) => p.date) ?? []);
     const actorMax = $derived(Math.max(1, ...(actors?.map((a) => a.count) ?? [])));
     const participation = $derived(
@@ -122,7 +119,6 @@
         label: string;
         href: string;
         value: number | null | undefined;
-        // Shown muted after the value, as in "312 / 329".
         of?: number;
         valueClass?: string;
         meter?: { value: number; max: number; color: string };
@@ -320,7 +316,6 @@
                         {@render bar(stat.meter.value, Math.max(1, stat.meter.max), stat.meter.color)}
                     {/if}
                     {#if !loaded}
-                        <!-- Stats that carry a meter declare the key even before their data arrives. -->
                         {#if "meter" in stat}
                             <span class="block h-1.5 skeleton rounded-full"></span>
                         {/if}

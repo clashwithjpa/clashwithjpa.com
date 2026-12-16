@@ -50,10 +50,7 @@ export async function getUserNameById(userId: string): Promise<string | null> {
     return result[0]?.name ?? null;
 }
 
-// Owner of an API key, loaded on every key-authenticated request so the existing
-// role guards can run against a real user. Deliberately re-read per request
-// rather than trusted from the key row: it's what makes a demotion, a ban, or an
-// API-access revocation take effect immediately on keys already in the wild.
+// Re-read on every request, so a demotion, a ban or an access revocation hits existing keys immediately.
 export async function getApiKeyOwner(userId: string) {
     const result = await db.select().from(user).where(eq(user.id, userId)).limit(1);
     return result[0] ?? null;
@@ -70,8 +67,6 @@ export async function setUserDiscordUsername(userId: string, discordUsername: st
     await db.update(user).set({ discordUsername }).where(eq(user.id, userId));
 }
 
-// Returns null when no such user exists, so the route can answer 404 instead of
-// silently reporting success on a typo'd id.
 export async function setUserApiAccess(userId: string, apiAccess: boolean) {
     return db.transaction(async (tx) => {
         const [before] = await tx.select({ apiAccess: user.apiAccess }).from(user).where(eq(user.id, userId)).for("update");
@@ -125,8 +120,6 @@ export async function getClans() {
     );
 }
 
-// Accepts a clan tag or a family clan name and returns the tag. Names that
-// match no family clan, or more than one, resolve to null.
 export async function resolveFamilyClanTag(clan: string | null | undefined): Promise<string | null> {
     const value = clan?.trim();
     if (!value) return null;
@@ -158,7 +151,6 @@ export async function getClansWithRequirements() {
 }
 
 export async function getRules(): Promise<string | null> {
-    // Descending order by updatedAt to get the latest rules content
     const result = await db.select({ rulesContent: settingsTable.rulesContent }).from(settingsTable).orderBy(desc(settingsTable.updatedAt)).limit(1);
 
     return result[0]?.rulesContent ?? null;
@@ -211,9 +203,6 @@ export async function addCwlApplication(data: {
     return result[0]!;
 }
 
-// Shared CWL application projection. isExternal is derived from the linked CoC
-// account via the cwl_application_table.cocAccountTag -> coc_account_table FK,
-// replacing the old per-application isAlt flag.
 const cwlApplicationColumns = {
     id: cwlApplicationTable.id,
     discordUserId: cwlApplicationTable.discordUserId,
@@ -272,8 +261,6 @@ export async function getClanApplications(opts: { status?: ClanApplicationStatus
 
     const whereClause = status ? eq(clanApplicationTable.status, status) : undefined;
 
-    // Resolve the applicant's Discord profile (avatar/name) and site role by joining
-    // the better-auth account table (discordUserId is the Discord accountId) to the user.
     const [rows, countResult] = await Promise.all([
         db
             .select({
@@ -317,8 +304,6 @@ export async function deleteAcceptedClanApplications() {
     return deleted;
 }
 
-// Returns the previous status and what else the transition did (linked or
-// unlinked the account, moved the applicant's role) so the audit entry can say so.
 export async function updateClanApplicationStatus(id: number, status: ClanApplicationStatus) {
     return db.transaction(async (tx) => {
         const [existing] = await tx.select().from(clanApplicationTable).where(eq(clanApplicationTable.id, id)).for("update");
@@ -407,8 +392,6 @@ export async function getAllCwlApplications(opts: { seasonId?: number; assignedT
 
     const whereClause = and(...conditions);
 
-    // Without an explicit limit we return the whole result set (the admin grid
-    // loads a full CWL season client-side); paginate only when limit is given.
     let rowsQuery = db
         .select({ ...cwlApplicationColumns, image: user.image, ownerRole: user.role, cocAccountId: sql<number>`${cocAccountTable.id}` })
         .from(cwlApplicationTable)
@@ -564,24 +547,19 @@ export type CwlAttackDetail = {
     firstOpenPosition: number | null;
 };
 
-// CWL wars report mapPosition with gaps (a 30v30 can run past #40), so positions are
-// re-ranked to the 1..N order shown on the in-game war map before being compared.
+// CWL wars report mapPosition with gaps (a 30v30 can run past #40), so re-rank to the 1..N order of the in-game map.
 function mapRanks(members: { tag: string; mapPosition: number }[]) {
     const sorted = [...members].sort((a, b) => a.mapPosition - b.mapPosition);
     return new Map(sorted.map((m, i) => [m.tag.toUpperCase(), i + 1]));
 }
 
-// Live-fetches the current CWL for the season's assigned clans and tallies, per
-// player, how many of their (up to 7) attacks they used and the stars earned, plus
-// a per-attack breakdown (their position, who they hit). Matched to accounts by tag.
 export async function getCwlStats(seasonId?: number) {
     if (seasonId === undefined) {
         const settings = await getSettings();
         seasonId = settings?.currentCwlSeasonId ?? undefined;
     }
 
-    // `rounds` holds the ended rounds a member was in the lineup for, so the page can
-    // tell missed hits apart from being benched.
+    // `rounds` holds the ended rounds a member was in the lineup for, so the page can tell missed hits apart from being benched.
     const byTag = new Map<
         string,
         { tag: string; name: string; clanTag: string; attacks: number; stars: number; rounds: number[]; details: CwlAttackDetail[] }
@@ -597,7 +575,6 @@ export async function getCwlStats(seasonId?: number) {
     };
     const clanRecords = new Map<string, { tag: string; endedRounds: number[]; wins: number; losses: number; ties: number }>();
 
-    // Only fetch clans that have at least one applicant assigned to them this season.
     const clanRows =
         seasonId === undefined
             ? []
@@ -615,7 +592,7 @@ export async function getCwlStats(seasonId?: number) {
             try {
                 group = await cocClient.getCWLGroup(tag);
             } catch {
-                return; // clan not in CWL this season
+                return;
             }
             clanRecords.set(clanTag, record);
             await Promise.all(
@@ -645,7 +622,6 @@ export async function getCwlStats(seasonId?: number) {
                         const ended = war.state === "warEnded";
                         if (ended) {
                             record.endedRounds.push(roundIdx + 1);
-                            // CWL wars are decided on stars, then destruction.
                             const diff = side.stars - enemy.stars || side.destructionPercentage - enemy.destructionPercentage;
                             if (diff > 0) record.wins += 1;
                             else if (diff < 0) record.losses += 1;
@@ -670,7 +646,7 @@ export async function getCwlStats(seasonId?: number) {
                                 });
                             }
                         }
-                        break; // our clan's war for this round was found
+                        break;
                     }
                 }),
             );
@@ -712,8 +688,6 @@ export async function assignCwlApplication(id: number, clanTag: string | null) {
     };
 }
 
-// Assigns (or unassigns when clanTag is null) many CWL applications in a single
-// statement. Returns each updated row with its previous assignment.
 export async function assignCwlApplicationsBulk(ids: number[], clanTag: string | null) {
     if (ids.length === 0) return { count: 0, rows: [] };
     return db.transaction(async (tx) => {
@@ -734,8 +708,6 @@ export async function assignCwlApplicationsBulk(ids: number[], clanTag: string |
     });
 }
 
-// Admin-only: permanently delete many CWL applications in a single statement.
-// Returns the deleted rows.
 export async function deleteCwlApplicationsBulk(ids: number[]) {
     if (ids.length === 0) return { count: 0, rows: [] };
     const rows = await db.delete(cwlApplicationTable).where(inArray(cwlApplicationTable.id, ids)).returning();
@@ -766,8 +738,6 @@ export async function updateSettings(values: {
     return { settings: result[0]!, previous };
 }
 
-// Scoped to just the CWL ping columns so it never collides with `updateSettings`
-// (the general PUT /settings upsert used by the isAdmin-gated route).
 export async function getCwlPingSettings() {
     const result = await db
         .select({
@@ -808,9 +778,7 @@ export async function updateCwlPingSettings(values: { enabled?: boolean; channel
     return { settings: result[0]!, previous };
 }
 
-// Deliberately bypasses `updateSettings`'s `updatedAt` bump — a scheduled ping
-// run isn't a settings edit, and touching `updatedAt` would make the settings
-// page's dirty-check race against the background job.
+// Must not bump `updatedAt`, or the settings page's dirty-check would race this background job.
 export async function recordCwlPingRun(summary: { ranAt: Date; summary: string }) {
     await db.update(settingsTable).set({ cwlPingLastRunAt: summary.ranAt, cwlPingLastRunSummary: summary.summary }).where(eq(settingsTable.id, 1));
 }
@@ -866,7 +834,6 @@ export async function getCocAccountsForUser(userId: string) {
 export async function getAllCocAccounts(opts: { search?: string; limit?: number; offset?: number; sortBy?: string; sortDir?: "asc" | "desc" } = {}) {
     const { search, limit = 50, offset = 0, sortBy, sortDir = "asc" } = opts;
 
-    // Whitelist of sortable columns mapped to their grid field/colId.
     const sortColumns = {
         ownerName: user.name,
         cocAccountTag: cocAccountTable.cocAccountTag,
@@ -883,15 +850,10 @@ export async function getAllCocAccounts(opts: { search?: string; limit?: number;
         activityScore: cocAccountTable.activityScore,
     } as const;
     const sortColumn = sortBy && sortBy in sortColumns ? sortColumns[sortBy as keyof typeof sortColumns] : null;
-    // Default to heaviest war weight first when no explicit sort is requested.
     const primaryOrder = sortColumn ? (sortDir === "asc" ? asc(sortColumn) : desc(sortColumn)) : desc(cocAccountTable.warWeight);
-    // Tiebreak on id so rows with equal sort values keep a stable order across
-    // paged re-fetches (otherwise they swap places when the grid refreshes).
+    // Tiebreak on id, or rows with equal sort values swap places between fetches.
     const orderBy = [primaryOrder, asc(cocAccountTable.id)];
 
-    // cocAccountTable.discordUserId stores the Discord accountId; join the
-    // better-auth account table to resolve the owning user, then the user table
-    // for their display name (sourced from Discord at sign-in).
     const whereClause = search
         ? or(
               ilike(cocAccountTable.cocAccountTag, `%${search}%`),
@@ -951,7 +913,6 @@ export type CocAccountSheetStats = {
     activityScore: number;
 };
 
-// Tags vary in case/whitespace/leading-# across sources; normalize before matching.
 const normalizeCocTag = (tag: string) => {
     const t = tag.trim().toUpperCase().replace(/\s+/g, "");
     return t.startsWith("#") ? t : `#${t}`;
@@ -968,8 +929,7 @@ export const SHEET_STAT_FIELDS = [
     "activityScore",
 ] as const;
 
-// `updated` counts every matched account (what the sheet covered); `changed`
-// holds only the rows whose values differ, and only those are written.
+// `updated` counts every matched account, `changed` holds only the rows whose values differ.
 export async function syncCocAccountStats(rows: CocAccountSheetStats[]) {
     const existing = await db
         .select({ ...getTableColumns(cocAccountTable), ownerName: user.name })
@@ -1011,7 +971,6 @@ export async function syncCocAccountStats(rows: CocAccountSheetStats[]) {
         });
     }
 
-    // Linked accounts that had no matching row in the sheet.
     const notInSheet = existing.filter((a) => !matchedIds.has(a.id)).map((a) => ({ cocAccountTag: a.cocAccountTag, ownerName: a.ownerName }));
 
     return { updated: matchedIds.size, changed, notFound, notInSheet };
@@ -1044,7 +1003,6 @@ export async function syncCocAccountWarWeights(rows: CocAccountWarWeightRow[]) {
         if (acc.warWeight !== row.warWeight) changed.push({ before: acc, warWeight: row.warWeight });
     }
 
-    // Only rows whose weight moved are written; FWA re-syncs are mostly no-ops.
     if (changed.length > 0) {
         await db.transaction(async (tx) => {
             for (const { before, warWeight } of changed) {
@@ -1085,22 +1043,15 @@ export async function getAdminUsers(
     const discordJoin = and(eq(account.userId, user.id), eq(account.providerId, "discord"));
 
     const searchClause = search ? or(ilike(user.name, `%${search}%`), ilike(account.accountId, `%${search}%`)) : undefined;
-    // A missing role is bucketed as "unverified" to match the UI's role badges,
-    // so filtering by "unverified" must also catch users with a null role.
+    // Users with no role show as "unverified" in the UI.
     const roleClause = role ? (role === "unverified" ? or(eq(user.role, "unverified"), isNull(user.role)) : eq(user.role, role)) : undefined;
-    // `is not true` rather than `= false`: users whose column was never set still
-    // count as lacking access.
+    // `is not true` rather than `= false`: users whose column was never set still count as lacking access.
     const apiAccessClause = apiAccess === undefined ? undefined : apiAccess ? eq(user.apiAccess, true) : sql`${user.apiAccess} is not true`;
     const whereClause = and(searchClause, roleClause, apiAccessClause);
 
-    // Counts ignore the role and api-access filters (but respect search) so the
-    // badge bar stays stable while one of them is selected.
     const roleExpr = sql<string>`coalesce(${user.role}, 'unverified')`;
 
-    // Not `user.updatedAt` — drizzle's `$onUpdate` stamps that on any write to the
-    // row, so an admin toggling a flag would read as the user being active.
-    // `.mapWith` gives the subquery a selected column's driver mapping; without it
-    // postgres' naive timestamp parses as local rather than UTC.
+    // Not `user.updatedAt`, which any write to the row bumps. Without `.mapWith` the timestamp parses as local instead of UTC.
     const lastActiveAt = sql<Date | null>`(select max(${session.updatedAt}) from ${session} where ${session.userId} = ${user.id})`.mapWith(
         session.updatedAt,
     );
@@ -1147,8 +1098,6 @@ export async function getAdminUsers(
     };
 }
 
-// Reads the row under lock in the same transaction as the write, so the audit
-// entry's "before" is exactly what this update replaced.
 async function updateCocAccountWithBefore(id: number, values: Partial<typeof cocAccountTable.$inferInsert>) {
     return db.transaction(async (tx) => {
         const [before] = await tx.select().from(cocAccountTable).where(eq(cocAccountTable.id, id)).for("update");
@@ -1162,15 +1111,10 @@ export async function updateCocAccountWarWeight(id: number, warWeight: number) {
     return updateCocAccountWithBefore(id, { warWeight });
 }
 
-// Admin-only toggle of the external flag. Used to revert a member-marked
-// external account back to a main account (members can only set it one-way).
 export async function updateCocAccountExternal(id: number, isExternal: boolean) {
     return updateCocAccountWithBefore(id, { isExternal });
 }
 
-// Admin-only: manually edit the sheet-synced stat columns from the grid.
-// Only the provided fields are written, so a single-cell edit touches one column.
-// The next sheet sync will overwrite these with the sheet's values.
 export type CocAccountStatsUpdate = Partial<{
     currentClan: string | null;
     totalDonated: number;
@@ -1184,25 +1128,20 @@ export async function updateCocAccountStats(id: number, values: CocAccountStatsU
     return updateCocAccountWithBefore(id, values);
 }
 
-// Admin-only: permanently delete a CoC account. Cascades to that tag's CWL
-// applications (cwlApplicationTable.cocAccountTag has onDelete: "cascade").
+// Cascades to that tag's CWL applications.
 export async function deleteCocAccount(id: number) {
     const result = await db.delete(cocAccountTable).where(eq(cocAccountTable.id, id)).returning();
     return result[0] ?? null;
 }
 
-// Admin-only: permanently delete many CoC accounts in a single statement.
-// Cascades to each tag's CWL applications. Returns the deleted ids and tags.
+// Cascades to each tag's CWL applications.
 export async function deleteCocAccountsBulk(ids: number[]) {
     if (ids.length === 0) return { count: 0, accounts: [] as (typeof cocAccountTable.$inferSelect)[] };
     const deleted = await db.delete(cocAccountTable).where(inArray(cocAccountTable.id, ids)).returning();
     return { count: deleted.length, accounts: deleted };
 }
 
-// Member self-service: convert one of their OWN accounts to external (one-way).
-// Scoped to discordUserId so a member can only touch their own accounts, and only
-// ever sets isExternal to true — reverting to a main account is staff-only (see
-// updateCocAccountExternal). War weight is left untouched; members never edit it.
+// One-way, and only for the member's own accounts. Going back to a main account is staff-only (updateCocAccountExternal).
 export async function setUserCocAccountExternal(id: number, discordUserId: string) {
     return db.transaction(async (tx) => {
         const owned = and(eq(cocAccountTable.id, id), eq(cocAccountTable.discordUserId, discordUserId));
@@ -1215,7 +1154,6 @@ export async function setUserCocAccountExternal(id: number, discordUserId: strin
 
 type AuditLogFilters = {
     actorId?: string;
-    // Events this user did or was the subject of.
     involvingUserId?: string;
     action?: string;
     targetType?: string;
@@ -1226,7 +1164,7 @@ type AuditLogFilters = {
     after?: Date;
 };
 
-// Users referenced by id, as `subjects @> [...]` containment so the GIN index serves it.
+// `subjects @> [...]` containment, so the GIN index serves it.
 function involvesUsers(userIds: string[]) {
     return or(
         inArray(auditLogTable.actorId, userIds),
@@ -1249,7 +1187,6 @@ async function auditLogWhere(f: AuditLogFilters) {
     if (f.before) conditions.push(lte(auditLogTable.createdAt, f.before));
     if (f.q) {
         const pattern = `%${f.q.replace(/[\\%_]/g, (ch) => `\\${ch}`)}%`;
-        // Entries hold ids and tags, not names, so a name search resolves them first.
         const [users, clans, cwlClans, accounts] = await Promise.all([
             db
                 .selectDistinct({ id: user.id })
@@ -1278,7 +1215,6 @@ async function auditLogWhere(f: AuditLogFilters) {
         conditions.push(
             or(
                 ilike(auditLogTable.targetId, pattern),
-                // Tags and ids typed directly.
                 sql`${auditLogTable.subjects}::text ilike ${pattern}`,
                 eq(auditLogTable.apiKeyId, f.q),
                 ilike(auditLogTable.apiKeyName, pattern),
@@ -1296,11 +1232,6 @@ export type AuditLogRow = typeof auditLogTable.$inferSelect;
 
 type AuditRefLike = { type?: string; ref?: string; id?: string | null; discordId?: string | null };
 
-// Entries store references only (see AuditEntity in lib/audit.ts). This walks a
-// page of them, collects every referenced id by kind, and fetches each kind in
-// one query, Discord's `users` alongside `audit_log_entries` pattern. Anything
-// missing from the result no longer exists: a user renders as a ghost, the
-// rest fall back to their id or tag.
 async function resolveAuditRefs(rows: AuditLogRow[]) {
     const want: Record<string, Set<string>> = {};
     const discordIds = new Set<string>();
@@ -1408,7 +1339,6 @@ async function resolveAuditRefs(rows: AuditLogRow[]) {
     const app = new Map(appNames.map((r) => [r.tag, r]));
     return {
         users,
-        // Every referenced tag comes back, deleted ones included, so the name derived from applications still shows.
         accounts: tags.map((tag) => ({
             tag,
             name: cwlName.get(tag) ?? app.get(tag)?.name ?? null,
@@ -1471,10 +1401,6 @@ export async function importCocAccountsForUser(userId: string, discordUserId: st
     });
 }
 
-// Analytics aggregations for the admin dashboard. Aggregated in-DB so the client
-// only receives chart-ready numbers; trends are bucketed by UTC day.
-
-// Inclusive UTC start-of-day `days - 1` days ago (today included).
 function utcWindowStart(days: number): Date {
     const start = new Date();
     start.setUTCHours(0, 0, 0, 0);
@@ -1482,7 +1408,6 @@ function utcWindowStart(days: number): Date {
     return start;
 }
 
-// Fills missing days with zero for a continuous series.
 function fillDailySeries(rows: { date: string; count: number }[], days: number): { date: string; count: number }[] {
     const counts = new Map(rows.map((r) => [r.date, Number(r.count)]));
     const out: { date: string; count: number }[] = [];
@@ -1529,9 +1454,6 @@ export async function getAuditCategories() {
     return { data: rows };
 }
 
-// Admins (reviewer role and above) ranked by audit action count, with current
-// profile info and each actor's top action types for the hover card. All time
-// unless `days` is given.
 export async function getTopAdminActivity(limit: number, days?: number) {
     const inWindow = days ? gte(auditLogTable.createdAt, utcWindowStart(days)) : undefined;
     const discordJoin = and(eq(account.userId, auditLogTable.actorId), eq(account.providerId, "discord"));
@@ -1577,7 +1499,6 @@ export async function getTopAdminActivity(limit: number, days?: number) {
     return { data: actors.map((a) => ({ ...a, topActions: a.actorId ? (topActions.get(a.actorId) ?? []) : [] })) };
 }
 
-// Resolves the requested season (or the configured current one) to id + name.
 async function resolveSeason(seasonId?: number): Promise<{ id: number; name: string } | null> {
     if (seasonId === undefined) {
         const settings = await getSettings();
@@ -1656,8 +1577,6 @@ export async function getAdminOverview() {
     };
 }
 
-// One season's CWL roster at a glance: totals, per-clan placement and the town
-// hall spread of everyone who applied.
 export async function getCwlSeasonOverview(seasonId?: number) {
     const season = await resolveSeason(seasonId);
     if (!season) return { seasonId: null, seasonName: null, applications: 0, applicants: 0, assigned: 0, bonuses: 0, byClan: [], byTownHall: [] };
@@ -1706,11 +1625,7 @@ export async function getCwlSeasonOverview(seasonId?: number) {
     };
 }
 
-/* ---------------------------------- API keys --------------------------------- */
-
-// Ownership check for every stats query below. Returns null for a key that
-// doesn't exist *or* isn't the caller's, so the routes can answer 404 either
-// way and key ids stay unenumerable.
+// Null for a missing key and for someone else's, so routes answer 404 either way and key ids can't be enumerated.
 export async function getOwnedApiKey(keyId: string, userId: string) {
     const rows = await db
         .select({
@@ -1743,8 +1658,7 @@ export async function countApiKeysForUser(userId: string): Promise<number> {
     return row?.count ?? 0;
 }
 
-// Disables every key belonging to a user. Called when API access is revoked —
-// without this the grant flag flips but live credentials keep working.
+// Without this, revoking API access would leave live credentials working.
 export async function disableApiKeysForUser(userId: string): Promise<number> {
     const rows = await db.update(apikey).set({ enabled: false }).where(eq(apikey.referenceId, userId)).returning({ id: apikey.id });
     return rows.length;
@@ -1801,9 +1715,6 @@ export async function getApiKeyUsageEndpoints(keyId: string, days: number, limit
 }
 
 export async function getApiKeyUsageStatus(keyId: string, days: number) {
-    // 429 is split out of the 4xx bucket deliberately — "you're being throttled"
-    // is a different problem from "you're sending bad requests", and collapsing
-    // them hides the one a consumer can act on.
     const statusClassExpr = sql<string>`
         case
             when ${apiKeyUsageTable.status} = 429 then '429'

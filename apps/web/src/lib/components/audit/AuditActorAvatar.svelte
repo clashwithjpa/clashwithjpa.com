@@ -8,7 +8,6 @@
         entry,
         resolver,
         size = "sm",
-        // Match the surface behind the avatar so the badge looks cut out of it.
         ringClass = "ring-stone-950",
     }: { entry: AuditEntry; resolver: AuditResolver; size?: "sm" | "md"; ringClass?: string } = $props();
 

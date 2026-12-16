@@ -53,7 +53,6 @@ export const init: ClientInit = () => {
 };
 
 export const handleError: HandleClientError = ({ kind, error, event }) => {
-    // `error(...)` calls and framework errors (404s and the like) are expected and safe to show as-is.
     if (kind === "app" || kind === "framework") return error;
     if (reloadIntoNewBuild(error)) return { message: "Loading the latest version…" };
 

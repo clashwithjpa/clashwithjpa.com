@@ -23,7 +23,6 @@ export const FwaPointsSchema = z4.object({
             opponent: ClanRefSchema,
             winner: z4.enum(["clan", "opponent"]).nullable(),
             reason: z4.string().nullable(),
-            // FWA's own message when there's no "should win" verdict, e.g. "Not marked as an FWA match."
             notice: z4.string().nullable(),
         })
         .nullable(),
@@ -71,10 +70,6 @@ function lines(el: HTMLElement) {
         .filter(Boolean);
 }
 
-/**
- * Reads a points.fwafarm.com clan page. Returns null for "Clan not found." and throws
- * FwaPointsUnavailableError when the page no longer looks the way this parser expects.
- */
 export function parseFwaPoints(html: string, tag: string): FwaPoints | null {
     const root = parse(html);
     if (root.text.trim() === "Clan not found.") return null;

@@ -16,18 +16,15 @@
     --animate-ring-draw: ring-draw 800ms var(--ease-glide) both;
     --animate-ring-empty: ring-empty 800ms var(--ease-glide) both;
 
-    /* Body copy on the public pages' wood and dark surfaces. */
     --color-parchment: #f6dfba;
 }
 
-/* As many columns as fit at --card-min wide; one column on narrow screens. */
 @utility card-grid {
     display: grid;
     gap: 1rem;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--card-min, 20rem)), 1fr));
 }
 
-/* The game's white-on-black outlined lettering. */
 @utility text-outline {
     text-shadow:
         0 -1px #000,
@@ -43,7 +40,6 @@
         -1px 2px #000;
 }
 
-/* The dark framed window that public-page boards, popups and long text sit in. */
 @utility coc-panel {
     background: linear-gradient(180deg, #26201c, #171310);
     border: 2px solid #000;
@@ -53,31 +49,23 @@
         0 10px 30px rgba(0, 0, 0, 0.5);
 }
 
-/* The game's panel wood: a smooth muted brown with a few soft horizontal streaks. Low-octave
-   noise stretched along x gives the streaks; one field darkens and one lightens, both at a
-   few percent alpha so the board reads as smooth from a distance. The tile stitches. */
+/* Noise stretched along x gives the wood its streaks: one field darkens, one lightens. */
 :root {
     --wood-streaks: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='800' height='400'%3E%3Cfilter id='d' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.0012 0.06' numOctaves='2' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.16 0 0 0 -0.07'/%3E%3C/filter%3E%3Cfilter id='l' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.0015 0.045' numOctaves='1' seed='9' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 0.75 0 0 0 0 0.5 0 0.12 0 0 -0.055'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23d)'/%3E%3Crect width='100%25' height='100%25' filter='url(%23l)'/%3E%3C/svg%3E");
 }
 
-/* The painted wood every public-page board shares. */
 @utility coc-wood {
     background: var(--wood-streaks), linear-gradient(180deg, #6a4a3a, #5f412f 50%, #573b2b);
 }
 
-/* Plank edges, like the store's top bar: boards of uneven length with rounded ends. The shape is an SVG
-   mask that repeats sideways as a fixed 720x24 tile, so planks keep their proportions at any width and the
-   wood texture runs right into them. art/plank-edge.avif paints the grain, seams, darkened ends and lip
-   over it; it's rendered for this exact plank layout, so change both together. */
+/* art/plank-edge.avif is rendered for this exact 720x24 plank layout, so change both together. */
 :root {
     --plank-edge: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 720 24' preserveAspectRatio='none'%3E%3Cpath d='M0 -2H96V12Q96 15 93 15H3Q0 15 0 12ZM96 -2H166V7Q166 10 163 10H99Q96 10 96 7ZM166 -2H294V13Q294 16 291 16H169Q166 16 166 13ZM294 -2H378V9Q378 12 375 12H297Q294 12 294 9ZM378 -2H488V14Q488 17 485 17H381Q378 17 378 14ZM488 -2H552V6Q552 9 549 9H491Q488 9 488 6ZM552 -2H644V11Q644 14 641 14H555Q552 14 552 11ZM644 -2H720V8Q720 11 717 11H647Q644 11 644 8Z'/%3E%3C/svg%3E");
     --plank-edge-top: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 720 24' preserveAspectRatio='none'%3E%3Cg transform='matrix%281 0 0 -1 0 24%29'%3E%3Cpath d='M0 -2H96V12Q96 15 93 15H3Q0 15 0 12ZM96 -2H166V7Q166 10 163 10H99Q96 10 96 7ZM166 -2H294V13Q294 16 291 16H169Q166 16 166 13ZM294 -2H378V9Q378 12 375 12H297Q294 12 294 9ZM378 -2H488V14Q488 17 485 17H381Q378 17 378 14ZM488 -2H552V6Q552 9 549 9H491Q488 9 488 6ZM552 -2H644V11Q644 14 641 14H555Q552 14 552 11ZM644 -2H720V8Q720 11 717 11H647Q644 11 644 8Z'/%3E%3C/g%3E%3C/svg%3E");
     --plank-shade: url("../lib/assets/art/plank-edge.avif");
 }
 
-/* Plank-ends the bottom edge of an element. Height the element to include --plank-depth.
-   The solid part overlaps the edge by 2px: where the two layers only touched, fractional scaling
-   anti-aliased both sides and left a faint line. */
+/* Height the element to include --plank-depth. The solid part overlaps the edge by 2px, or fractional scaling leaves a faint line. */
 @utility plank-bottom {
     --plank-depth: 1.25rem;
     position: relative;
@@ -85,7 +73,6 @@
         linear-gradient(#000 0 0) top / 100% calc(100% - var(--plank-depth) + 2px) no-repeat,
         var(--plank-edge) left bottom / 720px var(--plank-depth) repeat-x;
 
-    /* The shading tile is 3.2x the edge depth tall: the plank ends plus the grain that climbs above them. */
     &::before {
         content: "";
         position: absolute;
@@ -97,7 +84,6 @@
     }
 }
 
-/* plank-bottom's mirror, for boards that hang below content (the footer). */
 @utility plank-top {
     --plank-depth: 1.25rem;
     position: relative;
@@ -117,18 +103,16 @@
     }
 }
 
-/* The plank grain, seams and lip on their own, for a plain band. Height it to 3.2x the edge depth with its
-   bottom on the plank ends; it lines up with plank-tip at the same horizontal offset. */
+/* Height it to 3.2x the edge depth. */
 @utility plank-shade {
     background: var(--plank-shade) left bottom / 720px 100% repeat-x;
 }
 
-/* Just the plank ends, for a strip that hangs off a solid-colour band. Height it to the edge depth. */
+/* Height it to the edge depth. */
 @utility plank-tip {
     mask: var(--plank-edge) left bottom / 720px 100% repeat-x;
 }
 
-/* Wood board for cards on public pages: lit rim on top, dark lip along the bottom. */
 @utility coc-plank {
     @apply coc-wood;
     border: 2px solid #1a0f0a;
@@ -139,7 +123,6 @@
         0 10px 20px rgba(0, 0, 0, 0.3);
 }
 
-/* A recessed bar or pocket in a coc-plank. The streaks carry through so it reads as the same board, sunk. */
 @utility coc-slot {
     background: var(--wood-streaks), linear-gradient(180deg, #4e3328, #553a2d);
     border: 1px solid rgba(0, 0, 0, 0.35);
@@ -148,9 +131,7 @@
         0 1px 0 rgba(255, 220, 190, 0.08);
 }
 
-/* LayerChart theme: charts and their portaled tooltips read these. The build
-   rewrites LayerChart's light-dark() into variables that only exist where
-   color-scheme is declared, so without it tooltips lose their background. */
+/* LayerChart's light-dark() only works where color-scheme is declared. Without it tooltips lose their background. */
 .lc-root-container,
 .lc-tooltip-root {
     color-scheme: dark;
@@ -195,7 +176,7 @@ body {
     -moz-osx-font-smoothing: grayscale;
 }
 
-/* PageScrollbar and OverlayScrollbar replace the native bars. Hidden before hydration so nothing reflows. */
+/* PageScrollbar and OverlayScrollbar replace the native bars. */
 @media (pointer: fine) {
     html,
     [data-overlay-scrollbar] {
@@ -355,7 +336,7 @@ body {
     }
 }
 
-/* Set --i to the item's index in the list. Delay is capped so long lists don't trickle in. */
+/* Set --i to the item's index in the list. */
 .stagger-fade {
     animation: enter-fade 200ms var(--ease-glide-soft) both;
     animation-delay: calc(min(var(--i, 0), 8) * 30ms);
@@ -366,13 +347,11 @@ body {
     animation-delay: calc(var(--i, 0) * 150ms);
 }
 
-/* Cards arrive as one piece. Delay is capped so long lists don't trickle in. */
 .stagger-card {
     animation: enter-card 200ms var(--ease-glide-soft) both;
     animation-delay: calc(min(var(--i, 0), 10) * 40ms);
 }
 
-/* Reveals a card's contents one by one. */
 .stagger-children > * {
     animation: enter-child 200ms var(--ease-glide-soft) both;
     animation-delay: 100ms;
@@ -418,7 +397,6 @@ body {
     }
 }
 
-/* Homepage hero: the art settles in, then each line rises in order of --i. */
 @keyframes hero-art {
     from {
         opacity: 0;
@@ -469,12 +447,9 @@ body {
     }
 }
 
-/* Placeholder block shaped like the content it stands in for. It shows at once, together
-   with the card frame around it, and breathes gently until replaced. A delayed fade-in here
-   left empty frames on screen for fast loads. */
+/* No delayed fade-in: it left empty frames on screen for fast loads. */
 @utility skeleton {
     border-radius: var(--radius-md);
-    /* Translucent so it reads on stone-950 pages and inside stone-800 tiles alike. */
     background-color: color-mix(in oklab, var(--color-stone-400) 14%, transparent);
     animation: skeleton-breathe 1.8s ease-in-out infinite;
 }

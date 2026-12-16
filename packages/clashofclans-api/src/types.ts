@@ -10,10 +10,8 @@ export interface APICursors {
 export interface APIIcon {
     small: string;
 
-    /** Tiny Icon is not available for Labels. */
     tiny?: string;
 
-    /** Medium Icon is not available for Unranked Icon. */
     medium?: string;
 }
 
@@ -34,9 +32,6 @@ export interface APISeason {
     trophies: number;
 }
 
-// **************** CLANS **************** //
-
-/** /clans?name={name}&limit={limit} */
 export interface APIClanList {
     items: Omit<APIClan, "memberList" | "clanCapital">[];
     paging: APIPaging;
@@ -48,7 +43,6 @@ export interface APIChatLanguage {
     languageCode: string;
 }
 
-/** /clans/{clanTag} */
 export interface APIClan {
     tag: string;
     name: string;
@@ -108,13 +102,11 @@ export interface APIClanCapital {
     districts?: { id: number; name: string; districtHallLevel: number }[];
 }
 
-/** /clans/{clanTag}/members */
 export interface APIClanMemberList {
     items: APIClanMember[];
     paging: APIPaging;
 }
 
-/** /clans/{clanTag}/currentwar and /clanwarleagues/wars/{warTag} */
 export interface APIClanWar {
     state: "notInWar" | "preparation" | "inWar" | "warEnded";
     teamSize: number;
@@ -179,13 +171,11 @@ export interface APIClanWarLog {
     opponent: APIWarLogClan;
 }
 
-/** /clans/{clanTag}/warlog */
 export interface APIClanWarLogList {
     items: APIClanWarLog[];
     paging: APIPaging;
 }
 
-/** /clans/{clanTag}/currentwar/leaguegroup */
 export interface APIClanWarLeagueGroup {
     state: "notInWar" | "preparation" | "inWar" | "ended";
     season: string;
@@ -276,9 +266,6 @@ export interface APICapitalRaidSeasons {
     paging: APIPaging;
 }
 
-// *************** PLAYERS *************** //
-
-/** /players/{playerTag} */
 export interface APIPlayer {
     name: string;
     tag: string;
@@ -349,7 +336,6 @@ export interface APIPlayerItem {
     village: "home" | "builderBase";
 }
 
-/** /players/{playerTag}/verifytoken */
 export interface APIVerifyToken {
     tag: string;
     token: string;
@@ -398,15 +384,11 @@ export interface APILeagueSeasonResultList {
 // eslint-disable-next-line @typescript-eslint/no-empty-object-type -- the endpoint returns no fields of its own
 export interface APILeagueGroupList {}
 
-// ************* LOCATIONS ************* //
-
-/** /locations */
 export interface APILocationList {
     items: APILocation[];
     paging: APIPaging;
 }
 
-/** /locations/{locationId} */
 export interface APILocation {
     localizedName?: string;
     id: number;
@@ -415,7 +397,6 @@ export interface APILocation {
     countryCode?: string;
 }
 
-/** /locations/{locationId}/rankings/clans */
 export interface APIClanRankingList {
     items: APIClanRanking[];
     paging: APIPaging;
@@ -433,7 +414,6 @@ export interface APIClanRanking {
     badgeUrls: APIBadge;
 }
 
-/** /locations/{locationId}/rankings/players */
 export interface APIPlayerRankingList {
     items: APIPlayerRanking[];
     paging: APIPaging;
@@ -452,7 +432,6 @@ export interface APIPlayerRanking {
     leagueTier?: APILeagueTier;
 }
 
-/** /locations/{locationId}/rankings/clans-builder-base */
 export interface APIClanBuilderBaseRankingList {
     items: APIClanBuilderBaseRanking[];
     paging: APIPaging;
@@ -470,7 +449,6 @@ export interface APIClanBuilderBaseRanking {
     clanBuilderBasePoints: number;
 }
 
-/** /locations/{locationId}/rankings/players-builder-base */
 export interface APIPlayerBuilderBaseRankingList {
     items: APIPlayerBuilderBaseRanking[];
     paging: APIPaging;
@@ -508,9 +486,6 @@ export interface APIClanCapitalRankingList {
     paging: APIPaging;
 }
 
-// *************** LEAGUES *************** //
-
-/** /leaguetiers */
 export interface APILeagueTierList {
     items: APILeagueTier[];
     paging: APIPaging;
@@ -532,13 +507,11 @@ export interface APILeagueTier {
     iconUrls: APILeagueTierIcon;
 }
 
-/** /leagues/{leagueId}/seasons/{seasonId} */
 export interface APIPlayerSeasonRankingList {
     items: Omit<APIPlayerRanking, "leagueTier">[];
     paging: APIPaging;
 }
 
-/** /leagues/{leagueId}/seasons */
 export interface APILeagueSeasonList {
     items: {
         id: string;
@@ -546,13 +519,11 @@ export interface APILeagueSeasonList {
     paging: APIPaging;
 }
 
-/** /warleagues */
 export interface APIWarLeagueList {
     items: APIWarLeague[];
     paging: APIPaging;
 }
 
-/** /warleagues/{leagueId} */
 export interface APIWarLeague {
     id: number;
     name: string;
@@ -568,23 +539,17 @@ export interface APICapitalLeagueList {
     paging: APIPaging;
 }
 
-// ************** LABELS ************** //
-
 export interface APILabel {
     id: number;
     name: string;
     iconUrls: APIIcon;
 }
 
-/** /labels/clans and /labels/players */
 export interface APILabelList {
     items: APILabel[];
     paging: APIPaging;
 }
 
-// *********** GOLD PASS *********** //
-
-/** /goldpass/seasons/current */
 export interface APIGoldPassSeason {
     startTime: string;
     endTime: string;

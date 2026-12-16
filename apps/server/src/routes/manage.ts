@@ -10,7 +10,6 @@ import { Hono } from "hono";
 import { resolver, validator as zValidator } from "hono-openapi";
 import z4 from "zod/v4";
 
-// All routes require manager-level auth
 const app = new Hono<AppEnv>();
 
 const setRulesBodySchema = z4.object({

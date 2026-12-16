@@ -89,8 +89,6 @@ check:
     @pnpm run lint:fix
     @pnpm run typecheck
 
-# ── Database ──────────────────────────────────────────────────────────────────
-
 # Generate a new migration from schema changes
 db-migrate name="":
     @printf '\033[43m\033[30m  DB  \033[0m \033[33mGenerating migration{{ if name == "" { "" } else { ": " + name } }}\033[0m\n'

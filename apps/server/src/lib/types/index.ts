@@ -14,20 +14,16 @@ export type AppEnv = {
         user: typeof auth.$Infer.Session.user | null;
         session: typeof auth.$Infer.Session.session | null;
         apiKey: RequestApiKey | null;
-        // Set by the better-auth `before` hook: the target as it was before the
-        // handler ran, so the `after` hook can log a real before/after diff.
         auditBefore: Record<string, unknown> | undefined;
     } & RequestIdVariables;
 };
 
 export const ErrorResponseSchema = z4.object({
     success: z4.literal(false),
-    error: z4.union([z4.string(), z4.record(z4.string(), z4.unknown())]), // key type required in v4
+    error: z4.union([z4.string(), z4.record(z4.string(), z4.unknown())]),
 });
 
-export const SuccessResponseSchema = <T extends z4.ZodType>(
-    dataSchema: T, // ZodTypeAny → ZodType in v4
-) =>
+export const SuccessResponseSchema = <T extends z4.ZodType>(dataSchema: T) =>
     z4.object({
         success: z4.literal(true),
         data: dataSchema,

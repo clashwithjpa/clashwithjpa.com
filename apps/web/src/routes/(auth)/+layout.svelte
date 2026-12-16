@@ -30,7 +30,6 @@
 
     let isSidebarExpanded = $derived(!isMobile && sidebarWidth > 120);
 
-    // Pages that should not have padding applied to the content area (e.g. full-width tables)
     const noPaddingPaths: string[] = [
         "/dashboard/apply",
         "/dashboard/cwl",
@@ -44,14 +43,7 @@
         "/admin/clans",
     ];
 
-    // Pages that fill the full height (e.g. data grids) and manage their own overflow
-    const noScrollPaths: string[] = [
-        "/admin/users", //
-        "/admin/coc-accounts",
-        "/admin/cwl-applications",
-        "/admin/bonus",
-        "/admin/clans",
-    ];
+    const noScrollPaths: string[] = ["/admin/users", "/admin/coc-accounts", "/admin/cwl-applications", "/admin/bonus", "/admin/clans"];
 
     let showInfo = $derived(sidebarStore.isOpen && !!sidebarStore.content);
     let infoScroller = $state<HTMLDivElement | null>(null);
@@ -67,15 +59,13 @@
         infoSidebar: { min: 15, max: 45 },
     };
 
-    // The details panel grows slower than the screen: about 30% on a laptop, easing to
-    // about 24% at 1920px and 21% at 2560px, so wide monitors don't hand it half the table.
+    // About 30% on a laptop, easing to 24% at 1920px and 21% at 2560px.
     const defaultInfoWidth = (width: number) => {
         const pct = pxToPct(160 + 0.15 * width);
         return Math.min(Math.max(pct, LAYOUT_CONFIG.infoSidebar.min), LAYOUT_CONFIG.infoSidebar.max);
     };
 
     let userSidebarWidth = $derived(pxToPct(storage.sidebarSize));
-    // Null until the panel is dragged; a manual size then sticks for the session.
     let draggedInfoWidth = $state<number | null>(null);
     let userInfoWidth = $derived(draggedInfoWidth ?? defaultInfoWidth(windowWidth));
 
@@ -267,12 +257,7 @@
     {:else}
         <Splitter.Panel id="infosidebar" class="h-full lg:rounded-2xl {!showInfo ? 'hidden' : ''}">
             {#if showInfo && sidebarStore.content}
-                <!-- Keyed so the entrance replays when the panel swaps to different
-                     content while already open, the same way ContentPanel keys on
-                     the pathname. -->
                 {#key sidebarStore.contentKey}
-                    <!-- The close button anchors to this wrapper, not to the scrolling
-                         element: `fixed` measured from the viewport instead of the panel. -->
                     <div class="sidebar-enter relative size-full">
                         <Button size="icon" variant="ghost" class="absolute top-4 right-4 z-20" onclick={() => sidebarStore.close()}>
                             <TablerX />

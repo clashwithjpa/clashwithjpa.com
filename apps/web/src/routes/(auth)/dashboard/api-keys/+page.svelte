@@ -29,16 +29,14 @@
     let { data } = $props();
 
     const MAX_KEYS = 5;
-    // The generated client types only the 200 body, but returns whatever the
-    // server sent — a refusal arrives as a value, not a throw.
+    // The generated client types only the 200 body, but returns whatever the server sent — a refusal arrives as a value, not a throw.
     let keys = $state<ApiKeyRow[] | null>(null);
     let loading = $state(true);
     let creating = $state(false);
 
     // Held only while the reveal dialog is open — nothing persists it.
     let revealedKey = $state<string | null>(null);
-    // Bound, not derived from `revealedKey`: `Dialog` writes the prop back when
-    // it closes itself, and an unbound value drifts and never reopens.
+    // Bound, not derived: `Dialog` writes the prop back when it closes itself, so an unbound value drifts and never reopens.
     let revealOpen = $state(false);
     let copied = $state(false);
 
@@ -46,7 +44,6 @@
     let createSidebar = $state<Sidebar | null>(null);
     let selectedKey = $state<ApiKeyRow | null>(null);
 
-    // The server enforces the same ceiling; this just avoids offering a doomed choice.
     const availableScopes = $derived(SELECTABLE_SCOPES.filter((perm) => data.permissions?.[perm]));
     const atKeyLimit = $derived((keys?.length ?? 0) >= MAX_KEYS);
 
@@ -64,7 +61,6 @@
             toast.error("Failed to load API keys", { description: error.message });
             keys = [];
         } else {
-            // The plugin returns a paginated envelope, not a bare array.
             keys = (list?.apiKeys ?? []) as unknown as ApiKeyRow[];
         }
         loading = false;
@@ -74,9 +70,7 @@
         void loadKeys();
     });
 
-    // Not `authClient.apiKey.create`: scopes are a server-only property on
-    // better-auth's route, which refuses them on any call carrying headers —
-    // i.e. every call a browser can make. See apps/server/src/routes/api-keys.ts.
+    // Not `authClient.apiKey.create`: better-auth refuses scopes on any call a browser can make. See apps/server/src/routes/api-keys.ts.
     async function handleCreate({ name, scope, expiresIn }: { name: string; scope: JpaPermission; expiresIn?: number }) {
         if (!name) {
             toast.error("Give the key a name so you can identify it later.");

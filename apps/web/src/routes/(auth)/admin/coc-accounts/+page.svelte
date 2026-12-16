@@ -79,7 +79,6 @@
     let selectedAccount = $state<Record<string, unknown> | null>(null);
     let copied: Record<string, boolean> = $state({});
 
-    // --- Manual add (admin-only): link a CoC account by tag, no API token required ---
     let addOpen = $state(false);
     let addSelectedUser = $state<ComboboxUser | null>(null);
     let addTag = $state("");
@@ -130,7 +129,6 @@
             });
             if (resp.data) {
                 toast.success(`Linked ${resp.data.data.account.cocAccountTag} to ${addSelectedUser.name}`);
-                // Refresh the loaded rows in place so the new account appears.
                 list.refresh();
             } else {
                 toast.error(typeof resp.error?.error === "string" ? resp.error.error : "Failed to add account");
@@ -144,8 +142,6 @@
         }
     }
 
-    // Account data is fetched lazily in the sidebar (one CoC API call on demand)
-    // rather than enriching every row on load.
     function openAccountSidebar(account: Account) {
         selectedAccount = account;
         accountSidebar?.open(String(account.id));
@@ -172,8 +168,6 @@
         list.reset();
     }
 
-    // Nicknames are fetched separately from the row pages so the table isn't
-    // blocked on the Discord guild-member walk. Rows already fetched are backfilled.
     async function loadNicknames() {
         nicknamesLoading = true;
         try {
@@ -216,7 +210,6 @@
 
     const fwaMembersUrl = (clanTag: string) => `https://fwastats.com/Clan/${encodeURIComponent(clanTag.replace(/^#/, ""))}/Members.json`;
 
-    // Server fetches every clan's roster and updates by tag; unreachable clans come back for manual paste.
     async function handleWarWeightSync() {
         warWeightSyncing = true;
         const toastId = toast.loading("Syncing war weights from FWA…");
@@ -244,7 +237,6 @@
         }
     }
 
-    // Send a pasted roster to the same endpoint, which applies `members` without re-fetching.
     async function applyPastedFwa() {
         const text = pastedFwa.trim();
         if (!text) {
@@ -304,8 +296,7 @@
         rowSelection = {};
     }
 
-    // The bulk delete endpoint caps each request at 200 ids, so split larger
-    // selections into sequential batches.
+    // The bulk delete endpoint caps each request at 200 ids, so split larger selections into sequential batches.
     const BULK_BATCH_SIZE = 200;
     function chunk<T>(items: T[], size: number): T[][] {
         const batches: T[][] = [];
@@ -326,26 +317,21 @@
             }
             toast.success(`${count} account${count === 1 ? "" : "s"} deleted`);
             clearSelection();
-            // Refresh the loaded rows in place; a reset would jump back to the top
-            // and make the table "reshuffle".
             list.refresh();
         } catch (error) {
             toast.error("Failed to delete accounts", { description: error instanceof Error ? error.message : undefined });
-            // A later batch may have failed after earlier ones succeeded; resync.
             list.refresh();
         } finally {
             bulkProcessing = false;
         }
     }
 
-    // Wraps a CSV cell so commas, quotes and newlines survive a round-trip.
     function csvCell(value: unknown): string {
         const s = value == null ? "" : String(value);
         return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
     }
 
-    // Columns mirror the Google Sheet import shape (see syncCocAccounts), so an
-    // exported file can be edited and synced straight back in.
+    // Columns mirror the Google Sheet import shape (see syncCocAccounts), so an exported file can be edited and synced straight back in.
     const CSV_COLUMNS: { header: string; field: string }[] = [
         { header: "Tag", field: "cocAccountTag" },
         { header: "Discord ID", field: "discordUserId" },
@@ -396,8 +382,6 @@
 
     const formatNumber = (value: unknown) => (value != null ? Number(value).toLocaleString() : "");
 
-    // Sheet-synced columns that are manually editable in the table (see updateCocAccountStats).
-    // A later Google Sheet sync will overwrite these manual edits.
     type StatField =
         "currentClan" | "totalDonated" | "totalReceived" | "clanGames" | "capitalGoldLooted" | "capitalGoldContributed" | "activityScore";
 
@@ -520,7 +504,6 @@
         statColumn("activityScore", "Activity Score", 140),
     ];
 
-    // Sorting runs on the server, so a new sort reloads from the first page.
     $effect(() => {
         sorting; // track
         untrack(() => list.reset());

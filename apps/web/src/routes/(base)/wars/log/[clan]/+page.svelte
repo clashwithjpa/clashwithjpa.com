@@ -46,12 +46,10 @@
     let checkedAt = $state<string | null>(null);
     let fwaCall = $state<"win" | "lose" | null>(null);
 
-    // A past war picked from the history. It lives in ?war= so Back returns to the latest war
-    // and the link can be shared; without it the panel shows the latest war, kept live.
+    // The picked war lives in ?war= so Back returns to the latest one and the link can be shared.
     const warParam = $derived(Number(page.url.searchParams.get("war")) || null);
     let selected = $state<WarDetail | null>(null);
     let selecting = $state<number | null>(null);
-    // Only a click moves the page. Back/forward and opening a shared link leave the scroll alone.
     let scrollOnChange = false;
     let tab = $state<"feed" | "lineup" | "missed">("feed");
     let now = $state(Date.now());
@@ -60,7 +58,6 @@
     const clan = $derived(clans.find((c) => c.tag === data.tag));
     const clanName = $derived(live?.clan.name ?? clan?.name ?? data.tag);
     // Score-only wars carry no lineup, so our own name and badge come from what the page already knows.
-    // The latest war always comes from the live stream, even when a link names it.
     const picked = $derived(selected && selected.id !== live?.id ? selected : null);
     const shown = $derived.by(() => {
         const war = picked ?? live;
@@ -90,8 +87,6 @@
         loadingMore = false;
     }
 
-    // Keeps the matching history row in step with the live war, and pulls the list again
-    // when a war appears that it doesn't hold yet.
     function syncHistory(war: WarDetail) {
         const i = wars.findIndex((w) => w.id === war.id);
         if (i === -1) return void loadWars(true);
@@ -109,7 +104,6 @@
         };
     }
 
-    // Everything below is per clan; switching clans re-runs it without a full page load.
     $effect(() => {
         const tag = data.tag;
         status = "loading";
@@ -135,7 +129,6 @@
         return () => source.close();
     });
 
-    // FWA marks every matchup as a win or a loss for each side; only the live war's call is published.
     const liveOpponent = $derived(live && isActive(live.state) ? live.opponent.tag : null);
     $effect(() => {
         fwaCall = null;
@@ -199,7 +192,6 @@
 
     function select(w: WarSummary) {
         const target = w.id === live?.id ? null : w.id;
-        // Already on screen: nothing to swap, so just bring the panel into view.
         if (target === warParam) {
             scrollOnChange = true;
             return void reveal();
@@ -235,7 +227,6 @@
     ]);
 
     const panelLabel = $derived(picked ? `Past war · ${formatShortDate(picked.endTime)}` : live && isActive(live.state) ? "Live war" : "Latest war");
-    // Player totals only move when a war finishes.
     const playersVersion = $derived(wars.find((w) => w.result)?.id.toString() ?? "");
 </script>
 

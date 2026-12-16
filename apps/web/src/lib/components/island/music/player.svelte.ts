@@ -6,9 +6,7 @@ import { TRACKS, type Track } from "./tracks";
 const playable = TRACKS.filter((t) => t.src);
 const SEEK_STEP = 10;
 
-// The audio element is the source of truth. Browser and OS media controls talk to
-// it directly, so every state change here comes from its events, never from our
-// own buttons, and both stay in sync.
+// The audio element is the source of truth, since browser and OS media controls talk to it directly.
 class Player {
     current = $state<Track>(playable[0]!);
     playing = $state(false);
@@ -28,7 +26,6 @@ class Player {
             .catch((e) => console.error(e));
     }
 
-    // Loads the current track's metadata without playing, so its length shows.
     prepare() {
         this.#load(this.current);
     }
@@ -36,7 +33,6 @@ class Player {
     seek(seconds: number) {
         const audio = this.#load(this.current);
         audio.currentTime = Math.min(Math.max(seconds, 0), audio.duration || seconds);
-        // Shown right away so the bar doesn't snap back until "seeked" fires.
         this.time = audio.currentTime;
     }
 
@@ -44,7 +40,6 @@ class Player {
         this.#audio?.pause();
     }
 
-    // Toggles the current track, or switches to `track` if it's a different one.
     toggle(track?: Track) {
         if (track && track.id !== this.current.id) this.play(track);
         else if (this.playing) this.pause();
@@ -68,7 +63,6 @@ class Player {
         storage.musicShuffle = on;
     }
 
-    // Native looping, so it beats autoplay: a looping track never ends.
     get repeatOne() {
         return storage.musicRepeatOne;
     }
@@ -107,8 +101,7 @@ class Player {
                     { title: this.current.title, subtitle: this.current.artist },
                     { id: "music", progress: () => (this.duration ? this.time / this.duration : 0) },
                 );
-            // A track ending pauses just before autoplay starts the next one, so
-            // the pill stays up instead of flickering out between tracks.
+            // A track ending pauses just before autoplay starts the next one, so keep the pill up.
             else if (!(audio.ended && this.autoplay && !this.repeatOne)) island.dismiss("music");
             this.#position();
         };
@@ -149,7 +142,6 @@ class Player {
         return audio;
     }
 
-    // What the browser's media panel and the OS lock screen show.
     #describe(track: Track) {
         if (!("mediaSession" in navigator)) return;
         navigator.mediaSession.metadata = new MediaMetadata({

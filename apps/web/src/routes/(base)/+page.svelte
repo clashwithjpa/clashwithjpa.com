@@ -57,7 +57,6 @@
         clans.map((c) => ({ name: c.name, warWins: c.warWins, members: c.members, points: c.clanPoints, level: c.clanLevel })),
     );
 
-    // Six-digit totals don't fit a half-width cell on phones, so they go compact (1.2M).
     const fmt = (n: number) => new Intl.NumberFormat("en-US", n >= 100_000 ? { notation: "compact", maximumFractionDigits: 1 } : {}).format(n);
     const live = $derived([
         { icon: "labels/clan-war-league", label: "Clans", value: data.clanTags.length ? fmt(data.clanTags.length) : "–" },
@@ -106,9 +105,7 @@
 {/snippet}
 
 <div class="-mx-2 p-0! md:-mx-4 lg:-mx-8">
-    <!-- Pulled up under the transparent navbar so the art runs to the top edge. -->
     <section class="relative -mt-20 flex min-h-dvh flex-col justify-center overflow-hidden pt-20">
-        <!-- Cropped to the viewport height, so phones need about 100vh of width and wider screens the art's full 1.74 ratio. -->
         <enhanced:img
             src="#lib/assets/bg.avif?w=960;1440;1920;2560;3840;5128&format=avif"
             sizes="(max-width: 48rem) 100vh, max(100vw, 174vh)"

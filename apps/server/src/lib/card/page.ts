@@ -1,27 +1,20 @@
 import type { ContainerBuilder } from "discord.js";
 
-// Matches the web app's Seo.svelte, so a /meta card and a prerendered page describe the site alike.
 const SITE = "Clash With JPA";
 const THEME_COLOR = "#3a2314";
 
-/** What a card builder hands to `metaPageHtml`. Every /meta route returns one of these. */
 export type MetaCard = {
-    /** The page's own title; the site name is added for the document title. */
     title: string;
     description: string;
-    /** The real page this card stands for, i.e. the shared link. */
     url: string;
     image?: string | null;
     imageAlt?: string;
-    /** `large` asks apps for a full-width banner instead of a thumbnail. */
     imageSize?: "small" | "large";
-    /** Discord's Components v2 card; apps without it fall back to the OG tags. */
     component: ReturnType<ContainerBuilder["toJSON"]>;
 };
 
 const escapeHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-/** A bare page for link-preview crawlers: OG and Twitter tags for most apps, the component embed for Discord. */
 export function metaPageHtml(card: MetaCard): string {
     const title = escapeHtml(card.title);
     const fullTitle = escapeHtml(`${card.title} | ${SITE}`);

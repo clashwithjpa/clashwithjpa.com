@@ -5,7 +5,6 @@
     import { page } from "$app/state";
     import { onMount } from "svelte";
 
-    // Discord lands here in the sign-in popup. Tell the tab that opened it, then close.
     const error = page.url.searchParams.get("error");
     let stillOpen = $state(false);
 
@@ -15,8 +14,7 @@
         channel.postMessage(message);
         channel.close();
 
-        // Browsers only let a script close windows a script opened. If this page was
-        // reached any other way it stays open, so it shows where to go instead.
+        // Browsers only let a script close windows a script opened, so this page may stay open.
         if (!error) window.close();
         const timer = setTimeout(() => (stillOpen = true), 300);
         return () => clearTimeout(timer);

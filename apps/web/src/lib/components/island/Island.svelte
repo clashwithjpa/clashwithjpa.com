@@ -29,8 +29,6 @@
 
     onMount(() => createMobileMediaQuery((mobile) => (isMobile = mobile), "lg"));
 
-    // The island grows out of the corner it sits in, so measure the
-    // content and let the shell animate to that size.
     $effect(() => {
         if (!content) return;
         const el = content;
@@ -42,12 +40,8 @@
     let current = $derived(island.current);
     let view = $derived(island.expanded ? "cover" : (current?.id ?? "idle"));
 
-    // The border only shows once the shell has stopped resizing. Traced over a
-    // shape that's still morphing, the same fraction slides along the edge and
-    // reads as the progress running away.
+    // The border stays hidden while the shell resizes. Over a morphing shape the progress looks like it's running away.
     const RESIZE_MS = 400;
-    // The view the shell has finished resizing to. Switching views hides the
-    // border in the same frame, before the new size is even measured.
     let settled = $state<string | null>(null);
     $effect(() => {
         const settling = view;
@@ -58,14 +52,11 @@
         return () => clearTimeout(timer);
     });
     let progress = $derived(!island.expanded && settled === view && current?.progress ? current.progress() : null);
-    // Admin and dashboard pages have a bottom nav bar on small screens.
     let lifted = $derived(isMobile && /^\/(admin|dashboard)(\/|$)/.test(page.url.pathname));
     let left = $derived(storage.islandSide === "left");
 
     afterNavigate(({ shallow }) => !shallow && (island.expanded = false));
 
-    // On wide screens the admin details panel takes the right edge, so the island
-    // moves to just left of it instead of covering its footer.
     let panelOffset = $state(0);
     $effect(() => {
         void page.url.pathname;
@@ -83,9 +74,6 @@
         return () => observer.disconnect();
     });
 
-    // Drag anywhere, then snap to the nearer bottom corner on release. The top
-    // corners are taken by the navbar and page headers. Moves are tracked on the
-    // window so a quick flick that outruns the island still counts.
     let dragging = $state(false);
     let offset = $state({ x: 0, y: 0 });
     let swallowClick = false;
@@ -157,8 +145,7 @@
         if (Math.abs(dx) > SWIPE_THRESHOLD) showPage(pageIndex + (dx < 0 ? 1 : -1));
     }
 
-    // Close on outside clicks and Escape. Clicks inside popups and dialogs opened
-    // from the cover (customize, clear cache) are portaled, so they're let through.
+    // Popups and dialogs opened from the cover are portaled, so their clicks are let through.
     $effect(() => {
         if (!island.expanded) return;
         const onDown = (e: PointerEvent) => {

@@ -7,14 +7,12 @@ ENV PNPM_HOME=/pnpm \
     CI=true
 WORKDIR /app
 COPY package.json ./
-# Pins pnpm to the root `packageManager` in this layer, so later stages never download it again
 RUN npm install -g --allow-scripts=pnpm "$(node -p 'require("./package.json").packageManager')"
 
 FROM base AS build
 COPY pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY packages ./packages
-# The lockfile lists server as an importer, so its manifest must exist for a
-# frozen install. Its sources stay out, so server-only edits don't rebuild this.
+# The lockfile lists server as an importer, so a frozen install needs its manifest.
 COPY apps/server/package.json ./apps/server/
 COPY apps/web ./apps/web
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
@@ -29,8 +27,7 @@ RUN --mount=type=cache,id=web-imagetools,target=/app/apps/web/node_modules/.cach
     NODE_ENV=production pnpm --filter "web..." run build
 
 FROM ${CADDY_IMAGE} AS runtime
-# Where the Caddyfile fetches /meta link-preview cards. The public API by default; the
-# full stack points it at the API container instead (docker-compose.yaml).
+# Where the Caddyfile fetches /meta cards. The full stack points it at the API container (docker-compose.yaml).
 ARG PUBLIC_SERVER_URL
 ENV API_UPSTREAM=${PUBLIC_SERVER_URL}
 COPY apps/web/Caddyfile /etc/caddy/Caddyfile

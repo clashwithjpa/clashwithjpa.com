@@ -1,5 +1,4 @@
-# `tag` runs before `pr` so the two can never race: after a release PR merges,
-# `tag` cuts the tag, and `pr` then sees it and finds nothing left to release.
+# `tag` runs before `pr` so they can't race: after a release PR merges, `pr` sees the new tag and finds nothing left to release.
 
 name: Release
 
@@ -55,9 +54,7 @@ jobs:
             exit 0
           fi
 
-          # Gitea can't sign tags, so cut it here rather than let the API mint a
-          # lightweight one. Tagger is GitHub's noreply: only GitHub checks tag
-          # signatures, and only against a verified account email.
+          # Gitea can't sign tags, so cut it here. GitHub only verifies signatures against a verified account email, hence the noreply tagger.
           git config user.name "clashwithjpa-bot"
           git config user.email "291111551+SeniorCopyPasteEngineer@users.noreply.github.com"
           git config user.signingkey "$SIGNING_KEY"
@@ -109,9 +106,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          # git-cliff derives the bump from conventional commits since the last
-          # tag, matching what commitlint.config.mjs already enforces. With no
-          # releasable commits it echoes the current version back unchanged.
+          # With no releasable commits this echoes the current version back.
           next=$(pnpm dlx "$GIT_CLIFF" --bumped-version)
           version="${next#v}"
           latest=$(git tag --sort=-v:refname | head -n1)
@@ -138,8 +133,7 @@ jobs:
             pnpm dlx "$GIT_CLIFF" --bump --unreleased -o CHANGELOG.md
           fi
 
-          # Hand-edited to preserve the repo's 4-space indent; `npm pkg set`
-          # would reformat to 2 and fail the Format Check on this very PR.
+          # Hand-edited to preserve the repo's 4-space indent; `npm pkg set` would reformat to 2 and fail the Format Check on this very PR.
           sed -i -E 's/^(    "version": ")[^"]*(",)$/\1'"${VERSION}"'\2/' package.json
 
           git config user.name "gitea-actions"
@@ -181,9 +175,7 @@ jobs:
             exit 0
           fi
 
-          # Anything else almost always means a PR for this branch is already
-          # open. Gitea answers 409, but don't depend on the exact status — look
-          # for the PR and retitle it, and only fail if there genuinely isn't one.
+          # Almost always means a PR for this branch is already open, so look for it and retitle it.
           number=$(curl -sSf "${GITEA_API}/pulls?state=open&limit=50" \
             -H "Authorization: token ${RELEASE_TOKEN}" \
             | node -e '
@@ -245,9 +237,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      # The push mirror moves refs only — a Gitea release is a database object
-      # attached to a tag, so GitHub ends up with the tag and no release. This
-      # recreates it through GitHub's own API.
+      # The push mirror only moves refs, so GitHub gets the tag but no release.
       - name: Publish GitHub release
         env:
           GH_TOKEN: ${{ secrets.GHCR_TOKEN }}
@@ -263,17 +253,13 @@ jobs:
               -H "Accept: application/vnd.github+json" "$2"
           }
 
-          # Idempotent, so re-runs are safe and a release missed earlier — a
-          # mirror outage, a token expiry — is picked up on the next push to main.
+          # Idempotent, so a release missed earlier is picked up on the next push to main.
           if [ "$(gh_api /dev/null "${api}/releases/tags/v${version}")" = "200" ]; then
             echo "GitHub already has v${version}"
             exit 0
           fi
 
-          # The mirror syncs on commit, so it is racing this run rather than
-          # trailing it — the SHA is normally there on the first poll. Confirm it
-          # anyway: a release must not point at a commit GitHub has never seen,
-          # and the retries cover a mirror that is briefly down or backed up.
+          # A release must not point at a commit the mirror hasn't delivered to GitHub yet.
           code=""
           for i in $(seq 1 30); do
             code=$(gh_api /dev/null "${api}/commits/${GITHUB_SHA}")

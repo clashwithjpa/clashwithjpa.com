@@ -53,7 +53,6 @@
         }
     });
 
-    // Debounced search
     $effect(() => {
         const q = query.trim();
         if (!q) {
@@ -122,13 +121,12 @@
     bind:open
     class={cn("relative w-full", className)}
     contentClass="p-2 z-9999"
-    maxWidth="w-max min-w-[var(--reference-width)] max-w-[var(--available-width)]"
+    maxWidth="w-max min-w-(--reference-width) max-w-(--available-width)"
 >
     {#snippet trigger()}
         {#if value && !open}
             <div
                 class={cn(
-                    // Same box as Input (border-2, py-2, one line of text-sm), so picking a user doesn't change the height.
                     "flex w-full items-center justify-between gap-2 rounded-lg border-2 border-stone-700/50 bg-stone-900 py-2 pr-2 pl-3 shadow-xs transition-colors duration-200 ease-in-out",
                     disabled && "cursor-not-allowed opacity-50!",
                 )}

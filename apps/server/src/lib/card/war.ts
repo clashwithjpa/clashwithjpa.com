@@ -15,9 +15,7 @@ import {
     TimestampStyles,
 } from "discord.js";
 
-// Discord reads this card from the shared page's HTML (a "Link Component Embed"). It takes the
-// same components as a Components v2 message, minus anything interactive: link buttons only.
-// No separators, by the site's own rule for Discord cards.
+// A Discord "Link Component Embed": Components v2, but link buttons only. No separators, by the site's own rule.
 
 type Side = "clan" | "opponent";
 
@@ -29,7 +27,6 @@ const slug = (tag: string) => tag.replace(/^#/, "");
 const unix = (iso: string) => Math.floor(Date.parse(iso) / 1000);
 // Code blocks can't escape, so a backtick in a name would end the block early.
 const plain = (s: string) => s.replace(/`/g, "'");
-// Player names go in inline code, so they read as names and need no markdown escaping.
 const player = (name: string, max = 16) => `\`${plain(cut(name, max))}\``;
 const cut = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 const pct = (n: number, digits = 1) => `${n.toFixed(digits)}%`;
@@ -50,12 +47,10 @@ function sideStats(war: WarDetail, side: Side) {
     };
 }
 
-// A fixed-width side-by-side table, kept narrow enough not to wrap on a phone.
 function statTable(war: WarDetail, us: string) {
     const a = sideStats(war, "clan");
     const b = sideStats(war, "opponent");
     const total = war.teamSize * war.attacksPerMember;
-    // Value columns fit the longer clan name, up to a width that still reads on a phone.
     const left = plain(us);
     const right = plain(war.opponent.name ?? "Them");
     const col = Math.min(15, Math.max(9, left.length + 2, right.length + 2));
@@ -93,7 +88,6 @@ function nameList(names: string[]) {
     return shown.join(", ") + (names.length > MAX_NAMES ? ` +${names.length - MAX_NAMES}` : "");
 }
 
-// Who still has hits in hand, or who left hits unused once the war is over.
 function attackers(war: WarDetail) {
     if (war.state === "preparation" || !war.hasDetail) return null;
     const groups = new Map<number, string[]>();
@@ -141,11 +135,9 @@ function headline(war: WarDetail) {
     return `${RESULT[war.result ?? ""] ?? "🏁 **War ended**"} · ${time(unix(war.endTime), TimestampStyles.LongDate)}`;
 }
 
-/** The link card for a clan's war log, or one of its wars when `warId` is set. */
 export async function buildWarCard(tag: string, warId?: number): Promise<MetaCard> {
     tag = normalizeTag(tag);
     const [picked, history] = await Promise.all([warId ? getWarDetail(tag, warId) : null, listClanWars(tag, { limit: 20 })]);
-    // An unknown ?war= gets the latest war's card, the same war the page falls back to.
     const war = picked ?? (await getLatestWarDetail(tag));
     const site = config.JPA_APP_URL.replace(/\/$/, "");
     const url = `${site}/wars/log/${slug(tag)}${picked ? `?war=${picked.id}` : ""}`;

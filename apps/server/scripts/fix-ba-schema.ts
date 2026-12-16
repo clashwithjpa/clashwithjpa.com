@@ -4,8 +4,6 @@ import { resolve } from "path";
 const schemaPath = resolve(import.meta.dirname, "../src/lib/db/schema/ba-auth.ts");
 
 // Re-applied after every `ba:generate`, which rewrites the schema wholesale.
-// Neither patch can be expressed through better-auth's own config, so the file
-// has to be edited rather than configured.
 const patches = [
     {
         name: ".unique() on accountId",
@@ -13,10 +11,7 @@ const patches = [
         replace: 'accountId: text("account_id").notNull().unique()',
     },
     {
-        // A key is refused once its owner is gone, because the owner is re-read
-        // on every request, but without this the row and its usage history sit
-        // there for good. Sound only because `referenceId` names a user in our
-        // config; the plugin can also point it at an organization.
+        // Sound only because `referenceId` always names a user in our config. The plugin can also point it at an organization.
         name: "cascade from apikey.referenceId to user",
         find: /referenceId:\s*text\("reference_id"\)\.notNull\(\)(?!\s*\.references)/,
         replace: 'referenceId: text("reference_id")\n            .notNull()\n            .references(() => user.id, { onDelete: "cascade" })',

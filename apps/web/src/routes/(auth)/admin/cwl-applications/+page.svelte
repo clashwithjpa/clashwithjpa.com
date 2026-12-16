@@ -168,8 +168,7 @@
     let unassignedCount = $derived(displayedRows.filter((a) => !a.assignedTo).length);
     let displayedCount = $derived(displayedRows.length);
     let activeFilters = $derived(dataTable?.getActiveFilterCount() ?? 0);
-    // Rows hidden by search or a filter drop out of the selection, so bulk
-    // actions only ever touch what's listed.
+    // Rows hidden by search or a filter drop out of the selection, so bulk actions only ever touch what's listed.
     let selectedIds = $derived.by(() => {
         const visible = new Set(displayedRows.map((a) => a.id));
         return Object.keys(rowSelection)
@@ -216,7 +215,6 @@
         }
     }
 
-    // --- Manual registration (latecomers after signups close) ---
     type LinkedCocAccount = { cocAccountTag: string; isExternal: boolean; name?: string; icon?: string };
 
     let registerOpen = $state(false);
@@ -308,8 +306,6 @@
             });
             if (resp.data) {
                 toast.success("CWL application registered");
-                // Jump to the season we registered into (the effect reloads the roster),
-                // or just reload if we're already viewing it.
                 if (seasonId != null && String(seasonId) !== selectedSeasonValue) selectedSeasonValue = String(seasonId);
                 else load();
             } else {
@@ -325,10 +321,8 @@
         }
     }
 
-    // --- CSV export (mirrors the bonus page) ---
     let downloading = $state(false);
 
-    // Wraps a CSV cell so commas, quotes and newlines survive a round-trip.
     function csvCell(value: unknown): string {
         const s = value == null ? "" : String(value);
         return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
@@ -401,8 +395,6 @@
         } finally {
             loading = false;
         }
-        // Nicknames are fetched separately so the table isn't blocked on the Discord
-        // guild-member walk; the Nickname column shows a skeleton until they arrive.
         void loadNicknames();
     }
 
@@ -411,7 +403,7 @@
         nicknamesLoading = true;
         try {
             const nicknames = await loadGuildNicknames();
-            if (id !== nicknameLoadId) return; // superseded by a newer load()
+            if (id !== nicknameLoadId) return;
             applications = applications.map((a) => ({ ...a, discordNickname: nicknames[a.discordUserId] }));
         } finally {
             if (id === nicknameLoadId) nicknamesLoading = false;
@@ -571,8 +563,6 @@
     let erroredClans = $derived(clanStats.filter((s) => s.state === "error").length);
     let wrongClanCount = $derived(applications.filter((a) => joinedInfo(a).status === "wrong-clan").length);
 
-    // Join status depends on the roster cache, so it's baked into the rows the
-    // table sorts on rather than computed per cell.
     let tableRows = $derived<TableRow[]>(
         displayedApplications.map((a) => {
             const info = joinedInfo(a);

@@ -18,11 +18,7 @@ import { Hono, type Context } from "hono";
 import { resolver, validator as zValidator } from "hono-openapi";
 import z4 from "zod/v4";
 
-// Key creation and consumption analytics for a user's own API keys, backing the
-// dashboard's API Keys page. Cookie-authed only: this namespace is on the
-// api-key denylist (see lib/api-access.ts), so a key can't mint another key or
-// read analytics — including its own. Listing, updating and revoking stay on
-// better-auth's /api/auth/api-key/* routes; only creation needs the detour below.
+// Cookie-authed only: this namespace is on the API-key denylist (lib/api-access.ts), so a key can't mint another key.
 const app = new Hono<AppEnv>();
 
 const errorResponses = {
@@ -36,11 +32,7 @@ const usageQuerySchema = z4.object({
     days: z4.coerce.number().int().min(1).max(90).default(30),
 });
 
-/**
- * Resolves the key named in the query, but only if the caller owns it. Callers
- * answer 404 rather than 403 for someone else's key — a 403 would confirm the
- * id exists, turning this into an enumeration oracle.
- */
+/** Callers answer 404, not 403, for someone else's key. A 403 would confirm the id exists. */
 async function requireOwnedKey(c: Context<AppEnv>, keyId: string) {
     const user = c.get("user")!;
     return await getOwnedApiKey(keyId, user.id);
@@ -50,11 +42,8 @@ const DAY_SECONDS = 60 * 60 * 24;
 
 const createApiKeyBodySchema = z4.object({
     name: z4.string().trim().min(1).max(64),
-    // One ceiling, not a set: the `jpa` ladder is cumulative, so `manage`
-    // already implies review, cwl and apply. Stored expanded.
     scope: z4.enum(statement.jpa),
-    // The plugin rejects anything outside 1–365 days; bounding it here turns
-    // that into a validation error rather than an opaque BAD_REQUEST.
+    // The plugin only accepts 1 to 365 days.
     expiresIn: z4
         .number()
         .int()
@@ -69,19 +58,7 @@ const createdKeyData = z4.object({
     key: z4.string(),
 });
 
-/**
- * Mints a key for the caller.
- *
- * This exists because `permissions` is a server-only property on the plugin's
- * own /api-key/create endpoint: it rejects the field whenever `ctx.request` or
- * `ctx.headers` is set, which is every call a browser can make. Forwarding the
- * caller's headers would trip the same check, so the call is made without them
- * and the owner is named via `userId`.
- *
- * The plugin therefore sees no session and the auth `before` hook's api-key gate
- * short-circuits, so its three guarantees are re-established here. Keep them in
- * step with lib/auth/index.ts.
- */
+/** The plugin refuses `permissions` with headers set, so this skips the auth `before` hook. Keep its checks in step with lib/auth/index.ts. */
 app.post(
     "/",
     hasAccessAuthMiddleware(isVerified),
@@ -117,9 +94,6 @@ app.post(
                 );
             }
 
-            // A guardrail, not the boundary — `hasAccessAuthMiddleware` re-checks
-            // the owner's role on every request, so a later demotion narrows
-            // existing keys without needing a sweep.
             if (!jpaPermsForRole(user.role).includes(scope)) {
                 return c.json({ success: false, error: `You cannot grant a scope above your own role: ${scope}` }, 403);
             }
@@ -134,8 +108,7 @@ app.post(
                 },
             });
 
-            // Logged here, not by the auth `after` hook: that hook only sees an
-            // actor when a session is present, and this call carries none.
+            // The auth `after` hook only sees an actor when there is a session, and this call carries none.
             logAction(c, {
                 action: "api_key.create",
                 targetType: "api_key",
@@ -153,12 +126,7 @@ app.post(
     },
 );
 
-/**
- * How much of the key's rate-limit window is left, mirroring `isRateLimited` in
- * the api-key plugin: the window is anchored on the last request rather than on
- * wall-clock boundaries, so it only rolls over once the key has been idle for a
- * full window.
- */
+/** Mirrors `isRateLimited` in the api-key plugin: the window starts at the last request, not on clock boundaries. */
 function rateLimitWindow(key: NonNullable<Awaited<ReturnType<typeof getOwnedApiKey>>>) {
     const max = key.rateLimitMax;
     const window = key.rateLimitTimeWindow;
@@ -216,8 +184,7 @@ app.get(
                 success: true,
                 data: {
                     ...summary,
-                    // `key.requestCount` counts the current rate-limit window, not
-                    // the key's lifetime — it resets when the window rolls over.
+                    // `key.requestCount` only counts the current rate-limit window, not the key's lifetime.
                     ...rateLimitWindow(key),
                     remaining: key.remaining,
                     rateLimitMax: key.rateLimitMax,

@@ -30,7 +30,6 @@
         measure();
     });
 
-    // The details panel is resizable, so the underline follows the tab widths.
     $effect(() => {
         if (!track) return;
         const observer = new ResizeObserver(measure);

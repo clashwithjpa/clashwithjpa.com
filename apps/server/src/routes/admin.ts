@@ -91,16 +91,12 @@ import { Hono } from "hono";
 import { resolver, validator as zValidator } from "hono-openapi";
 import z4 from "zod/v4";
 
-// Each route specifies its own permission-level middleware (review/manage/sudo)
 const app = new Hono<AppEnv>();
-
-// Users list with case-insensitive search (manage perm)
 
 const listUsersQuerySchema = z4.object({
     search: z4.string().optional(),
     role: z4.string().optional(),
-    // Not `coerce.boolean()` like the other flags here — it reads "false" as true,
-    // which would collapse this tri-state filter into one state.
+    // Not `coerce.boolean()` like the other flags: it reads "false" as true.
     apiAccess: z4.stringbool().optional(),
     limit: z4.coerce.number().int().min(1).max(200).default(50),
     offset: z4.coerce.number().int().min(0).default(0),
@@ -140,10 +136,7 @@ app.get(
     zValidator("query", listUsersQuerySchema),
     async (c) => {
         try {
-            // Managers and admins run the same page; only the superadmin's copy
-            // carries email addresses. Key requests clear the same two gates
-            // `hasAccessAuthMiddleware` applies, so a narrowly-scoped key held by
-            // the superadmin doesn't widen the field either.
+            // Only the superadmin sees emails, and a narrowly scoped key of theirs doesn't widen that.
             const apiKey = c.get("apiKey");
             const { success: isRoot } = await isSuperadmin(c.get("user")?.id);
             const canSeeEmail = isRoot && (!apiKey || maxPermLevel(apiKey.permissions?.jpa) >= permLevel(isSuperadmin.perm));
@@ -155,8 +148,6 @@ app.get(
         }
     },
 );
-
-// API access grant (for admin user sidebar - root perm)
 
 const apiAccessPathSchema = z4.object({
     userid: z4.string().min(1, "userid is required"),
@@ -197,10 +188,7 @@ app.put(
             const updated = await setUserApiAccess(userid, enabled);
             if (!updated) return c.json({ success: false, error: "User not found" }, 404);
 
-            // Flipping the grant alone would leave working credentials in the
-            // wild — every existing key has to be disabled with it. (The
-            // per-request owner check in `betterAuthMiddleware` is the second
-            // line of defence for the same thing.)
+            // Flipping the grant alone would leave existing keys working.
             const disabledKeys = enabled ? 0 : await disableApiKeysForUser(userid);
 
             logAction(c, {
@@ -220,8 +208,6 @@ app.put(
         }
     },
 );
-
-// User COC accounts (for admin user sidebar - manage perm)
 
 const getUserCocAccountsPathSchema = z4.object({
     userid: z4.string().min(1, "userid is required"),
@@ -265,8 +251,6 @@ app.get(
         }
     },
 );
-
-// Join applications (clan applications) - reviewer perm
 
 const clanApplicationSchema = z4.object({
     id: z4.number(),
@@ -356,7 +340,6 @@ app.put(
             if (!result) return c.json({ success: false, error: "Application not found" }, 404);
             const { application, previousStatus, effects } = result;
             const changes: AuditChange[] = [{ field: "status", before: previousStatus, after: status }];
-            // The transition's side effects are what a reviewer most needs to see later.
             if (effects.accountLinked) changes.push({ field: "linkedAccount", before: null, after: application.cocAccountTag });
             if (effects.accountUnlinked) changes.push({ field: "linkedAccount", before: application.cocAccountTag, after: null });
             if (effects.roleChange) changes.push({ field: "applicantRole", before: effects.roleChange.from, after: effects.roleChange.to });
@@ -462,8 +445,6 @@ app.delete(
     },
 );
 
-// CWL applications - manager perm
-
 const cwlApplicationSchema = z4.object({
     id: z4.number(),
     discordUserId: z4.string(),
@@ -487,7 +468,6 @@ const getCwlApplicationsQuerySchema = z4.object({
     seasonId: z4.coerce.number().int().optional(),
     assignedTo: z4.string().optional(),
     unassigned: z4.coerce.boolean().optional(),
-    // Optional: when omitted, the whole (filtered) season is returned.
     limit: z4.coerce.number().int().min(1).optional(),
     offset: z4.coerce.number().int().min(0).optional(),
 });
@@ -583,8 +563,6 @@ app.post(
             }
             if (seasonId === undefined) return c.json({ success: false, error: "No active CWL season is set." }, 400);
 
-            // Both accounts must already be linked: the CoC account has to belong to
-            // the selected user (which also resolves their Discord account id).
             const accounts = await getCocAccountsForUser(userId);
             const matched = accounts.find((a) => a.cocAccountTag === tag);
             if (!matched) return c.json({ success: false, error: "This account is not linked to the selected user." }, 400);
@@ -605,8 +583,7 @@ app.post(
                 discordUsername,
                 cocAccountName: playerData.name,
                 cocAccountTag: tag,
-                // External accounts don't pick a clan. Mains take their live clan, stored
-                // as a tag like member applications. currentClan is a name from imports.
+                // Stored as a tag, like member applications. `currentClan` is a name from imports.
                 cocAccountClan: matched.isExternal ? null : (playerData.clan?.tag ?? (await resolveFamilyClanTag(matched.currentClan))),
                 preferenceNum,
                 seasonId,
@@ -732,7 +709,6 @@ app.post(
                 action: clanTag ? "cwl_application.bulk_assign" : "cwl_application.bulk_unassign",
                 targetType: "cwl_application",
                 subjects: clanTag ? [entity("cwl_clan", clanTag, "assigned clan")] : [],
-                // Rows already in that clan are counted but not listed: nothing changed for them.
                 items: result.rows
                     .filter((r) => r.assignedTo !== clanTag)
                     .map((r) => ({
@@ -802,8 +778,6 @@ app.post(
     },
 );
 
-// Bonus table - manager perm (read-only join of CWL applications + account stats)
-
 const bonusRowSchema = z4.object({
     id: z4.number(),
     cocAccountId: z4.number(),
@@ -868,8 +842,6 @@ app.get(
         }
     },
 );
-
-// CWL seasons - read for managers, create/delete for admins
 
 const cwlSeasonSchema = z4.object({
     id: z4.number(),
@@ -1033,8 +1005,6 @@ app.patch(
     },
 );
 
-// CWL bonus ledger (one row per user per season) - manager perm
-
 const getBonusLedgerResponse = z4.object({
     bonuses: z4.array(z4.object({ discordUserId: z4.string(), seasonId: z4.number(), cocAccountTag: z4.string().nullable() })),
 });
@@ -1121,8 +1091,6 @@ app.put(
     },
 );
 
-// CWL stats - live fetch from the CoC API for the season's assigned clans
-
 const cwlAttackDetailSchema = z4.object({
     round: z4.number(),
     stars: z4.number(),
@@ -1183,8 +1151,6 @@ app.get(
         }
     },
 );
-
-// Settings - manage for read + toggles, sudo for siteMaintenance/guildId/clan CRUD
 
 const settingsSchema = z4.object({
     id: z4.number(),
@@ -1281,8 +1247,6 @@ app.put(
     },
 );
 
-// Privacy policy - superadmin-only, since it's a legal statement about member data handling.
-
 const setPrivacyBodySchema = z4.object({
     privacy: z4.string().min(1, "Privacy policy content is required").max(100_000, "Privacy policy content too large"),
 });
@@ -1320,8 +1284,6 @@ app.put(
         }
     },
 );
-
-// CWL ping - superadmin-only. Kept off the isAdmin-gated /settings endpoints above.
 
 const cwlPingSettingsSchema = z4.object({
     enabled: z4.boolean(),
@@ -1536,8 +1498,6 @@ app.post(
     },
 );
 
-// JPA Clans CRUD - manage read, sudo write
-
 const clanInfoSchema = z4.object({
     id: z4.number(),
     cocClanCode: z4.string(),
@@ -1624,7 +1584,7 @@ app.post(
     async (c) => {
         try {
             const body = c.req.valid("json");
-            // Re-verify server-side so bad IDs can't be stored even if the UI is bypassed.
+            // Re-verified server-side, so bad IDs can't be stored by bypassing the UI.
             try {
                 const invalidMsg = await assertClanDiscordIds(body);
                 if (invalidMsg) return c.json({ success: false, error: invalidMsg }, 422);
@@ -1693,7 +1653,6 @@ app.put(
         try {
             const { id } = c.req.valid("param");
             const body = c.req.valid("json");
-            // Re-verify any Discord IDs present in this (partial) update.
             try {
                 const invalidMsg = await assertClanDiscordIds(body);
                 if (invalidMsg) return c.json({ success: false, error: invalidMsg }, 422);
@@ -1758,7 +1717,6 @@ app.delete(
     },
 );
 
-// Verify clan Discord IDs against the configured guild.
 const verifyClanDiscordSchema = z4.object({
     discordClanRoleId: z4.string().optional(),
     discordMemberRoleId: z4.string().optional(),
@@ -1810,8 +1768,6 @@ app.post(
     },
 );
 
-// CWL Clans CRUD - manage read, sudo write
-
 const cwlClanSchema = z4.object({
     cocClanTag: z4.string(),
     cocClanName: z4.string(),
@@ -1847,7 +1803,6 @@ app.get(
     },
 );
 
-// Creating only needs the tag — name, league and leader are pulled from the CoC API.
 const createCwlClanSchema = z4.object({
     cocClanTag: z4.string().min(1).startsWith("#"),
 });
@@ -1951,8 +1906,6 @@ app.delete(
     },
 );
 
-// Refresh each CWL clan's name, league and leader from the Clash of Clans API
-// (mirrors scripts/update-cwl-leagues.ts). Unranked clans omit warLeague.
 const SYNC_CWL_LEAGUES_CONCURRENCY = 10;
 const syncCwlLeaguesData = z4.object({
     updated: z4.number(),
@@ -2036,8 +1989,6 @@ app.post(
     },
 );
 
-// Audit log - manager+
-
 const auditEntitySchema = z4.object({
     type: z4.enum(AUDIT_ENTITY_TYPES),
     id: z4.string().nullable(),
@@ -2079,8 +2030,6 @@ const auditLogEntrySchema = z4.object({
     apiKeyName: z4.string().nullable(),
     createdAt: z4.date(),
 });
-// Live data for everything the entries reference. Entries hold ids only, so a
-// reader joins on these; anything missing no longer exists.
 const auditLookupSchema = z4.object({
     users: z4.array(
         z4.object({
@@ -2200,8 +2149,6 @@ app.get(
     },
 );
 
-// COC accounts war weight - manager+
-
 const cocAccountSchema = z4.object({
     id: z4.number(),
     discordUserId: z4.string(),
@@ -2300,8 +2247,7 @@ app.post(
             const discordId = await getDiscordAccountId(userId);
             if (!discordId) return c.json({ success: false, error: "Selected member has no linked Discord account." }, 404);
 
-            // No API-token verification here (admin-only power); still validate the tag
-            // against the CoC API and store the canonical tag it returns.
+            // No API-token check here: adding an account by tag alone is an admin-only power.
             let playerData;
             try {
                 playerData = await cocClient.getPlayer(tag);
@@ -2337,9 +2283,7 @@ const syncCocAccountsBodySchema = z4.object({
 const syncCocAccountsData = z4.object({
     updated: z4.number(),
     skipped: z4.number(),
-    // Sheet rows whose tag isn't a linked account in the DB.
     notLinked: z4.array(z4.object({ tag: z4.string(), name: z4.string() })),
-    // Linked accounts that had no row in the sheet.
     notInSheet: z4.array(z4.object({ cocAccountTag: z4.string(), ownerName: z4.string().nullable() })),
 });
 app.post(
@@ -2445,8 +2389,7 @@ app.post(
     },
 );
 
-// fwastats.com sends no CORS headers, so its rosters can't be read from the
-// browser; the server fetches them and reports any it can't reach for manual paste.
+// fwastats.com sends no CORS headers, so the browser can't read its rosters.
 const FWA_FETCH_CONCURRENCY = 5;
 const FWA_BROWSER_HEADERS = {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36",
@@ -2466,7 +2409,6 @@ async function fetchFwaMembers(clanTag: string): Promise<FwaMember[]> {
 }
 
 const syncWarWeightsBodySchema = z4.object({
-    // Pasted rosters (raw Members.json shape); omit to have the server fetch every clan.
     members: z4
         .array(z4.object({ tag: z4.string().min(1).max(20), weight: z4.number().int().min(0) }))
         .max(50000)
@@ -2666,7 +2608,6 @@ const updateCocAccountStatsBodySchema = z4
         capitalGoldContributed: z4.number().int().min(0),
         activityScore: z4.number().int().min(0),
     })
-    // Grid edits one cell at a time, so every field is optional; at least one is required.
     .partial()
     .refine((v) => Object.keys(v).length > 0, { message: "No fields to update" });
 const updateCocAccountStatsData = z4.object({

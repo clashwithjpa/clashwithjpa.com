@@ -24,7 +24,6 @@
     }: {
         entity: AuditEntity;
         resolver: AuditResolver;
-        // Name to show if the entity no longer exists, taken from the event's own diff.
         fallback?: string | null;
     } = $props();
 
@@ -132,7 +131,6 @@
                 {/if}
                 <div class="flex min-w-0 flex-col">
                     {#if resolved.id && resolved.name === resolved.id}
-                        <!-- No player name on record, so the title is the tag: make it the copy target. -->
                         <button
                             type="button"
                             class="group flex min-w-0 cursor-pointer items-center gap-1.5 text-left"

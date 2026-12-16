@@ -8,14 +8,12 @@ fi
 
 FILE="$1"
 
-# Drop and recreate the jpa database
 echo "Resetting 'jpa' database..."
 docker exec -i jpa-db psql -U postgres -d postgres <<EOF
 DROP DATABASE IF EXISTS jpa WITH (FORCE);
 CREATE DATABASE jpa;
 EOF
 
-# Restore
 if [[ "$FILE" == *.zip ]]; then
   TMPDIR=$(mktemp -d)
   unzip -q "$FILE" -d "$TMPDIR"

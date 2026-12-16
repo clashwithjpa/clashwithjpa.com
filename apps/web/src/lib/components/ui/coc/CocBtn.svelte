@@ -43,7 +43,6 @@
         },
     };
 
-    // One fixed scale, the same at every breakpoint: pick the size for the job, not the screen.
     const sizes = {
         xs: "h-8 px-3 text-xs",
         sm: "h-10 px-4 text-sm",
@@ -76,7 +75,6 @@
 </svelte:element>
 
 <style>
-    /* In em so the outline keeps the same weight relative to the text at every size. */
     .text-shadow {
         text-shadow:
             0 -0.125em #000,

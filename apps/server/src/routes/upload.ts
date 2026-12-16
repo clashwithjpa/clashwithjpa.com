@@ -16,7 +16,7 @@ const MIME_TO_EXT: Record<string, string> = {
     "image/gif": "gif",
     "image/webp": "webp",
 };
-const MAX_UPLOAD_BYTES = 5 * 1024 * 1024; // 5 MB
+const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 
 const s3 = new S3Client({
     endpoint: config.S3_ENDPOINT,
@@ -64,7 +64,6 @@ async function ensureBucket() {
     }
 }
 
-// Call once on startup
 ensureBucket().catch(Sentry.captureException);
 
 upload.post(

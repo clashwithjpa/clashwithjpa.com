@@ -50,8 +50,7 @@
     positioning={{
         placement,
         offset: { mainAxis: 16, crossAxis: 0 },
-        // Inside a host the popup scrolls natively with its anchor, so skip the
-        // scroll-driven repositioning that would pin it in view.
+        // Inside a host the popup scrolls natively with its anchor, so skip the scroll-driven repositioning that would pin it in view.
         ...(host
             ? {
                   boundary: () => host.boundary() ?? document.documentElement,
@@ -85,7 +84,6 @@
                 >
                     {@render children()}
                 </Popover.Content>
-                <!-- Outside Content, so it needs its own fade to match Content's exit -->
                 <div class={cn("transition-opacity duration-200", !open && "opacity-0")} inert={!open}>
                     <OverlayScrollbar viewport={content} />
                 </div>

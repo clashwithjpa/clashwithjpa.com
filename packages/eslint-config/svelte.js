@@ -2,14 +2,9 @@ import svelte from "eslint-plugin-svelte";
 import ts from "typescript-eslint";
 import { baseConfig } from "./base.js";
 
-/**
- * ESLint configuration for Svelte packages, layered on top of {@link baseConfig}.
- *
- * @type {import("eslint").Linter.Config[]}
- */
+/** @type {import("eslint").Linter.Config[]} */
 export const svelteConfig = ts.config(...baseConfig, ...svelte.configs["flat/recommended"], ...svelte.configs["flat/prettier"], {
-    // `.svelte.ts` rune modules go through svelte-eslint-parser too, and it needs the
-    // TypeScript parser handed to it or their type syntax fails to parse.
+    // `.svelte.ts` modules go through svelte-eslint-parser too, which needs the TypeScript parser handed to it.
     files: ["**/*.svelte", "**/*.svelte.ts", "**/*.svelte.js"],
     languageOptions: {
         parserOptions: {
@@ -17,16 +12,13 @@ export const svelteConfig = ts.config(...baseConfig, ...svelte.configs["flat/rec
         },
     },
     rules: {
-        // Naming a value on its own line inside `$effect` is how you register it as a
-        // dependency in Svelte 5. The rule reads those as dead expressions.
+        // A bare value inside `$effect` is how you register it as a dependency in Svelte 5.
         "@typescript-eslint/no-unused-expressions": "off",
 
-        // Every Map, Set and Date we build is a local temporary inside a function or a
-        // `$derived.by`, never reactive state, so the Svelte wrappers buy nothing here.
+        // Our Maps, Sets and Dates are all local temporaries, never reactive state.
         "svelte/prefer-svelte-reactivity": "off",
 
-        // `resolve()` only matters once the app is served from a base path, which it
-        // isn't. Turn this back on if that ever changes.
+        // `resolve()` only matters once the app is served from a base path, which it isn't. Turn this back on if that ever changes.
         "svelte/no-navigation-without-resolve": "off",
     },
 });

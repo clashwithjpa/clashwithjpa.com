@@ -12,11 +12,8 @@ export type Activity<K extends ActivityKind = ActivityKind> = {
 
 type ShowOptions = {
     id?: string;
-    // Milliseconds before the activity removes itself. Omit to keep it until dismissed.
     duration?: number;
     priority?: number;
-    // A reactive 0 to 1. While the island is collapsed on this activity it shows
-    // as a border that fills clockwise from the top.
     progress?: () => number;
 };
 
@@ -27,7 +24,6 @@ class Island {
     #timers = new Map<string, ReturnType<typeof setTimeout>>();
     expanded = $state(false);
 
-    // Highest priority wins, and the newest breaks ties.
     current = $derived(
         this.#items.reduce<Activity | null>(
             (best, a) => (!best || a.priority > best.priority || (a.priority === best.priority && a.createdAt >= best.createdAt) ? a : best),
@@ -35,8 +31,7 @@ class Island {
         ),
     );
 
-    // Writes never track what they read, so a watcher can call show() or dismiss()
-    // from an $effect without subscribing to the list it's changing.
+    // Untracked, so a watcher can call show() or dismiss() from an $effect without subscribing to the list.
     show<K extends ActivityKind>(kind: K, props: ActivityProps<K>, options: ShowOptions = {}): string {
         return untrack(() => this.#show(kind, props, options));
     }

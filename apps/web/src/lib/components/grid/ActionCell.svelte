@@ -26,7 +26,6 @@
     } = $props();
 
     let isCurrentUser = $derived(user.id === currentUserId);
-    // Mirror the server's rule (`before` hook in apps/server): can't act on users at or above your level.
     let isAboveOrEqual = $derived(roleLevel(user.role) >= currentUserLevel);
     let canAct = $derived(!isCurrentUser && !isAboveOrEqual);
     let canRemoveRole = $derived(currentUserLevel >= ROLE_LEVELS.admin);
@@ -51,8 +50,7 @@
         {/if}
     </Button>
     {#if canRemoveRole}
-        <!-- The sidebar is closed by the removal itself, not here: closing up front
-             would tear it down even when the confirmation is dismissed. -->
+        <!-- The removal closes the sidebar. Closing it here would do so even when the confirmation is dismissed. -->
         <Button
             size="icon"
             variant="danger"

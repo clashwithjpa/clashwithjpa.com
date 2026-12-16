@@ -4,13 +4,10 @@ type Id = string | number;
 type Tone = "success" | "info" | "neutral" | "warning" | "error";
 type Options = { id?: Id; description?: string; duration?: number };
 
-// Every toast shows in the island. Passing the id of a loading toast swaps the
-// spinner for the result in place.
 function show(tone: Tone, message: string, options: Options = {}): Id {
     const kind = tone === "error" || tone === "warning" ? "alert" : "toast";
     const id = options.id != null ? String(options.id) : undefined;
-    // An error that settles a loading toast has a different kind, so it would
-    // otherwise sit next to the spinner instead of replacing it.
+    // An error that settles a loading toast has a different kind, so it would otherwise sit next to the spinner instead of replacing it.
     if (id) island.dismiss(id);
     return island.show(kind, { message, description: options.description, tone }, { id, duration: options.duration });
 }

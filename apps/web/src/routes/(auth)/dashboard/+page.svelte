@@ -353,7 +353,6 @@
 {#await hasPermission($session.data?.user.id, "cwl") then canApplyCWL}
     {#if canApplyCWL}
         {#await Promise.all( [getUserCwlApplications( { throwOnError: true } ).then((r) => r.data), getJpaClans( { throwOnError: true } ).then((r) => r.data), getJpaCwlClans( { throwOnError: true } ).then((r) => r.data)] )}
-            <!-- With CWL closed the section usually stays hidden, so a placeholder would only flash and vanish. -->
             <div aria-busy="true" class={cwlEnabled ? "" : "hidden"}>
                 <h1 class="pb-4 text-2xl font-bold">CWL Applications</h1>
                 <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
@@ -512,7 +511,7 @@
                 </div>
             {/if}
         {:catch}
-            <!-- The CWL section is secondary, so a failed load hides it rather than breaking the dashboard. -->
+
         {/await}
     {/if}
 {/await}

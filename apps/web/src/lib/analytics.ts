@@ -1,8 +1,3 @@
-// Ties authenticated sessions to a stable identity in Rybbit so the analytics
-// dashboard shows real names instead of generated anonymous handles. The
-// tracking script (app.html) exposes `window.rybbit`; it may be missing when
-// the script is blocked, so callers tolerate a no-op.
-
 interface IdentifiableUser {
     id: string;
     name: string;

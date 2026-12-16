@@ -41,7 +41,6 @@ export type WarAttack = {
     defenderPos: number;
     attackerTh: number;
     defenderTh: number;
-    // The attacker's 1st or 2nd hit this war.
     attackNo: number;
     stars: number;
     newStars: number;
@@ -51,7 +50,6 @@ export type WarAttack = {
     seenAt: string | null;
 };
 
-/** Fired with a clan tag whenever that clan's stored war changes, or after a poll checked it. */
 export const warEvents = new EventEmitter();
 warEvents.setMaxListeners(0);
 
@@ -102,8 +100,7 @@ function warColumns(clanTag: string, war: APIClanWar) {
 const attackOrders = (war: APIClanWar) =>
     [...war.clan.members, ...war.opponent.members].flatMap((m) => (m.attacks ?? []).map((a) => String(a.order)));
 
-// ClashKing's copy of a war can end a few seconds off the official one, and a clan's wars
-// are a day or more apart, so a war is matched by an end time close to it.
+// ClashKing's end time can be a few seconds off the official one. A clan's wars are a day or more apart, so a close match is safe.
 const MATCH_WINDOW_MS = 30 * 60_000;
 
 async function findWar(clanTag: string, endTime: Date) {
@@ -127,8 +124,7 @@ async function recordCurrentWar(clanTag: string, war: APIClanWar): Promise<boole
     const orders = attackOrders(war);
 
     if (!existing) {
-        // Hits already on the board when tracking starts have no known time; null keeps them from
-        // being stamped as "just seen" on the next poll.
+        // Hits already on the board when tracking starts have no known time. Null keeps them from being stamped on the next poll.
         const seen: Record<string, string | null> = Object.fromEntries(orders.map((o) => [o, null]));
         await db
             .insert(clanWarTable)
@@ -192,8 +188,6 @@ async function pollClan(tag: string) {
     }
 }
 
-// --- History backfill -------------------------------------------------------------
-
 function orient(war: APIClanWar, tag: string): APIClanWar | null {
     if (normalizeTag(war.clan.tag) === tag) return war;
     if (normalizeTag(war.opponent.tag) === tag) return { ...war, clan: war.opponent, opponent: war.clan };
@@ -213,8 +207,7 @@ async function fetchClashKingWars(tag: string): Promise<APIClanWar[]> {
     });
 }
 
-// Rows that never got their final poll (the server was down when the war ended) are
-// still stuck mid-war. A stored or summary copy from elsewhere can settle them.
+// Rows that missed their final poll (the server was down when the war ended) are stuck mid-war until another source settles them.
 const isStale = (row: WarRow) => row.state !== "warEnded" && row.endTime.getTime() < Date.now();
 // A war settled from the war log summary keeps the hits the tracker saw, which can be short of its totals.
 const isIncomplete = (row: WarRow) => !!row.data && attackOrders(row.data as APIClanWar).length < row.clanAttacks + row.opponentAttacks;
@@ -296,10 +289,7 @@ async function backfillFromWarLog(tag: string): Promise<number> {
     return changed;
 }
 
-/**
- * Fills a clan's history from ClashKing (full wars, a few days behind) and the public
- * war log (totals only, right up to date). Runs at most once per clan every few hours.
- */
+/** ClashKing has full wars but runs a few days behind. The public war log is up to date but only has totals. */
 export async function ensureBackfill(tag: string): Promise<void> {
     tag = normalizeTag(tag);
     const key = `war-log:backfill:${tag}`;
@@ -316,8 +306,6 @@ export async function ensureBackfill(tag: string): Promise<void> {
     }
     if (changed) warEvents.emit("update", tag);
 }
-
-// --- Reads ------------------------------------------------------------------------
 
 const summaryColumns = {
     id: clanWarTable.id,
@@ -369,8 +357,7 @@ export async function getWarLogClans() {
 }
 
 export async function listClanWars(tag: string, { limit, before }: { limit: number; before?: number }) {
-    // Pages follow the sort order, not the id: backfilled history gets higher ids than newer
-    // wars recorded live, so an `id < before` cursor repeated wars across pages.
+    // Not an `id < before` cursor: backfilled history gets higher ids than newer live wars, which repeated wars across pages.
     const [cursor] = before
         ? await db.select({ id: clanWarTable.id, endTime: clanWarTable.endTime }).from(clanWarTable).where(eq(clanWarTable.id, before)).limit(1)
         : [];
@@ -407,7 +394,6 @@ function sideMembers(clan: APIWarClan): WarMember[] {
         }));
 }
 
-/** Ranks both lineups and replays every hit in order, so each one knows what it added. */
 export function deriveWar(war: APIClanWar, seenAt: Record<string, string | null> = {}) {
     const clan = sideMembers(war.clan);
     const opponent = sideMembers(war.opponent);
@@ -502,8 +488,6 @@ export async function getWarDetail(tag: string, id: number): Promise<WarDetail |
     return rows[0] ? toDetail(rows[0]) : null;
 }
 
-// Every open live stream of a clan asks for the same latest war on each update, so it is
-// built once per change rather than once per viewer.
 const latestCache = new Map<string, Promise<WarDetail | null>>();
 warEvents.on("update", (tag: string) => latestCache.delete(tag));
 
@@ -546,7 +530,6 @@ export type PlayerWarStats = {
     recent: (number | null)[];
 };
 
-/** Per-player totals over the clan's last `limit` finished wars that have full detail. */
 export async function getPlayerWarStats(tag: string, limit: number) {
     const rows = await db
         .select({ id: clanWarTable.id, endTime: clanWarTable.endTime, data: clanWarTable.data, apm: clanWarTable.attacksPerMember })
@@ -557,7 +540,6 @@ export async function getPlayerWarStats(tag: string, limit: number) {
 
     const players = new Map<string, PlayerWarStats>();
     const destructionSum = new Map<string, number>();
-    // A streak counts back from the newest war and stops at the first one with no missed hit.
     const streakClosed = new Set<string>();
     rows.forEach((row, warIndex) => {
         const { clan, attacks } = deriveWar(row.data as APIClanWar);
@@ -623,8 +605,6 @@ export async function getPlayerWarStats(tag: string, limit: number) {
     return { wars: rows.map((r) => ({ id: r.id, endTime: r.endTime.toISOString() })), players: stats };
 }
 
-// --- Scheduler --------------------------------------------------------------------
-
 let started = false;
 
 async function tick(): Promise<void> {
@@ -638,7 +618,6 @@ async function tick(): Promise<void> {
     }
 }
 
-/** Starts the self-scheduling war tracker. Idempotent. */
 export function startWarTracker(): void {
     if (started) return;
     started = true;

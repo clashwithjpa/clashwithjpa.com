@@ -26,14 +26,12 @@
 
     let name = $state("");
     let expiresOn = $state<Date | null>(null);
-    // A level, not a set: the `jpa` ladder is cumulative.
     let level = $state<JpaPermission>("apply");
 
     const levelOptions = $derived(availableScopes.map((scope) => ({ value: scope, label: SCOPE_LABELS[scope].label })));
     const grantsWrites = $derived(scopesUpTo(level).some((scope) => SCOPE_LABELS[scope]?.writes));
 
-    // 364 rather than 365: the chosen day is extended to its final second below,
-    // and the plugin rejects anything past 365 days.
+    // 364 rather than 365: the chosen day is extended to its final second below, and the plugin rejects anything past 365 days.
     function offsetDate(days: number): string {
         const d = new Date();
         d.setDate(d.getDate() + days);
@@ -43,8 +41,7 @@
     const maxDate = offsetDate(364);
 
     function submit() {
-        // The picker lands on local midnight, so run it to the day's close —
-        // "expires on the 5th" should mean the key still works on the 5th.
+        // Runs to the end of the chosen day, not its midnight.
         let expiresIn: number | undefined;
         if (expiresOn) {
             const endOfDay = new Date(expiresOn);

@@ -71,11 +71,6 @@ const PostgresErrorHandlers: Record<string, ErrorHandler> = {
     }),
 };
 
-/**
- * Extracts a user-friendly message and constraint from a Drizzle ORM error.
- * @param error The error object from Drizzle.
- * @returns An object with the main error message and constraint name (if applicable).
- */
 export function getDbErrorMessage(error: unknown): { message: string; constraint: string | null; code: string | null } {
     if (error instanceof DrizzleQueryError && error.cause instanceof DatabaseError) {
         const originalError = error.cause;

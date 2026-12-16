@@ -6,14 +6,12 @@ ENV PNPM_HOME=/pnpm \
     CI=true
 WORKDIR /app
 COPY package.json ./
-# Pins pnpm to the root `packageManager` in this layer, so later stages never download it again
 RUN npm install -g --allow-scripts=pnpm "$(node -p 'require("./package.json").packageManager')"
 
 FROM base AS build
 COPY pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY packages ./packages
-# The lockfile lists web as an importer, so its manifest must exist for a frozen
-# install. Its sources stay out, so web-only edits don't rebuild this image.
+# The lockfile lists web as an importer, so a frozen install needs its manifest.
 COPY apps/web/package.json ./apps/web/
 COPY apps/server ./apps/server
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
@@ -27,8 +25,7 @@ ENV NODE_ENV=production \
     PORT=3000
 WORKDIR /app
 COPY --from=build /out ./
-# Optional and untracked. The bracket glob lets the COPY match nothing instead
-# of failing when the lookup hasn't been generated.
+# Optional and untracked. The bracket glob lets the COPY match nothing instead of failing when the lookup hasn't been generated.
 COPY apps/server/scripts/migrations/datasets/import_lookup.jso[n] ./scripts/migrations/datasets/
 USER node
 EXPOSE 3000

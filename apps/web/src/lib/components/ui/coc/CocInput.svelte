@@ -34,7 +34,6 @@
         {...rest}
         class="h-full min-w-0 flex-1 border-0 bg-transparent p-0 font-coc text-base text-white caret-[#ffcd6a] shadow-none placeholder:text-parchment/45 focus:border-0 focus:shadow-none focus:ring-0 focus:outline-none [&::-webkit-search-cancel-button]:appearance-none"
     />
-    <!-- Replaces the browser's own blue clear button, which is hidden above. -->
     {#if rest.type === "search" && value}
         <button
             type="button"
@@ -51,9 +50,7 @@
 </label>
 
 <style>
-    /* Focus is a gold frame with a black edge, the way the game marks a selected slot, instead of a web ring.
-       Both states list the same three shadows (inset, inset, outer) so the frame fades in step with the icon;
-       mismatched lists can't be interpolated and the ring would snap in halfway through. */
+    /* Both states list the same three shadows. Mismatched lists can't be interpolated, so the ring would snap in halfway. */
     .coc-input {
         box-shadow:
             inset 0 0 0 2px rgba(240, 176, 72, 0),

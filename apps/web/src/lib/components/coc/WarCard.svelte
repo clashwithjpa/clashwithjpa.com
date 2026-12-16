@@ -62,7 +62,6 @@
 
     const encodedTag = $derived(encodeURIComponent(entry.tag));
     let pointsOpen = $state(false);
-    // Mount on first open and keep it, so the content fades out with the popup instead of vanishing first.
     let pointsMounted = $state(false);
     $effect(() => {
         if (pointsOpen) pointsMounted = true;
@@ -96,7 +95,7 @@
         {#if active}
             <span class="flex items-center gap-1.5 font-coc text-sm font-bold text-white text-outline">
                 <Icon name="clock" class="size-5" />
-                <span class="text-parchment/80 [text-shadow:none]">{warState === "preparation" ? "Starts in" : "Ends in"}</span>
+                <span class="text-parchment/80 text-shadow-none">{warState === "preparation" ? "Starts in" : "Ends in"}</span>
                 <span class="tabular-nums">{countdown}</span>
             </span>
         {:else if result}

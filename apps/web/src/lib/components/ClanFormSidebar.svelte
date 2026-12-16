@@ -57,7 +57,6 @@
 
     let isEditing = $derived(editingId !== null);
 
-    // All Discord IDs must be filled before verify/save.
     let discordFilled = $derived(
         [
             form.discordClanRoleId,
@@ -102,7 +101,6 @@
 
     <ScrollArea wrapperClass="-ml-1 -mr-4 flex min-h-0 flex-1 flex-col" class="min-h-0 flex-1 overflow-x-hidden py-4 pr-4 pl-1">
         <div class="flex flex-col gap-6">
-            <!-- Clan details -->
             <section class="flex flex-col gap-3">
                 {@render sectionHeader(TablerFlag, "Clan details")}
                 <div class="grid grid-cols-2 gap-3">
@@ -125,7 +123,6 @@
                 </div>
             </section>
 
-            <!-- Discord IDs -->
             <section class="flex flex-col gap-3">
                 {@render sectionHeader(SimpleIconsDiscord, "Discord IDs")}
                 <div class="grid grid-cols-2 gap-3">
@@ -167,7 +164,6 @@
                 </div>
             </section>
 
-            <!-- Requirements -->
             <section class="flex flex-col gap-3">
                 {@render sectionHeader(TablerTargetArrow, "Requirements")}
                 <div class="grid grid-cols-2 gap-3">

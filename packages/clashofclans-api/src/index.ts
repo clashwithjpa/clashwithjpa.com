@@ -1,7 +1,6 @@
 export { ClashOfClansAPI, ClashAPIError } from "./client";
 export type { ClashOfClansAPIConfig } from "./client";
 
-// Re-export all types (hand-written interfaces, synced from remote)
 export type {
     APIPaging,
     APICursors,
@@ -73,7 +72,6 @@ export type {
     APIGoldPassSeason,
 } from "./types";
 
-// Re-export all Zod schemas (for validation / OpenAPI docs)
 export {
     APIPagingSchema,
     APICursorsSchema,

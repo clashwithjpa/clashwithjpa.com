@@ -18,7 +18,6 @@ import { Hono } from "hono";
 import { resolver, validator as zValidator } from "hono-openapi";
 import z4 from "zod/v4";
 
-// Admin dashboard analytics: reviewer-gated, returns only pre-aggregated numbers.
 const app = new Hono<AppEnv>();
 
 const errorResponses = {

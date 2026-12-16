@@ -1,10 +1,3 @@
-/**
- * Token-bucket rate limiter for outgoing CoC API requests.
- *
- * Maintains a bucket of tokens that refill at a constant rate.
- * When a consumer calls `acquire()`, it either resolves immediately
- * (if a token is available) or queues the request until a token frees up.
- */
 export class RateLimiter {
     private tokens: number;
     private maxTokens: number;
@@ -20,9 +13,6 @@ export class RateLimiter {
         this.lastRefill = Date.now();
     }
 
-    /**
-     * Refill tokens based on elapsed time since last refill.
-     */
     private refill(): void {
         const now = Date.now();
         const elapsed = (now - this.lastRefill) / 1000;
@@ -31,9 +21,6 @@ export class RateLimiter {
         this.lastRefill = now;
     }
 
-    /**
-     * Try to drain the queue by granting tokens to waiting requests.
-     */
     private drain(): void {
         this.refill();
         while (this.queue.length > 0 && this.tokens >= 1) {
@@ -42,17 +29,12 @@ export class RateLimiter {
             resolve();
         }
 
-        // Stop the drain timer if the queue is empty
         if (this.queue.length === 0 && this.drainTimer !== null) {
             clearInterval(this.drainTimer);
             this.drainTimer = null;
         }
     }
 
-    /**
-     * Acquire a token. Resolves immediately if one is available,
-     * otherwise queues the request until a token is refilled.
-     */
     acquire(): Promise<void> {
         this.refill();
 
@@ -64,7 +46,6 @@ export class RateLimiter {
         return new Promise<void>((resolve) => {
             this.queue.push(resolve);
 
-            // Start the drain timer if not already running
             if (this.drainTimer === null) {
                 const intervalMs = Math.ceil(1000 / this.refillRate);
                 this.drainTimer = setInterval(() => this.drain(), intervalMs);
@@ -72,15 +53,11 @@ export class RateLimiter {
         });
     }
 
-    /**
-     * Clean up timers. Call this when shutting down.
-     */
     destroy(): void {
         if (this.drainTimer !== null) {
             clearInterval(this.drainTimer);
             this.drainTimer = null;
         }
-        // Reject any pending acquires
         this.queue = [];
     }
 }

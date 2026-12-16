@@ -46,10 +46,7 @@ const csrfMiddleware = csrf({
     origin: [config.JPA_AUTH_URL, config.JPA_APP_URL],
 });
 
-// CSRF protects against a browser riding an ambient cookie. A request carrying
-// an explicit `x-api-key` header cannot be forged that way, and machine clients
-// send no Origin at all — which the check would otherwise reject on every
-// non-GET.
+// An `x-api-key` request carries no ambient cookie to forge, and machine clients send no Origin, so CSRF doesn't apply.
 const conditionalCsrf = createMiddleware<AppEnv>(async (c, next) => {
     if (c.req.header("x-api-key")) return next();
     return csrfMiddleware(c, next);
@@ -68,12 +65,9 @@ app.use(
         }),
         conditionalCsrf,
 
-        // Use cloudflare ray id in production - https://developers.cloudflare.com/fundamentals/reference/cloudflare-ray-id/
-        // https://hono.dev/docs/middleware/builtin/request-id#headername-string
         requestId(),
 
-        // Lets code with no Hono context in scope (the better-auth hooks) reach the
-        // current request, so their audit entries carry the same request context.
+        // Lets the better-auth hooks, which have no Hono context, reach the current request.
         contextStorage(),
 
         betterAuthMiddleware,
@@ -81,27 +75,18 @@ app.use(
         apiUsageMiddleware,
 
         rateLimiter({
-            windowMs: 1 * 60 * 1000, // 1 minute
+            windowMs: 1 * 60 * 1000,
             limit: 120,
             skip: (c) => {
-                // Better Auth applies its own per-path rate limits to /api/auth/*,
-                // so let it own that namespace instead of double-limiting here.
+                // Better Auth rate-limits /api/auth/* itself.
                 if (c.req.path.startsWith("/api/auth/")) return true;
-                // Skip rate limiting in development for requests from the frontend.
                 return config.NODE_ENV === "development" && c.req.header("origin") === config.JPA_APP_URL;
             },
             keyGenerator: (c) => {
-                // Bucket API traffic per key rather than per IP, so several bots
-                // behind one NAT (or one Cloudflare egress) don't starve each
-                // other. Hash it — the raw key must never reach Redis. Invalid
-                // keys still get their own bucket, so a garbage-key flood stays
-                // bounded. Per-key business quota is separate, enforced by the
-                // api-key plugin's own rateLimit.
+                // Per key, not per IP, so bots behind one NAT don't starve each other. Hashed because the raw key must never reach Redis.
                 const apiKey = c.req.header("x-api-key");
                 if (apiKey) return `apikey:${createHash("sha256").update(apiKey).digest("hex").slice(0, 32)}`;
-                // Behind Cloudflare in prod; cf-connecting-ip is the authoritative client IP.
-                // Fall back to leftmost x-forwarded-for hop, then x-real-ip. Last resort is a shared
-                // "unknown" bucket so a missing-header attacker can't escape the limiter.
+                // The last resort is one shared bucket, so leaving the headers out can't escape the limiter.
                 const cf = c.req.header("cf-connecting-ip");
                 if (cf) return cf;
                 const xff = c.req.header("x-forwarded-for");
@@ -137,7 +122,6 @@ app.get(
     describeRoute({
         operationId: "getRules",
         role: "Public",
-        // No credentials at all: opt out of the document-wide api-key scheme.
         security: [],
         description: "Fetches the current rules content.",
         tags: ["root"],
@@ -182,7 +166,6 @@ app.get(
     describeRoute({
         operationId: "getPrivacy",
         role: "Public",
-        // No credentials at all: opt out of the document-wide api-key scheme.
         security: [],
         description: "Fetches the current privacy policy content.",
         tags: ["root"],
@@ -229,14 +212,8 @@ app.route("/user", user);
 app.route("/upload", upload);
 app.route("/api-keys", apiKeys);
 
-// Path-item keys that are operations; the rest ($ref, parameters) must not be
-// handed a `security` field.
 const OPENAPI_METHODS = ["get", "put", "post", "delete", "options", "head", "patch", "trace"] as const;
 
-// Marks the endpoints on the api-key denylist. They are not part of the public
-// API — they authenticate with the dashboard's session cookie, so a key gets a
-// 403 there no matter its scope. Derived from `isApiKeyAllowedPath` rather than
-// declared per route, so it cannot drift from what the middleware enforces.
 const SESSION_ONLY_BADGE = { name: "Session only", color: "#f97316" };
 
 const PROD_SERVER = { url: "https://api.clashwithjpa.com", description: "Production Server" };
@@ -261,11 +238,7 @@ const baseOpenAPIHandler = openAPIRouteHandler(app, {
     },
 });
 
-// In production the document is narrowed to exactly the surface an API key can
-// reach — same `isApiKeyAllowedPath` the auth middleware enforces with, so the
-// published docs can never advertise an endpoint a key would be refused on.
-// Development keeps the full internal document, since that's what the SPA and
-// the generated client are built against.
+// Production publishes only what an API key can reach. Development keeps the full document for the generated client.
 app.get("/openapi.json", async (c) => {
     const res = await baseOpenAPIHandler(c, async () => {});
     if (!res) return c.json({ success: false, error: "Failed to build the OpenAPI document" }, 500);
@@ -279,17 +252,7 @@ app.get("/openapi.json", async (c) => {
         externalDocs?: unknown;
     };
 
-    // Declared in development too, so Scalar offers the key input locally.
-    // Both schemes are OpenAPI type `apiKey` — that covers any header, cookie or
-    // query credential — and Scalar labels them "<scheme name> <type>". Naming
-    // them after the credential itself keeps that readable; calling one `apiKey`
-    // would render as "apiKey apiKey".
-    //
-    // `session_token` is dev-only. Production filters the paths down to the
-    // api-key surface, so no operation there references it — but Scalar builds
-    // its auth picker from `securitySchemes`, not from what the operations use,
-    // so declaring it would still offer the cookie as "available authentication"
-    // on a document where nothing accepts it.
+    // Scalar offers every declared scheme as a login option, even one no operation uses, so `session_token` is dev-only.
     doc.components = {
         ...(doc.components ?? {}),
         securitySchemes: {
@@ -303,15 +266,9 @@ app.get("/openapi.json", async (c) => {
         doc.info.description = PUBLIC_DOC_DESCRIPTION;
         doc.servers = [PROD_SERVER];
         doc.paths = Object.fromEntries(Object.entries(doc.paths ?? {}).filter(([path]) => isApiKeyAllowedPath(path)));
-        // The better-auth reference is a dev-only plugin, so the link is dead in
-        // production, and the session endpoints it documents aren't a key's
-        // business anyway.
         delete doc.externalDocs;
     }
 
-    // Development still lists the endpoints a key is refused on. Point them at the
-    // session cookie instead of the document-wide key scheme, so the lock reports
-    // that credentials are needed and the badge says which kind.
     for (const [path, item] of Object.entries(doc.paths ?? {})) {
         if (isApiKeyAllowedPath(path)) continue;
         for (const method of OPENAPI_METHODS) {
@@ -328,9 +285,7 @@ app.get("/openapi.json", async (c) => {
     return c.json(doc);
 });
 
-// The docs are the API's root, so a bare `api.clashwithjpa.com` opens them. This
-// has to stay the last `/` registration, since Hono serves whichever handler
-// matched first.
+// Has to stay the last `/` registration, since Hono serves whichever handler matched first.
 app.get(
     "/",
     Scalar(() => {
@@ -347,9 +302,6 @@ app.get(
             showOperationId: true,
             metaData: {
                 title: "ClashWithJPA API Documentation",
-                // Reads /openapi.json, so the endpoint list is already narrowed
-                // to the API-key surface in production — only the blurb needs to
-                // match.
                 description: docDescription,
                 ogDescription: docDescription,
                 ogTitle: "ClashWithJPA API Documentation",
@@ -363,8 +315,7 @@ const server = serve({ fetch: app.fetch, port: config.PORT }, (info) => {
     console.log(`Started server: http://localhost:${info.port}`);
 });
 
-// As PID 1 in the container, Node ignores SIGTERM unless it is handled, so
-// `docker stop` would wait out its timeout and then SIGKILL mid-request.
+// As PID 1, Node ignores SIGTERM unless it's handled, so `docker stop` would time out and SIGKILL mid-request.
 for (const signal of ["SIGTERM", "SIGINT"] as const) {
     process.once(signal, () => server.close(() => process.exit(0)));
 }

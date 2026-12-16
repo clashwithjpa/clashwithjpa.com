@@ -28,7 +28,6 @@
     type StatusPoint = GetApiKeyUsageStatusResponse["data"]["data"][number];
 
     const WINDOW_DAYS = 30;
-    // Known before the stats arrive, so the skeleton can show charts or the "no requests" line up front.
     const hadRecentTraffic = $derived(apiKey.lastRequest != null && Date.now() - new Date(apiKey.lastRequest).getTime() < WINDOW_DAYS * 86_400_000);
     const ENDPOINT_LIMIT = 8;
 
@@ -50,7 +49,6 @@
             getApiKeyUsageStatus({ query: { keyId, days: WINDOW_DAYS } }),
         ]);
 
-        // Ignore a response that landed after the user moved to another key.
         if (apiKey.id !== keyId) return;
         if (summaryResp.status === "fulfilled" && summaryResp.value.data) summary = summaryResp.value.data.data;
         if (dailyResp.status === "fulfilled" && dailyResp.value.data) daily = dailyResp.value.data.data.data;
@@ -68,8 +66,6 @@
         });
     });
 
-    // Unlike the key switch above, this keeps the current figures on screen while
-    // it runs rather than swapping the populated panel for a spinner.
     async function refresh() {
         if (loading || refreshing) return;
         refreshing = true;
@@ -88,8 +84,6 @@
     const statusColors = $derived((statuses ?? []).map((s) => STATUS_CLASS_COLORS[s.statusClass] ?? "var(--color-stone-400)"));
     const truncate = (text: string, max = 22) => (text.length > max ? `${text.slice(0, max - 1)}…` : text);
 
-    // Drives the countdowns below, which would otherwise freeze at whatever they
-    // said when the panel loaded.
     let now = $state(Date.now());
     $effect(() => {
         const id = setInterval(() => (now = Date.now()), 15_000);
@@ -135,7 +129,6 @@
 </script>
 
 <div class="flex flex-col gap-6">
-    <!-- Right padding clears the panel's floating close button. -->
     <div class="flex flex-col gap-1 pr-10">
         <h2 class="truncate text-2xl font-bold">{apiKey.name ?? "Unnamed key"}</h2>
         <span class="font-mono text-xs text-stone-400">{maskedKey(apiKey)}</span>
@@ -277,7 +270,6 @@
             {/if}
             {#if endpointData}
                 <ChartPanel title="Top Endpoints" class="h-72">
-                    <!-- Long paths are cut on the axis; the tooltip shows them in full. -->
                     <BarChart
                         data={endpointData}
                         orientation="horizontal"

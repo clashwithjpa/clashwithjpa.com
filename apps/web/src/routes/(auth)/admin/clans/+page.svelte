@@ -95,7 +95,6 @@
         "discordLeaderId",
     ] as const satisfies readonly (keyof ClanForm)[];
 
-    // Trimmed, non-empty Discord ID fields from an object.
     function pickDiscordFields(source: Record<string, unknown>): Record<string, string> {
         const out: Record<string, string> = {};
         for (const key of DISCORD_KEYS) {
@@ -105,7 +104,6 @@
         return out;
     }
 
-    // Verify Discord IDs against the guild; fills the per-field badges. True when all valid.
     async function verifyDiscord(fields: Record<string, string>): Promise<boolean> {
         if (Object.keys(fields).length === 0) return true;
         verifying = true;
@@ -259,7 +257,6 @@
         discordResults = null;
     }
 
-    // Two-step: first click verifies, second saves.
     async function submit() {
         if (!verified) {
             const payload = buildPayload();
@@ -278,7 +275,6 @@
         else updateClanEntry(editingId);
     }
 
-    // Validate + normalise the form into a create payload (null if invalid).
     function buildPayload(): CreateAdminClanData["body"] | null {
         let tag = form.cocClanTag.trim().toUpperCase();
         if (tag && !tag.startsWith("#")) tag = `#${tag}`;
@@ -350,7 +346,6 @@
         const payload = buildPayload();
         if (!payload) return;
 
-        // Send only changed fields so the audit log is accurate.
         const original = clans.find((c) => c.id === id);
         const diff: UpdateAdminClanData["body"] = {};
         if (original) {

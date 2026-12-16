@@ -310,7 +310,6 @@ app.get(
         description:
             "Server-sent events for a clan's latest war. Sends `war` (the full war, or null) on connect and whenever the tracker records a change, `checked` after each poll, and `ping` as a keepalive.",
         tags: ["war-log"],
-        // An event stream, which the generated JSON client can't consume.
         hide: true,
     }),
     zValidator("param", tagParamSchema),

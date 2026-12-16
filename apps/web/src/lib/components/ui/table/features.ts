@@ -21,22 +21,18 @@ import {
 export type NumberFilterOp = "eq" | "ne" | "gt" | "gte" | "lt" | "lte" | "between" | "blank" | "notBlank";
 export type NumberFilterValue = { op: NumberFilterOp; a?: number | null; b?: number | null };
 export type DateFilterOp = "last" | "on" | "before" | "after" | "between";
-// a and b are local YYYY-MM-DD days; days is only used by "last".
+// a and b are local YYYY-MM-DD days.
 export type DateFilterValue = { op: DateFilterOp; a?: string | null; b?: string | null; days?: number | null };
 
 export type CellEditor<T> = {
     type: "text" | "number" | "select";
     options?: () => Option[];
     canEdit?: (row: T) => boolean;
-    // Receives the parsed value (a number for "number" editors). The page owns the
-    // write: it validates, calls the API and replaces the row in its own data.
     commit: (row: T, value: any) => void | Promise<void>;
 };
 
 export type TableColumnMeta = {
     filter?: "number" | "set" | "date";
-    // Display text for a value in the "set" filter checklist; the value is the
-    // cell value as a string ("" for empty).
     filterLabel?: (value: string) => string;
     edit?: CellEditor<any>;
     headerClass?: string;
@@ -82,7 +78,6 @@ const dateFilter: FilterFn<any, any> = (row, columnId, filter: DateFilterValue) 
     const date = new Date(raw as string | number | Date);
     if (Number.isNaN(date.getTime())) return false;
     if (filter.op === "last") return Date.now() - date.getTime() <= (filter.days ?? 0) * 86_400_000;
-    // Same-length ISO day strings compare correctly as text.
     const day = localDay(date);
     const a = filter.a ?? "";
     switch (filter.op) {
@@ -106,7 +101,6 @@ dateFilter.autoRemove = (value: DateFilterValue | undefined) => {
 
 export const setKey = (value: unknown) => (value == null ? "" : String(value));
 
-// Keeps rows whose value is one of the checked keys.
 const setFilter: FilterFn<any, any> = (row, columnId, keys: string[]) => keys.includes(setKey(row.getValue(columnId)));
 setFilter.autoRemove = (keys: string[] | undefined) => !keys || keys.length === 0;
 

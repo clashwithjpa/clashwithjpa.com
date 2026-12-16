@@ -1,4 +1,3 @@
-# Public pages are open to everyone. Signed-in areas render client-side only and aren't meant for search.
 User-agent: *
 Allow: /
 Disallow: /dashboard

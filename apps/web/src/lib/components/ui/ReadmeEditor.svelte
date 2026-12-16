@@ -2,7 +2,6 @@
     /* eslint-disable @typescript-eslint/no-explicit-any */
     import * as allThemes from "@uiw/codemirror-themes-all";
 
-    // Filter out settings, init functions, styles, and color objects to get only the actual theme extensions
     export const themesMap = Object.entries(allThemes).reduce(
         (acc, [key, value]) => {
             if (
@@ -382,7 +381,6 @@
 
         uploadImage(file)
             .then((url) => {
-                // Find where the placeholder is now, since the user might have typed more
                 const docText = view.state.doc.toString();
                 const placeholderIndex = docText.indexOf(uploadPlaceholder);
 
@@ -528,7 +526,6 @@
         border-left-width: 2px !important;
     }
 
-    /* Override the default red background for trailing whitespace with VS Code-style dots */
     :global(.cm-trailingSpace) {
         background-color: transparent !important;
         background-image: radial-gradient(circle at center, #78716c 1.5px, transparent 1.5px) !important;

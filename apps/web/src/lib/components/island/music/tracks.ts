@@ -2,7 +2,6 @@ export type Track = {
     id: string;
     title: string;
     artist: string;
-    // A track either plays from /music or opens a link instead.
     src?: string;
     href?: string;
 };
@@ -10,8 +9,7 @@ export type Track = {
 const FANKIT = "Supercell fan kit";
 const MACLEOD = "Kevin MacLeod";
 
-// Fan kit music is covered by Supercell's Fan Content Policy. Kevin MacLeod's
-// tracks are CC BY 4.0, so the Music page must keep crediting them.
+// Fan kit music falls under Supercell's Fan Content Policy. Kevin MacLeod's is CC BY 4.0, so the Music page must credit it.
 export const TRACKS: Track[] = [
     { id: "lofi", title: "Clash lofi", artist: FANKIT, src: "/music/coc-lofi.ogg" },
     { id: "war-2025", title: "War season", artist: FANKIT, src: "/music/war-2025.ogg" },

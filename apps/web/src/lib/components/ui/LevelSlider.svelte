@@ -49,7 +49,6 @@
             onclick={() => select(i)}
             class={cn(
                 "flex h-12 cursor-pointer items-center gap-2 pr-4 pl-14 text-left transition-colors duration-200 ease-in-out not-disabled:hover:bg-stone-800 disabled:cursor-not-allowed disabled:opacity-50!",
-                // The column is reversed, so the last level is the topmost row.
                 i === levels.length - 1 && "rounded-t-lg",
                 i === 0 && "rounded-b-lg",
             )}

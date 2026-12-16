@@ -11,8 +11,7 @@ export const load: PageLoad = async () => {
         throw error(401, "Unauthorized");
     }
 
-    // Advisory only, like every other guard in this app — the server refuses
-    // /api-key/create outright for anyone failing either check.
+    // Advisory only, the server enforces both checks.
     if (!user.apiAccess) {
         throw error(403, "API access is not enabled for your account. Ask an admin to enable it.");
     }

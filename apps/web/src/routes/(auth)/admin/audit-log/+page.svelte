@@ -55,14 +55,11 @@
     let rangeFilter = $state("");
     let search = $state("");
     let debouncedSearch = $state("");
-    // Events the user did or was involved in (actor, target, subject or bulk row).
     let userFilter = $state<ComboboxUser | null>(null);
-    // Set from the event sidebar ("events for this target/account"); shown as a removable chip.
     let scope = $state<{ filter: AuditFilterRequest; label: string } | null>(null);
 
     const resolver = $derived(createResolver(lookup));
 
-    // Ignores responses from superseded requests, so fast filter changes can't land out of order.
     let requestSeq = 0;
 
     function query(offset: number) {
@@ -93,8 +90,7 @@
             }
             const data = resp.data.data;
             entries = append ? [...entries, ...data.entries] : data.entries;
-            // Always merged, never replaced: the event open in the sidebar may reference people who
-            // aren't on the new page, and dropping them would show those people as ghosts.
+            // Merged, not replaced, or people in the open event who aren't on the new page would show as ghosts.
             lookup = mergeLookups(lookup, data.lookup);
             total = data.total;
         } catch (e) {
@@ -144,8 +140,7 @@
         return null;
     }
 
-    // Starts the next page a screen before the end, so scrolling rarely has to wait. Re-armed after
-    // every load: if the sentinel is still on screen then, the fresh observer fires again right away.
+    // Re-armed after every load: if the sentinel is still on screen then, the fresh observer fires again right away.
     $effect(() => {
         entries.length;
         if (!sentinel) return;
@@ -171,7 +166,6 @@
         return [];
     }
 
-    // ── Day grouping ──
     const dayFmt = new Intl.DateTimeFormat(undefined, { weekday: "long", month: "short", day: "numeric" });
     const timeFmt = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
     function dayLabel(d: Date) {
@@ -194,7 +188,6 @@
         return out;
     });
 
-    // ── Event sidebar ──
     let eventSidebar: Sidebar | null = $state(null);
     let selected = $state<AuditEntry | null>(null);
 
@@ -263,7 +256,6 @@
         debouncedSearch = "";
     }
 
-    // ── User management (same flow as the users page) ──
     const session = authClient.useSession();
     let userSidebar: Sidebar | null = $state(null);
     let selectedSidebarUser = $state<(UserWithRole & { discordId?: string }) | null>(null);
@@ -357,7 +349,6 @@
     </div>
 {/snippet}
 
-<!-- Same box as a real row: avatar with its action badge, a 24px sentence line, a 16px time line. -->
 {#snippet rowSkeleton(i: number)}
     <div class="-mx-2 flex items-start gap-3 px-2 py-2.5">
         <div class="relative size-10 shrink-0">
@@ -480,7 +471,6 @@
                                             : ""}
                                     </span>
                                 </div>
-                                <!-- Stops its own events so copying never opens the row behind it. -->
                                 <button
                                     type="button"
                                     title={copiedId === entry.id ? "Link copied" : "Copy link to this event"}
@@ -503,7 +493,6 @@
                 {/each}
 
                 {#if entries.length < total}
-                    <!-- Scrolling near this pulls the next page in; the rows below stand in until it lands. -->
                     <div bind:this={sentinel} class="flex flex-col gap-1" aria-busy="true">
                         {#each { length: 3 }, i (i)}
                             {@render rowSkeleton(i)}

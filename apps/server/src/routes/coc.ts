@@ -19,7 +19,6 @@ import { Hono } from "hono";
 import { resolver, validator as zValidator } from "hono-openapi";
 import z4 from "zod/v4";
 
-// For routes you need to have specific auth requirements add the middleware
 const app = new Hono<AppEnv>();
 
 const getCOCPlayerPathSchema = z4.object({
@@ -185,7 +184,6 @@ app.get(
     describeRoute({
         operationId: "getCOCClan",
         role: "Public",
-        // No credentials at all: opt out of the document-wide api-key scheme.
         security: [],
         description: "Fetches a Clash of Clans clan's data by its tag. The tag must start with #.",
         tags: ["coc"],
@@ -235,7 +233,6 @@ app.get(
     describeRoute({
         operationId: "getCOCClanMembers",
         role: "Public",
-        // No credentials at all: opt out of the document-wide api-key scheme.
         security: [],
         description: "Fetches a Clash of Clans clan's members by its tag. The tag must start with #.",
         tags: ["coc"],
@@ -285,7 +282,6 @@ app.get(
     describeRoute({
         operationId: "getCOCClanCurrentWar",
         role: "Public",
-        // No credentials at all: opt out of the document-wide api-key scheme.
         security: [],
         description: "Fetches a Clash of Clans clan's current war by its tag. The tag must start with #.",
         tags: ["coc"],
@@ -484,7 +480,6 @@ app.get(
     describeRoute({
         operationId: "getJPAClanRequirements",
         role: "Public",
-        // No credentials at all: opt out of the document-wide api-key scheme.
         security: [],
         description: "Fetches all JPA clans and their requirements.",
         tags: ["coc"],

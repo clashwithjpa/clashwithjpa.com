@@ -57,10 +57,8 @@
     let activeTab = $state<(typeof tabs)[number]>("overview");
     let copied = $state(false);
 
-    // Fetched once per account; switching tabs re-awaits the same resolved promise (no refetch).
     let playerRequest = $derived(getCocPlayer({ path: { tag: account.cocAccountTag } }));
 
-    // Resolved live player, used to backfill any CoC field the caller didn't pass.
     type PlayerData = GetCocPlayerResponse["data"]["player"];
     let player = $state<PlayerData | null>(null);
     let playerLoading = $state(false);
@@ -137,7 +135,6 @@
     </div>
 {/snippet}
 
-<!-- Placeholders for the Profile tab, built from the same pieces as the loaded sections. -->
 {#snippet titleSkeleton()}
     <div class="flex h-4 items-center gap-1.5">
         <div class="size-4 skeleton rounded"></div>
@@ -198,7 +195,6 @@
 {/snippet}
 
 <div class="flex size-full flex-col">
-    <!-- Header -->
     <div>
         <div class="mb-4 flex items-center gap-4">
             {#if townHall}
@@ -270,7 +266,6 @@
     <ScrollArea wrapperClass="-ml-1 -mr-4 flex min-h-0 flex-1 flex-col" class="min-h-0 flex-1 overflow-x-hidden py-4 pr-4 pl-1">
         {#if activeTab === "overview"}
             <div class="space-y-4">
-                <!-- Owner -->
                 <div class="space-y-2">
                     {@render sectionTitle(TablerHeart, "Owner")}
                     <div class="flex items-center gap-3 rounded-lg bg-stone-800 px-3 py-2">
@@ -292,7 +287,6 @@
                     </div>
                 </div>
 
-                <!-- Management -->
                 <div class="space-y-2">
                     {@render sectionTitle(TablerWeight, "Management")}
                     <div class="grid grid-cols-2 gap-2">
@@ -335,7 +329,6 @@
                 {#if res.data}
                     {@const player = res.data.data.player}
                     <div class="space-y-4">
-                        <!-- Profile -->
                         <div class="space-y-2">
                             {@render sectionTitle(TablerStar, "Profile")}
                             <div class="flex items-center gap-3 rounded-lg bg-stone-800 px-3 py-2">
@@ -367,7 +360,6 @@
                             </div>
                         </div>
 
-                        <!-- Trophies -->
                         <div class="space-y-2">
                             {@render sectionTitle(TablerTrophy, "Trophies")}
                             <div class="grid grid-cols-2 gap-2">
@@ -379,7 +371,6 @@
                             </div>
                         </div>
 
-                        <!-- Combat -->
                         <div class="space-y-2">
                             {@render sectionTitle(TablerSwords, "Combat")}
                             <div class="grid grid-cols-2 gap-2">
@@ -389,7 +380,6 @@
                             </div>
                         </div>
 
-                        <!-- Donations & capital -->
                         <div class="space-y-2">
                             {@render sectionTitle(TablerGift, "Donations & capital")}
                             <div class="grid grid-cols-2 gap-2">

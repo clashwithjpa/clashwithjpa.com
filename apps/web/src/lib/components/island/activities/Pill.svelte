@@ -2,7 +2,6 @@
     import { cn } from "#lib/utils.js";
     import type { Snippet } from "svelte";
 
-    // Shared layout for single-line activities, so every pill lines up the same.
     let {
         lead,
         title,

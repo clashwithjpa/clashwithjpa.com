@@ -7,8 +7,7 @@
     import TablerMoon from "~icons/tabler/moon";
     import TablerSnowflake from "~icons/tabler/snowflake";
 
-    // A "useless box" cat: turning light mode on summons a paw from the island's
-    // edge that pushes the switch back off. It gets grumpier the more you try.
+    // A "useless box" cat: turning light mode on summons a paw that pushes the switch back off.
     let lightMode = $state(false);
     let busy = false;
     let attempts = 0;
@@ -18,8 +17,7 @@
     let arm = $state<HTMLElement>();
     let head = $state<HTMLElement>();
 
-    // Paw tip offsets (px) from the knob's right edge while it's on. The Toggle
-    // knob travels 20px, so PUSH lands it exactly on the off position.
+    // Paw tip offsets (px) from the knob's right edge. The knob travels 20px, so PUSH lands it on the off position.
     const ARM = { hidden: 52, near: 7, touch: 0, push: -20 };
     const HEAD = { hidden: "translateX(110%) rotate(0deg)", peek: "translateX(44%) rotate(-16deg)" };
     const EASE = {
@@ -44,7 +42,6 @@
 
     async function swat(checked: boolean) {
         if (!checked) return;
-        // The paw is already on the switch, so it just doesn't budge.
         if (busy || !arm || !head || matchMedia("(prefers-reduced-motion: reduce)").matches) {
             lightMode = false;
             return;
@@ -62,7 +59,6 @@
             }
 
             if (attempts === 1) {
-                // First time: a couple of curious taps before committing.
                 await play(arm, [armAt(ARM.near)], { duration: 340, easing: EASE.out });
                 await wait(200);
                 await play(arm, [armAt(ARM.touch), armAt(ARM.near), armAt(ARM.touch), armAt(ARM.near + 2)], {
@@ -75,7 +71,6 @@
                 await play(arm, [armAt(ARM.touch)], { duration: mood === "angry" ? 130 : 220, easing: EASE.out });
             }
 
-            // Matches the Toggle knob's own 200ms slide, so the paw carries it.
             lightMode = false;
             await play(arm, [armAt(ARM.push)], { duration: 200, easing: EASE.inOut });
 
@@ -84,7 +79,6 @@
                 await wait(1800);
                 hiss = false;
             } else if (attempts >= 2) {
-                // "No no no."
                 await play(arm, [armAt(ARM.push), armAt(ARM.push, -3), armAt(ARM.push, 3), armAt(ARM.push, -3), armAt(ARM.push, 0)], {
                     duration: 420,
                     easing: EASE.inOut,
@@ -142,7 +136,6 @@
                 </span>
             {/if}
 
-            <!-- Head peeks round the island's right edge, which sits 20px past the toggle. -->
             <div class="pointer-events-none absolute -right-5 bottom-1/2 size-10">
                 <div bind:this={head} class="size-full origin-bottom-right" style:transform={HEAD.hidden}>
                     <svg viewBox="0 0 48 48" class="size-full" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -178,7 +171,6 @@
                 </div>
             </div>
 
-            <!-- The arm starts at the knob's right edge (40px in) and reaches in from off the island. -->
             <div class="pointer-events-none absolute top-1/2 left-10 h-5.5 w-37.5 -translate-y-1/2">
                 <div bind:this={arm} class="size-full" style:transform="translate({ARM.hidden}px, 0px)">
                     <svg viewBox="0 0 150 22" class="size-full overflow-visible" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -195,7 +187,6 @@
                                 stroke-width="2"
                                 stroke-linecap="round"
                             />
-                            <!-- white sock, seen from above, toes pointing left -->
                             <path
                                 d="M20 5.5 C14 3 4 3.5 1.5 7.5 C0 9.8 0 12.2 1.5 14.5 C4 18.5 14 19 20 16.5 Z"
                                 fill="#fff7ed"

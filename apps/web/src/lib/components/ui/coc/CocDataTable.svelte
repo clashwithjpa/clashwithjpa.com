@@ -6,20 +6,15 @@
     import TablerChevronDown from "~icons/tabler/chevron-down";
     import TablerChevronUp from "~icons/tabler/chevron-up";
 
-    // The admin DataTable's TanStack setup and column types, dressed for the public pages. It
-    // keeps sorting and search but leaves out editing, filters and virtual rows, since public
-    // lists are short.
     interface Props {
         data: T[];
         columns: TableColumn<T>[];
         getRowId: (row: T) => string;
         loading?: boolean;
         emptyText?: string;
-        // Every whitespace-separated token in `search` must appear in `searchText(row)`.
         search?: string;
         searchText?: (row: T) => string;
         sorting?: SortingState;
-        // The rows scroll under a sticky header past this height.
         maxHeight?: string;
         rowClass?: (row: T) => string | false | null | undefined;
         class?: string;

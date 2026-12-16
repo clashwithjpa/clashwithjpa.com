@@ -1,10 +1,6 @@
 import { config } from "@/lib/config";
 import { ClashOfClansAPI } from "@repo/clashofclans-api";
 
-/**
- * Shared Clash of Clans API client instance.
- * Uses environment variables for configuration.
- */
 export const cocClient = new ClashOfClansAPI({
     baseUrl: config.PUBLIC_COC_API_BASE_URI,
     apiToken: config.JPA_COC_API_TOKEN,

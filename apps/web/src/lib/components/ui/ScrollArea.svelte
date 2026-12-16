@@ -5,7 +5,6 @@
     import OverlayScrollbar from "./OverlayScrollbar.svelte";
 
     interface Props extends HTMLAttributes<HTMLDivElement> {
-        /** Classes for the outer box, which sizes the area in its parent layout. */
         wrapperClass?: string;
         viewport?: HTMLDivElement | null;
         tone?: "stone" | "coc";

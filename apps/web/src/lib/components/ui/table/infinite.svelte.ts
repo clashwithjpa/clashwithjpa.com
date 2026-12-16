@@ -3,10 +3,7 @@ type Page<T> = { rows: T[]; total: number };
 // The admin list endpoints cap `limit` at 200.
 const MAX_LIMIT = 200;
 
-/**
- * Server-paged rows for an infinitely scrolling table. Every load bumps a
- * generation counter so a slow response from an older search/sort is dropped.
- */
+/** The generation counter drops slow responses from an older search or sort. */
 export class InfiniteRows<T> {
     rows = $state<T[]>([]);
     total = $state(0);
@@ -25,7 +22,6 @@ export class InfiniteRows<T> {
         return this.rows.length < this.total;
     }
 
-    /** Drops loaded rows and fetches the first page (new search, filter or sort). */
     async reset() {
         const gen = ++this.#generation;
         this.loading = true;
@@ -53,7 +49,6 @@ export class InfiniteRows<T> {
         }
     }
 
-    /** Re-fetches every loaded row in place, so the list doesn't jump back to the top. */
     async refresh() {
         const gen = ++this.#generation;
         const count = Math.max(this.rows.length, this.#pageSize);

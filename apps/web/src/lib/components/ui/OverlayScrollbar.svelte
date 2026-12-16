@@ -4,9 +4,7 @@
 
     interface Props {
         viewport: HTMLElement | null | undefined;
-        /** Pixels at the top of the viewport the vertical track skips, e.g. a sticky table header. */
         insetTop?: number;
-        /** `coc` matches the public pages' PageScrollbar thumb. */
         tone?: "stone" | "coc";
     }
 
@@ -58,7 +56,6 @@
 
     $effect(() => {
         const el = viewport;
-        // Touch devices already get a native overlay scrollbar, so only replace it for mouse users.
         if (!el || !window.matchMedia("(pointer: fine)").matches) return;
         enabled = true;
         el.dataset.overlayScrollbar = "";

@@ -25,8 +25,6 @@
 
     const level = $derived(keyLevel(apiKey));
     const included = $derived(level ? scopesUpTo(level).filter((scope) => scope !== level) : []);
-    // Levels below go in the tooltip rather than a second badge, which would
-    // compete with the write warning for the same row.
     const levelTooltip = $derived.by(() => {
         if (!level) return "";
         const { description } = SCOPE_LABELS[level];
@@ -34,8 +32,6 @@
         return `${description} Includes ${included.map((scope) => SCOPE_LABELS[scope].label).join(", ")}.`;
     });
     const isExpired = $derived(!!apiKey.expiresAt && new Date(apiKey.expiresAt).getTime() < Date.now());
-    // Almost always the revocation cascade firing when an admin took the owner's
-    // API access away, so the badge says that rather than just greying out.
     const isDisabled = $derived(!apiKey.enabled);
 </script>
 

@@ -12,7 +12,6 @@
     }: {
         title: string;
         subtitle?: string | null;
-        // Keeps the header at its loaded height while the subtitle's numbers load.
         subtitleLoading?: boolean;
         actions?: Snippet;
         class?: string;

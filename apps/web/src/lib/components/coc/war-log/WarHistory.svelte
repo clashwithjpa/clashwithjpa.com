@@ -22,7 +22,6 @@
     } = $props();
 
     const RESULT_BG: Record<string, string> = { win: "bg-[#58a221]", lose: "bg-[#c22a1a]", tie: "bg-stone-500" };
-    // Row tints: a wash plus a matching inner edge, laid between the wood and the text.
     const TINT: Record<string, string> = {
         win: "bg-[#58a221]/20 shadow-[inset_0_0_0_1px_rgb(88_162_33/0.45)]",
         lose: "bg-[#c22a1a]/20 shadow-[inset_0_0_0_1px_rgb(194_42_26/0.45)]",
@@ -66,7 +65,6 @@
                     )}
                 >
                     {#if tint(w)}
-                        <!-- Below the text (isolate + -z-10), so the colours keep their contrast. -->
                         <span class={cn("pointer-events-none absolute inset-0 -z-10 rounded-lg", tint(w))} aria-hidden="true"></span>
                     {/if}
                     <span class="flex flex-col text-[0.7rem] leading-tight">

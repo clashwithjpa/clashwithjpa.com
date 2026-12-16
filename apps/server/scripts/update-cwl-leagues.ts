@@ -1,14 +1,4 @@
-/**
- * Refresh `coc_clan_league` for every clan in `cwl_clan_info_table` by fetching
- * each clan's current war league from the Clash of Clans API.
- *
- * Run from apps/server:
- *   pnpm exec tsx scripts/update-cwl-leagues.ts            # apply updates
- *   pnpm exec tsx scripts/update-cwl-leagues.ts --dry-run  # preview only, no writes
- *
- * Reads JPA_DATABASE_URL / JPA_REDIS_URL / PUBLIC_COC_API_BASE_URI / JPA_COC_API_TOKEN
- * from .env (+ .env.server-db) via @/lib/config, same as the server.
- */
+/** Run from apps/server: pnpm exec tsx scripts/update-cwl-leagues.ts [--dry-run] */
 import { cocClient } from "@/lib/coc";
 import { db } from "@/lib/db";
 import { cwlClanInfoTable } from "@/lib/db/schema";
@@ -39,7 +29,6 @@ async function main() {
             batch.map(async (clan) => {
                 try {
                     const data = await cocClient.getClan(clan.tag);
-                    // Unranked clans omit warLeague (or report it as "Unranked").
                     const league = data.warLeague?.name ?? "Unranked";
 
                     if (league === clan.league) {

@@ -46,9 +46,7 @@
     type Season = GetCwlSeasonsResponse["data"]["seasons"][number];
     type CwlStat = GetCwlStatsResponse["data"]["stats"][number];
     type CwlClanRecord = GetCwlStatsResponse["data"]["clans"][number];
-    // A bonus is per Discord user per season; each row carries the set of season
-    // ids its owner has been awarded (shared across that user's accounts). CWL
-    // attacks/stars are live-fetched when the page loads.
+    // A bonus belongs to the Discord user, so it's shared across all of their accounts.
     type Row = BonusRow & {
         bonusSeasonIds: number[];
         cwlAttacks?: number;
@@ -79,7 +77,6 @@
     let activeFilters = $derived(dataTable?.getActiveFilterCount() ?? 0);
     let sorting = $state<SortingState>([{ id: "totalDonated", desc: true }]);
 
-    // Mirrors the old bonus sheet: full attacks on the member's main (PN1) account.
     const isEligible = (r: Row) => (r.cwlAttacks ?? 0) >= 7 && r.preferenceNum === 1;
 
     // Flags mirror the old bonus sheet. B2B: a bonus in 3+ of the 6 seasons before this one.
@@ -94,9 +91,7 @@
         return n >= B2B_MIN ? n : 0;
     }
 
-    // Star steal: once the attacker already has 8★ this CWL, a hit on a base more than STEAL_REACH
-    // places below them while some base at #1..position+STEAL_REACH was still untouched. If everything
-    // in reach was already taken, they were cleaning up, not farming.
+    // Star steal: with 8★ already, hitting a base more than STEAL_REACH places below while one within reach was still untouched.
     const STEAL_REACH = 2;
     function isStarSteal(d: CwlStat["details"][number], starsBefore: number) {
         const reach = d.position + STEAL_REACH;
@@ -112,8 +107,7 @@
         return rounds;
     }
 
-    // Top donor: among a clan's eligible players, the top donors up to its bonus
-    // count (6 + war wins). Like the old sheet, it's a hint and not a pick.
+    // A clan's top donors, up to its bonus count (6 + war wins). It's a hint, not a pick.
     const BONUS_BASE = 6;
     let cwlRecords = $state<Map<string, CwlClanRecord> | null>(null);
     const bonusCount = (clanTag: string) => BONUS_BASE + (cwlRecords?.get(normalizeTag(clanTag))?.wins ?? 0);
@@ -133,7 +127,6 @@
         return ids;
     });
 
-    // Clan and eligibility filters narrow together; each side's counts follow the other's filter.
     let clanFilter = $state("");
     let eligibleFilter = $state<boolean | null>(null);
     const matchesClan = (r: Row) => !clanFilter || r.assignedTo === clanFilter;
@@ -207,13 +200,10 @@
         document.removeEventListener("mouseup", onDragEnd);
     }
 
-    // Tag -> name lookups for the clan cells. The "Clan" column holds the JPA clan
-    // the account applied with; the "Assigned clan" column holds a CWL clan.
     let clanNameByTag = $state<Record<string, string>>({});
     let cwlClanOptions = $state<Option[]>([{ label: "Unassigned", value: "" }]);
     let cwlClanNameByTag = $state<Record<string, string>>({});
 
-    // CoC account detail sidebar (opened from the COC account cell's eye button).
     let accountSidebar: Sidebar | null = $state(null);
     let selectedAccount = $state<Record<string, unknown> | null>(null);
     function openAccountSidebar(account: Row) {
@@ -223,8 +213,6 @@
 
     const normalizeTag = (tag: string | null | undefined) => (tag ?? "").trim().toUpperCase();
 
-    // Stat columns edited inline; mirror the COC accounts admin page (a later
-    // Google Sheet sync will overwrite these manual edits).
     type StatField = "totalDonated" | "totalReceived";
 
     function clanLabel(clanTag: string | null | undefined): string {
@@ -232,8 +220,6 @@
         return cwlClanOptions.find((o) => o.value === clanTag)?.label ?? clanTag;
     }
 
-    // Rows are clustered by assigned CWL clan (groups A→Z, unassigned last); the
-    // active sort orders rows within each clan.
     const groupByClan = (r: Row) => r.assignedTo ?? "";
     const compareClans = (a: string, b: string) => (a === "" ? 1 : b === "" ? -1 : clanLabel(a).localeCompare(clanLabel(b)));
 
@@ -305,8 +291,6 @@
                 return;
             }
             seasons = ss.data ? ss.data.data.seasons : [];
-            // Bonus is per Discord user: collect the season ids each user has earned,
-            // so all of that user's accounts render the same ticks.
             const seasonsByUser = new Map<string, number[]>();
             if (bl.data) {
                 for (const b of bl.data.data.bonuses) {
@@ -329,8 +313,6 @@
         } finally {
             loading = false;
         }
-        // Nicknames load separately so the table isn't blocked on the Discord
-        // guild-member walk; the Nickname column shows a skeleton until they arrive.
         void loadNicknames();
     }
 
@@ -339,17 +321,14 @@
         nicknamesLoading = true;
         try {
             const nicknames = await loadGuildNicknames();
-            if (id !== nicknameLoadId) return; // superseded by a newer load()
+            if (id !== nicknameLoadId) return;
             rows = rows.map((r) => ({ ...r, discordNickname: nicknames[r.discordUserId] }));
         } finally {
             if (id === nicknameLoadId) nicknamesLoading = false;
         }
     }
 
-    // Fetched CWL stats are slow to get, so they're kept per season for the rest of
-    // the tab's session and come back after navigating away or reloading.
     const CWL_CACHE_KEY = "jpa:bonus-cwl-stats:v3";
-    // Live fetches are slow and hit the CoC API, so a recent fetch is reused instead of refetched on every visit.
     const CWL_STALE_MS = 10 * 60 * 1000;
     type CwlCache = Record<string, { fetchedAt: number; stats: CwlStat[]; clans: CwlClanRecord[] }>;
 
@@ -395,9 +374,7 @@
     let fetchingCwl = $state(false);
     let cwlLoadId = 0;
 
-    // Live-fetches CWL attacks/stars for the roster's season (assigned clans only).
-    // The cache is written even if the page was left or the season changed, so a
-    // later visit picks it up; the rows only take it if they're still that season's.
+    // The cache is written even if the page was left or the season changed. The rows only take it if they're still on that season.
     async function fetchCwlStats() {
         const id = ++cwlLoadId;
         const seasonId = currentSeasonId;
@@ -469,7 +446,6 @@
         }
     }
 
-    // Wraps a CSV cell so commas, quotes and newlines survive a round-trip.
     function csvCell(value: unknown): string {
         const s = value == null ? "" : String(value);
         return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
@@ -523,8 +499,6 @@
 
     const formatNumber = (value: unknown) => (value != null ? Number(value).toLocaleString() : "");
 
-    // Awards or removes a season's bonus for a user. Bonus is per Discord user, so
-    // the change is mirrored onto every row that user owns.
     async function toggleBonus(data: Row, seasonId: number, selected: boolean) {
         const discordUserId = data.discordUserId;
         const apply = (sel: boolean) =>
@@ -543,7 +517,6 @@
         }
     }
 
-    // Season badge columns are sized to fit every badge, so none get clipped.
     const PAST_SEASON_LIMIT = 6;
     const seasonsWidth = (list: Season[]) => Math.max(120, 24 + list.reduce((w, s) => w + 46 + s.name.length * 7.5, 0));
 

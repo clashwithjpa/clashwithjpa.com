@@ -7,7 +7,6 @@
         label,
         class: className = "",
     }: {
-        // Options with an href render as page links instead of radio buttons.
         options: { key: T; label: string; href?: string }[];
         value?: T;
         label: string;
@@ -31,7 +30,6 @@
         measure();
     });
 
-    // Tab widths change with the viewport and once the CoC font loads, so the pill follows them.
     $effect(() => {
         if (!track) return;
         const observer = new ResizeObserver(measure);

@@ -9,8 +9,6 @@ peerDependencyRules:
   allowedVersions:
     "hono-openapi>@hono/standard-validator": ^0.4.0
 
-# Versions shared by two or more workspace packages, referenced as `catalog:`.
-# Bump here once and every package follows; single-consumer deps stay in their own package.json.
 catalog:
   "@better-auth/api-key": ^1.7.30
   "@ianvs/prettier-plugin-sort-imports": ^4.7.1

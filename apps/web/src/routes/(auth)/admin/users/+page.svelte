@@ -58,11 +58,9 @@
     let sorting = $state<SortingState>([]);
     let roleFilter = $state<string>("");
     let roleCounts = $state<Record<string, number>>({});
-    // null = no preference; it narrows alongside the role filter, not instead of it.
     let apiAccessFilter = $state<boolean | null>(null);
     let apiAccessCounts = $state<{ granted: number; none: number }>({ granted: 0, none: 0 });
 
-    // Highest roles first; only show roles that have members (or the active filter).
     let roleBars = $derived(
         [...roleOptions]
             .reverse()
@@ -80,7 +78,6 @@
         list.reset();
     }
 
-    // Drag-to-scroll for the role badge bar (mirrors the CWL clan bar).
     let scrollEl = $state<HTMLDivElement | null>(null);
     let isDragging = $state(false);
     let hasDragged = false;
@@ -262,8 +259,6 @@
     }
 
     const userActions = {
-        // Gated here rather than at each button so both entry points — the table's
-        // trash action and the sidebar's Remove User — go through the same prompt.
         removeUser: (userId: string, name?: string) => {
             pendingRemoval = { userId, name: name ?? "this user" };
             removeUserDialogOpen = true;
@@ -292,8 +287,6 @@
         list.reset();
     }
 
-    // Nicknames are fetched separately from the row pages so the table isn't
-    // blocked on the Discord guild-member walk. Rows already fetched are backfilled.
     async function loadNicknames() {
         nicknamesLoading = true;
         try {

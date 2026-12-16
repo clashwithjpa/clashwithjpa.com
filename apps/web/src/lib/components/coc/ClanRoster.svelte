@@ -12,7 +12,6 @@
 </script>
 
 {#if loading}
-    <!-- Same plank as a loaded clan, so the grid fills in rather than swapping styles. -->
     <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true" aria-label="Loading clans">
         {#each Array(6) as _, i (i)}
             <CocCard contentClass="flex items-center gap-3 p-3">

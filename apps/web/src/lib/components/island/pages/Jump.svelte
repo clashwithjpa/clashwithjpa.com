@@ -19,8 +19,6 @@
     const session = authClient.useSession();
     let query = $state("");
 
-    // Admin and dashboard links only exist in the (auth) layout data, which also
-    // carries the permissions that decide which of them this user can open.
     let pages = $derived.by(() => {
         const data = page.data as LayoutData;
         const allowed = (links: DataLink[] = []) =>
@@ -37,7 +35,6 @@
         return targets;
     });
 
-    // Player and clan tags only use these characters.
     const TAG = /^#?[0289PYLQGRJCUV]{3,12}$/i;
     const inGame = (action: "OpenPlayerProfile" | "OpenClanProfile", tag: string) =>
         `https://link.clashofclans.com/en?action=${action}&tag=${encodeURIComponent(tag)}`;

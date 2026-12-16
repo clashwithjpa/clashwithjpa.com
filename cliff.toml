@@ -1,8 +1,4 @@
-# git-cliff configuration — https://git-cliff.org/docs/configuration
-#
-# Drives the release PR in .github/workflows/release.yml: `--bumped-version`
-# derives the next semver from conventional commits, `--bump` writes the section
-# below into CHANGELOG.md. Commit links point at Gitea, not GitHub.
+# Drives the release PR in .github/workflows/release.yml. Commit links point at Gitea, not GitHub.
 
 [changelog]
 header = """

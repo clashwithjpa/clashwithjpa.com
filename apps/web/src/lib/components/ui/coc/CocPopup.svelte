@@ -55,9 +55,7 @@
         return cleanup;
     });
 
-    // A width-capped popup always "fits" on its side, so the positioner never flips it even when
-    // the other side has far more room. Side placements pick their side on open instead: keep the
-    // requested side if a full-size popup fits there, else take the roomier one.
+    // A width-capped popup always "fits" on its side, so the positioner never flips it. Pick the roomier side on open instead.
     const FULL_WIDTH = 448;
     let side = $state<string | null>(null);
     const resolvedPlacement = $derived((side ?? placement) as typeof placement);
@@ -106,7 +104,7 @@
             <Drawer.Positioner class={cn("pointer-events-none fixed inset-0 z-9999 flex items-end justify-center")}>
                 <Drawer.Content
                     class={cn(
-                        "pointer-events-auto relative flex max-h-[calc(100vh-6rem)] w-full max-w-2xl flex-col overflow-hidden rounded-t-[24px] border-b-0! coc-panel outline-none focus:outline-none",
+                        "pointer-events-auto relative flex max-h-[calc(100vh-6rem)] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl border-b-0! coc-panel outline-none focus:outline-none",
                         "transition-all duration-200 data-[state=closed]:animate-out data-[state=open]:animate-in",
                         "data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom",
                     )}
@@ -135,7 +133,7 @@
             <Popover.Positioner class={cn("fixed transform-none", zIndex)}>
                 <Popover.Content
                     class={cn(
-                        "relative flex max-h-[calc(var(--available-height)-10rem)] max-w-[calc(var(--available-width)-0.5rem)] flex-col overflow-hidden rounded-[24px] coc-panel outline-none",
+                        "relative flex max-h-[calc(var(--available-height)-10rem)] max-w-[calc(var(--available-width)-0.5rem)] flex-col overflow-hidden rounded-3xl coc-panel outline-none",
                         "transition-all duration-200 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95",
                         zIndex,
                     )}

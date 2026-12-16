@@ -19,8 +19,7 @@
 
     const session = authClient.useSession();
 
-    // A deploy swaps out the old build's chunks, so once SvelteKit spots a newer version,
-    // the next in-app navigation loads the page fresh instead of from the stale manifest.
+    // A deploy removes the old build's chunks, so once a newer version is spotted the next navigation is a full page load.
     beforeNavigate(({ willUnload, shallow, to }) => {
         if (updated.current && !willUnload && !shallow && to?.url) location.href = to.url.href;
     });

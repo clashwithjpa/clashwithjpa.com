@@ -131,7 +131,6 @@ export async function sendTestPing(channelId: string): Promise<void> {
     });
 }
 
-// A dry run finds who would be pinged without sending anything or recording a run.
 export async function runCwlPingCheck({ dryRun = false } = {}): Promise<CwlPingRunSummary> {
     const ranAt = new Date();
     const base: CwlPingRunSummary = { ranAt, seasonId: null, clansChecked: 0, clansPinged: 0, usersPinged: 0, clans: [] };
@@ -219,8 +218,7 @@ async function tick(): Promise<void> {
         const settings = await getCwlPingSettings();
         if (settings?.enabled) {
             const intervalMs = Math.max(1, settings.intervalMinutes) * 60_000;
-            // Waits out the rest of the interval when the last run (scheduled, manual, or from
-            // before a restart) was recent, so redeploys and crash loops don't re-ping everyone.
+            // Waits out the rest of the interval after a recent run, so redeploys and crash loops don't re-ping everyone.
             const sinceLastMs = settings.lastRunAt ? Date.now() - settings.lastRunAt.getTime() : Infinity;
             if (sinceLastMs >= 0 && sinceLastMs < intervalMs) {
                 delayMs = intervalMs - sinceLastMs;
@@ -243,7 +241,6 @@ async function tick(): Promise<void> {
     }
 }
 
-/** Starts the self-scheduling CWL ping loop. Idempotent — safe to import multiple times. */
 export function startCwlPingScheduler(): void {
     if (scheduled) return;
     scheduled = true;

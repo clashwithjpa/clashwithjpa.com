@@ -1,11 +1,6 @@
 import { goto } from "$app/navigation";
 
-/**
- * Tracks which section of a long page is on screen, for a sidebar table of contents.
- * Call it during component init. Clicking a link with `go` moves the highlight straight to
- * the target and holds it until the smooth scroll lands, instead of stepping through every
- * section the scroll passes on the way.
- */
+/** Must be called during component init. */
 export function createSectionSpy(getIds: () => string[]) {
     let activeId = $state("");
     let locked = false;

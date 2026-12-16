@@ -1,10 +1,6 @@
 /**
- * Builder for Discord's "Link Component Embed" payload — the component-based
- * replacement for the classic Open Graph link preview.
  * https://discord.com/developers/docs/change-log (Link Component Embeds)
- *
- * The payload is a read-only subset of message components. Only the types
- * below are valid inside it; anything else invalidates the whole preview.
+ * Only the component types below are valid. Anything else invalidates the whole preview.
  */
 
 const ComponentType = {
@@ -18,8 +14,7 @@ const ComponentType = {
     Container: 17,
 } as const;
 
-// Component embeds only support the link button style — any other key
-// (custom_id, sku_id, a non-link style, ...) invalidates the whole payload.
+// Any other style or key (custom_id, sku_id, ...) invalidates the whole payload.
 const LINK_BUTTON_STYLE = 5;
 
 type UnfurledMedia = { url: string };
@@ -89,15 +84,11 @@ export function container(children: ContainerChild[], accentColor?: number): Con
     return { type: ComponentType.Container, accent_color: accentColor, components: children };
 }
 
-/** `#RRGGBB` (or bare `RRGGBB`) to the decimal int Discord's `accent_color` expects. */
 export function hexToAccentColor(hex: string): number {
     return Number.parseInt(hex.replace(/^#/, ""), 16);
 }
 
-/**
- * Serializes the payload for a `<script id="discord:component-embed" type="application/json">`
- * tag. Escapes `<` so a value can't prematurely close the script tag when inlined as HTML.
- */
+/** `<` is escaped so a value can't close the script tag early. */
 export function serializeComponentEmbed(payload: ComponentEmbedPayload): string {
     return JSON.stringify(payload).replace(/</g, "\\u003c");
 }

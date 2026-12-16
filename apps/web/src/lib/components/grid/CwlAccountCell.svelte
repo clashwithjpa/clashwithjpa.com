@@ -28,7 +28,6 @@
         <span class="truncate text-sm font-medium text-stone-100">{account.cocAccountName}</span>
         <span class="truncate font-mono text-xs text-stone-400">{account.cocAccountTag}</span>
     </div>
-    <!-- Kept beside the eye button so badges line up down the column instead of trailing each name. -->
     <div class="flex shrink-0 items-center gap-2">
         {#if account.isExternal || eligible}
             <div class="flex flex-col items-end gap-1">

@@ -16,7 +16,6 @@
 
     onMount(() => player.prepare());
 
-    // While dragging, the thumb follows the pointer instead of the playing audio.
     let dragging = $state<number | null>(null);
     let shown = $derived(dragging ?? player.time);
 

@@ -20,7 +20,6 @@
         return target ? formatCountdown(Date.parse(target) - now) : null;
     });
 
-    // The war's TH spread per side, highest first.
     const spread = (side: Side) => {
         const counts = new Map<number, number>();
         for (const m of war[side].members) counts.set(m.th, (counts.get(m.th) ?? 0) + 1);
@@ -101,12 +100,12 @@
         {#if countdown}
             <span class="flex items-center gap-1.5 font-coc text-sm font-bold text-white text-outline">
                 <Icon name="clock" class="size-5" />
-                <span class="text-parchment/80 [text-shadow:none]">{war.state === "preparation" ? "Starts in" : "Ends in"}</span>
+                <span class="text-parchment/80 text-shadow-none">{war.state === "preparation" ? "Starts in" : "Ends in"}</span>
                 <span class="tabular-nums">{countdown}</span>
             </span>
         {:else if war.result}
             <span class="font-coc text-sm font-bold text-outline {RESULT_TEXT[war.result]}">
-                {RESULT_LABEL[war.result]} · <span class="font-normal text-parchment/70 [text-shadow:none]">{formatDateTime(war.endTime)}</span>
+                {RESULT_LABEL[war.result]} · <span class="font-normal text-parchment/70 text-shadow-none">{formatDateTime(war.endTime)}</span>
             </span>
         {/if}
     </div>
@@ -141,7 +140,6 @@
             text="{war.clan.attacks}/{totalAttacks} hits"
             class={war.hasDetail ? "" : "col-span-2"}
         />
-        <!-- The public war log summary only counts our own hits. -->
         {#if war.hasDetail}
             <CocMeter
                 label="{war.opponent.name} attacks used"

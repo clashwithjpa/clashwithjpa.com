@@ -1,14 +1,7 @@
 import { auth } from "@lib/auth";
 import { statement, type JpaPermission } from "@repo/auth-shared";
 
-/**
- * A route guard, paired with the `jpa` permission it checks.
- *
- * The permission is carried on the function rather than left implicit in its
- * name so `hasAccessAuthMiddleware` can reuse it as the required *scope* for
- * API-key requests — a key must hold the same permission the route demands,
- * independently of what its owner's role grants.
- */
+/** The permission travels with the guard so `hasAccessAuthMiddleware` can also require it as the API key's scope. */
 export type AuthCheckFn = ((userId: string | null | undefined) => Promise<{ success: boolean }>) & {
     perm: JpaPermission;
 };

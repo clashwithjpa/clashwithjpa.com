@@ -7,7 +7,6 @@
 
     let { level, class: className = "" }: { level: number | null | undefined; class?: string } = $props();
 
-    // Remembers which level failed, so a later level change gets a fresh attempt.
     let failedLevel = $state<number | null>(null);
     const failed = $derived(!level || failedLevel === level);
 </script>

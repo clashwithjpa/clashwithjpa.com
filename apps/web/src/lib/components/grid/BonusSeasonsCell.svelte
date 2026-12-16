@@ -29,7 +29,6 @@
             {@render seasonBadge(s)}
         {/each}
         {#if older.length > 0}
-            <!-- Rows have a fixed height, so older seasons open in a popup instead of growing the cell. -->
             <RawPopup placement="bottom-end" maxWidth="max-w-sm">
                 {#snippet trigger()}
                     <span

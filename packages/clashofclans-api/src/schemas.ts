@@ -1,11 +1,4 @@
-/**
- * Zod schemas for CoC API responses.
- *
- * Each schema uses `satisfies z4.ZodType<T>` to enforce compile-time
- * 1:1 correspondence with the hand-written interfaces in types.ts.
- * If the interface changes (e.g. from a remote sync), TypeScript will
- * error here until the schema is updated to match.
- */
+/** `satisfies z4.ZodType<T>` makes TypeScript error here when an interface in types.ts changes. */
 import z4 from "zod/v4";
 import type {
     APIBadge,
@@ -77,8 +70,6 @@ import type {
     APIWarLogClan,
 } from "./types";
 
-// **************** SHARED **************** //
-
 export const APICursorsSchema = z4.object({
     after: z4.string().optional(),
     before: z4.string().optional(),
@@ -110,8 +101,6 @@ export const APISeasonSchema = z4.object({
     rank: z4.number(),
     trophies: z4.number(),
 }) satisfies z4.ZodType<APISeason>;
-
-// **************** CLANS **************** //
 
 export const APIChatLanguageSchema = z4.object({
     name: z4.string(),
@@ -387,8 +376,6 @@ export const APICapitalRaidSeasonsSchema = z4.object({
     paging: APIPagingSchema,
 }) satisfies z4.ZodType<APICapitalRaidSeasons>;
 
-// *************** PLAYERS *************** //
-
 export const APIPlayerClanSchema = z4.object({
     tag: z4.string(),
     name: z4.string(),
@@ -514,8 +501,6 @@ export const APILeagueSeasonResultListSchema = z4.object({
     items: z4.array(APILeagueSeasonResultSchema),
 }) satisfies z4.ZodType<APILeagueSeasonResultList>;
 
-// ************* LOCATIONS ************* //
-
 export const APILocationListSchema = z4.object({
     items: z4.array(APILocationSchema),
     paging: APIPagingSchema,
@@ -612,8 +597,6 @@ export const APIClanCapitalRankingListSchema = z4.object({
     paging: APIPagingSchema,
 }) satisfies z4.ZodType<APIClanCapitalRankingList>;
 
-// *************** LEAGUES *************** //
-
 export const APILeagueTierListSchema = z4.object({
     items: z4.array(APILeagueTierSchema),
     paging: APIPagingSchema,
@@ -653,14 +636,10 @@ export const APICapitalLeagueListSchema = z4.object({
     paging: APIPagingSchema,
 }) satisfies z4.ZodType<APICapitalLeagueList>;
 
-// ************** LABELS ************** //
-
 export const APILabelListSchema = z4.object({
     items: z4.array(APILabelSchema),
     paging: APIPagingSchema,
 }) satisfies z4.ZodType<APILabelList>;
-
-// *********** GOLD PASS *********** //
 
 export const APIGoldPassSeasonSchema = z4.object({
     startTime: z4.string(),

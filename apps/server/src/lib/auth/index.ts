@@ -15,13 +15,10 @@ import { tryGetContext } from "hono/context-storage";
 
 const ROLE_MUTATING_PATHS = new Set(["/admin/set-role", "/admin/update-user", "/admin/create-user"]);
 const TARGETED_USER_PATHS = new Set(["/admin/ban-user", "/admin/unban-user", "/admin/remove-user", "/admin/impersonate-user"]);
-// Key scopes are granted here, so both paths need the apiAccess + scope-ceiling
-// gate. Dashboard creation goes via POST /api-keys instead, which re-implements
-// the same three checks.
+// POST /api-keys skips this hook and repeats the same three checks. Keep them in step.
 const API_KEY_MUTATING_PATHS = new Set(["/api-key/create", "/api-key/update"]);
 export const MAX_API_KEYS_PER_USER = 5;
 
-// Scopes as stored on a key: { jpa: ["apply", "cwl"] }, flattened for the log.
 function scopesOf(permissions: unknown): string[] | undefined {
     const parsed = typeof permissions === "string" ? safeJson(permissions) : permissions;
     if (!parsed || typeof parsed !== "object") return undefined;
@@ -40,7 +37,6 @@ function safeJson(s: string): unknown {
 const asRecord = (v: unknown): Record<string, unknown> => (v && typeof v === "object" ? (v as Record<string, unknown>) : {});
 const asString = (v: unknown): string | undefined => (typeof v === "string" ? v : undefined);
 
-// Paths whose audit entry needs the target as it was before the handler ran.
 const AUDIT_BEFORE_PATHS = new Set([
     "/admin/set-role",
     "/admin/update-user",
@@ -54,8 +50,7 @@ const AUDIT_BEFORE_PATHS = new Set([
     "/api-key/delete",
 ]);
 
-// Fields an admin can never read back, so their values stay out of the log:
-// the entry records that they changed, not what to.
+// Admins can't read these back, so the log records that they changed, not what to.
 const HIDDEN_USER_FIELDS = new Set(["email", "password", "emailVerified"]);
 const HIDDEN = "[hidden]";
 
@@ -69,8 +64,7 @@ async function findApiKey(id: string) {
 const apiKeySnapshot = (k: { name?: unknown; enabled?: unknown; permissions?: unknown; expiresAt?: unknown } | null) =>
     k ? { name: k.name ?? null, enabled: k.enabled ?? null, scopes: scopesOf(k.permissions) ?? null, expiresAt: k.expiresAt ?? null } : null;
 
-// Runs in the `before` hook. Stashes the target on the request so the `after`
-// hook can diff against it; by then a removed user or a revoked key is gone.
+// Runs before the handler, because a removed user or a revoked key is gone afterwards.
 async function captureAuditBefore(ctx: AuthCtx) {
     if (!AUDIT_BEFORE_PATHS.has(ctx.path)) return;
     const c = tryGetContext<AppEnv>();
@@ -115,8 +109,7 @@ function buildAuditFromAuthCall(path: string, body: unknown, returned: unknown, 
     });
 
     switch (path) {
-        // The plaintext key (and its `start` fragment) is a live credential and
-        // must never reach the audit log: name, scopes and expiry only.
+        // The plaintext key and its `start` fragment are live credentials and must never reach the audit log.
         case "/api-key/create": {
             const created = asRecord(returned);
             const id = asString(created.id);
@@ -198,8 +191,6 @@ function buildAuditFromAuthCall(path: string, body: unknown, returned: unknown, 
         }
         case "/admin/remove-user": {
             if (!userId) return null;
-            // Only the role is recorded: the user's profile goes with them, and the
-            // entry shows them as a ghost from here on.
             return { action: "user.remove", ...targetUser(userId), changes: diffFields(prev, null, ["role"]) };
         }
         case "/admin/set-user-password": {
@@ -229,11 +220,7 @@ function buildAuditFromAuthCall(path: string, body: unknown, returned: unknown, 
     }
 }
 
-// Every /admin/* endpoint that returns a user hands back the full row, email
-// included. Managers and admins hold `user:get`/`set-role`/`ban` so they'd read
-// members' addresses out of those payloads even though no screen renders one.
-// Strip the field on the way out for anyone below superadmin; the same redaction
-// covers list-users, which only superadmin can still reach.
+// The /admin/* endpoints return the full user row, and only superadmins may see emails.
 function redactUserEmail(value: unknown): unknown {
     if (!value || typeof value !== "object" || Array.isArray(value)) return value;
     const record = value as Record<string, unknown>;
@@ -292,10 +279,7 @@ export const auth = betterAuth({
                 required: false,
                 input: false,
             },
-            // Grants the ability to mint API keys. Orthogonal to the role ladder
-            // so a plain member running a bot can have keys without being
-            // promoted. `input: false` keeps it off every user-writable update
-            // path — only PUT /admin/users/:userid/api-access sets it.
+            // `input: false` keeps this off every user-writable path. Only PUT /admin/users/:userid/api-access sets it.
             apiAccess: {
                 type: "boolean",
                 required: false,
@@ -339,16 +323,11 @@ export const auth = betterAuth({
             provider: "cloudflare-turnstile",
             secretKey: config.JPA_TURNSTILE_SECRET_KEY,
         }),
-        // Machine-to-machine credentials. Keys are verified by
-        // `betterAuthMiddleware` (see lib/middlewares.ts), which resolves the
-        // owner so the existing role guards apply unchanged. Session creation
-        // stays off: a key must never be mistaken for a real session.
+        // Session creation stays off: a key must never be mistaken for a real session.
         apiKeyPlugin({
             defaultPrefix: "jpa_",
             defaultKeyLength: 48,
             enableMetadata: true,
-            // Keys are listed and audited by name, so an unnamed one is a
-            // credential nobody can identify later.
             requireName: true,
             rateLimit: {
                 enabled: true,
@@ -358,15 +337,7 @@ export const auth = betterAuth({
         }),
     ],
     hooks: {
-        // Enforce a strict role hierarchy on top of better-auth's permission
-        // checks. Three guarantees layered onto the relevant endpoints:
-        //   - role mutations: the new role and the target's current role must
-        //     both be strictly below the caller. Self-role-change blocked.
-        //   - ban / unban / remove / impersonate: the target's current role
-        //     must be strictly below the caller (so a manager can't ban or
-        //     impersonate an admin), and self-action is blocked.
-        // Without this, anyone with the `user:set-role` permission (currently
-        // manager and above) could promote themselves or others to admin.
+        // Better Auth checks permissions, not hierarchy. Without this, anyone with `user:set-role` could make themselves admin.
         before: createAuthMiddleware(async (ctx) => {
             await captureAuditBefore(ctx);
 
@@ -386,19 +357,13 @@ export const auth = betterAuth({
                     });
                 }
 
-                // Matches the guard on /api-keys. An unverified account holds
-                // only `apply`, but that still reaches the member-only reads
-                // (player lookups, battle logs, the clan lists), so a key is
-                // worth something there and shouldn't be mintable unvetted.
                 if (callerLevel < ROLE_LEVELS.verified) {
                     throw new APIError("FORBIDDEN", {
                         message: "Your account must be verified to manage API keys.",
                     });
                 }
 
-                // The plugin has no per-user key cap of its own, so enforce one
-                // here. Without it a single account can mint keys without limit,
-                // and every extra key is another credential to leak.
+                // The plugin has no per-user key cap of its own.
                 if (ctx.path === "/api-key/create") {
                     const existing = await countApiKeysForUser(session.user.id);
                     if (existing >= MAX_API_KEYS_PER_USER) {
@@ -408,10 +373,7 @@ export const auth = betterAuth({
                     }
                 }
 
-                // A key can never be scoped above what its owner currently holds.
-                // This is a guardrail, not the boundary — `hasAccessAuthMiddleware`
-                // re-checks the owner's role on every request, so a later demotion
-                // narrows existing keys without needing a sweep.
+                // A guardrail, not the boundary: `hasAccessAuthMiddleware` re-checks the owner's role on every request.
                 const permissions = (ctx.body as { permissions?: Record<string, unknown> } | undefined)?.permissions;
                 if (permissions) {
                     const foreign = Object.keys(permissions).filter((resource) => resource !== "jpa");
@@ -466,8 +428,7 @@ export const auth = betterAuth({
             const targetUserId = typeof body?.userId === "string" ? body.userId : undefined;
             if (!targetUserId) return;
 
-            // better-auth already blocks self-ban and self-remove, but not
-            // self-unban. Enforce uniformly here.
+            // better-auth already blocks self-ban and self-remove, but not self-unban. Enforce uniformly here.
             if (targetUserId === session.user.id) {
                 throw new APIError("FORBIDDEN", {
                     message: "You cannot perform this action on yourself.",
@@ -481,14 +442,11 @@ export const auth = betterAuth({
                 });
             }
         }),
-        // Audit successful admin endpoint calls. Runs after the handler with
-        // ctx.context.returned set to the response (or APIError on failure).
         after: createAuthMiddleware(async (ctx) => {
             const returned = ctx.context.returned;
             if (isAPIError(returned)) return;
 
-            // `/admin/stop-impersonating` is the one admin path whose user is the
-            // caller's own (the restored superadmin), so it has nothing to hide.
+            // The one admin path that returns the caller's own user, so it has nothing to hide.
             if (ctx.path.startsWith("/admin/") && ctx.path !== "/admin/stop-impersonating" && !(returned instanceof Response)) {
                 const caller = await getSessionFromCtx(ctx);
                 if (roleLevel(caller?.user.role) < ROLE_LEVELS.superadmin) {
@@ -500,14 +458,11 @@ export const auth = betterAuth({
             const input = buildAuditFromAuthCall(ctx.path, ctx.body, returned, before);
             if (!input) return;
 
-            // POST /api-keys reaches the plugin with no session attached and logs
-            // the action itself with the real actor; logging again here would
-            // only add an actor-less duplicate.
+            // POST /api-keys has no session here and logs the action itself, so logging again would add a duplicate with no actor.
             const session = await getSessionFromCtx(ctx);
             if (ctx.path.startsWith("/api-key/") && !session) return;
 
-            // Stopping an impersonation is done from inside the impersonated
-            // session, so the real actor is the admin it points back to.
+            // Stopping an impersonation is done from inside the impersonated session, so the real actor is the admin it points back to.
             const actorId = ctx.path === "/admin/stop-impersonating" ? asString(before?.impersonatorId) : session?.user.id;
             logActionForActor(actorId ? { id: actorId } : null, input);
         }),
@@ -520,10 +475,7 @@ export const auth = betterAuth({
         crossSubDomainCookies: {
             enabled: true,
         },
-        // BA's built-in rate limiter needs to know the client IP. In prod we're
-        // behind Cloudflare so cf-connecting-ip is authoritative; XFF/x-real-ip
-        // are fallbacks. Without this BA skips its own limits (see warning:
-        // "Rate limiting skipped: could not determine client IP address").
+        // Without this Better Auth skips its own rate limits. Behind Cloudflare, cf-connecting-ip is the authoritative one.
         ipAddress: {
             ipAddressHeaders: ["cf-connecting-ip", "x-forwarded-for", "x-real-ip"],
         },
@@ -534,7 +486,7 @@ export const auth = betterAuth({
     session: {
         cookieCache: {
             enabled: true,
-            maxAge: 15, // Cache duration in seconds
+            maxAge: 15,
         },
     },
     trustedOrigins: config.NODE_ENV === "production" ? [config.JPA_APP_URL] : ["http://localhost:5173", config.JPA_APP_URL],

@@ -19,7 +19,6 @@
         description?: string;
         image?: string;
         imageAlt?: string;
-        /** Buttons on the Discord card. Apply and Discord are added after these unless `extraButtons` is false. */
         buttons?: { label: string; url: string; emoji?: string }[];
         extraButtons?: boolean;
         noindex?: boolean;
@@ -43,7 +42,6 @@
     const canonical = $derived(`${origin}${page.url.pathname === "/" ? "/" : page.url.pathname.replace(/\/$/, "")}`);
     const fullTitle = $derived(title ? `${title} | ${SITE}` : `${SITE} | FWA Clans`);
     const absoluteImage = $derived(image.startsWith("http") ? image : `${origin}${image}`);
-    // Dashboard, admin and the sign-in popup render client-side only, and error pages aren't real pages: none belong in search.
     const hidden = $derived(noindex || page.status >= 400 || !!page.route.id?.startsWith("/(auth)") || !!page.route.id?.startsWith("/auth"));
 
     let cardButtons = $derived.by((): LinkButton[] => {
@@ -57,7 +55,6 @@
         return unique.slice(0, 5).map((b) => linkButton(b.label, b.url, b.emoji));
     });
 
-    // Discord's Components v2 link card: key art banner, the linked title, the description and buttons. No separators.
     let card = $derived.by((): Container =>
         container(
             [

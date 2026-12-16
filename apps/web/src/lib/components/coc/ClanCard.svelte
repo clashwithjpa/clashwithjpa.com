@@ -59,7 +59,6 @@
 {/snippet}
 
 <article class={cn("relative flex flex-col gap-3 rounded-2xl p-3 coc-plank transition-[filter] duration-200 hover:brightness-105 md:p-4", className)}>
-    <!-- Chips sit beside the badge slot from sm up, and drop under it on phones where they'd wrap one per line. -->
     <div class="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-2">
         <div class="col-start-1 row-start-1 flex min-w-0 flex-col gap-1.5">
             <span class="font-coc text-[0.65rem] font-bold tracking-[0.18em] text-parchment/75 uppercase md:text-xs">

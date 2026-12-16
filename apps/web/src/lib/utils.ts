@@ -1,8 +1,7 @@
 import { clsx, type ClassValue } from "clsx";
 import { extendTailwindMerge } from "tailwind-merge";
 
-// tailwind-merge reads the custom `text-outline` utility (layout.css) as a text colour and
-// would drop any `text-white` before it. Its own group keeps both.
+// tailwind-merge reads `text-outline` as a text colour and would drop any `text-white` before it.
 const twMerge = extendTailwindMerge<"text-outline">({
     extend: { classGroups: { "text-outline": ["text-outline"] } },
 });
@@ -20,12 +19,12 @@ export type WithElementRef<T, U extends HTMLElement = HTMLElement> = T & {
     ref?: U | null;
 };
 
-// Return the first value that isn't null/undefined/0; used to backfill numeric fields.
+// Treats 0 as missing.
 export function num(...vals: (number | null | undefined)[]) {
     return vals.find((v) => v != null && v !== 0) ?? null;
 }
 
-// Return the first value that isn't null/undefined/""; used to backfill string fields.
+// Treats "" as missing.
 export function str(...vals: (string | null | undefined)[]) {
     return vals.find((v) => v != null && v !== "") ?? null;
 }
@@ -52,7 +51,7 @@ export function formatDateTime(dateStr?: string | undefined | null | Date) {
     const minutes = date.getMinutes();
     const ampm = hours >= 12 ? "pm" : "am";
     hours = hours % 12;
-    hours = hours ? hours : 12; // the hour '0' should be '12'
+    hours = hours ? hours : 12;
     const minStr = minutes === 0 ? "" : `:${minutes.toString().padStart(2, "0")}`;
     return `${formatDate(dateStr)} at ${hours}${minStr}${ampm}`;
 }
@@ -71,7 +70,6 @@ export function formatRelativeTime(dateStr?: string | undefined | null | Date) {
     return formatDate(date);
 }
 
-/** Ark UI date pickers hand back their own value objects, which expose `toDate()`. */
 function toDate(value: unknown): Date {
     if (value && typeof value === "object" && "toDate" in value) {
         const fn = (value as { toDate?: unknown }).toDate;
@@ -90,10 +88,6 @@ export function fromArkValue(val: unknown): Date | Date[] | null {
     return toDate(val);
 }
 
-/**
- * Pull a displayable message off an unknown caught value. `catch` binds `unknown`,
- * and everything thrown here ends up in a toast description.
- */
 export function errorMessage(error: unknown): string | undefined {
     if (error instanceof Error) return error.message;
     if (typeof error === "string") return error;

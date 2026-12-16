@@ -28,8 +28,7 @@
         onValueChange?: (value: string) => void;
     } = $props();
 
-    // Inside a table the dropdown must stay below the sticky header. Ark copies the
-    // content's z-index onto its positioner, so only lift it outside a host.
+    // In a table the dropdown must stay below the sticky header. Ark copies the content's z-index onto its positioner.
     const inHost = !!getPopupHost();
 
     let selectedOption = $derived(options.find((o) => o.value === value));
@@ -44,7 +43,6 @@
         return q ? options.filter((o) => o.label.toLowerCase().includes(q) || o.hint?.toLowerCase().includes(q)) : options;
     });
 
-    // Reset highlight when filtered options change
     $effect(() => {
         filteredOptions;
         highlightedIndex = -1;
@@ -63,7 +61,6 @@
         });
     }
 
-    // Clear the query when the dropdown closes; focus the trigger input when it opens.
     $effect(() => {
         if (open) {
             highlightedIndex = -1;
@@ -104,7 +101,7 @@
     bind:open
     class={cn("relative w-full", className)}
     contentClass={cn("p-2", !inHost && "z-9999")}
-    maxWidth="w-max min-w-[var(--reference-width)] max-w-[var(--available-width)]"
+    maxWidth="w-max min-w-(--reference-width) max-w-(--available-width)"
 >
     {#snippet trigger()}
         <div

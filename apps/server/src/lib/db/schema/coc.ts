@@ -22,7 +22,6 @@ export const settingsTable = pgTable(
         guildId: text("guild_id"),
         currentCwlSeasonId: integer("current_cwl_season_id").references(() => cwlSeasonTable.id, { onDelete: "set null" }),
         updatedAt: timestamp("updated_at").defaultNow(),
-        // CWL ping: pings applicants who haven't joined their assigned clan yet. Superadmin-only (see routes/admin.ts).
         cwlPingEnabled: boolean("cwl_ping_enabled").notNull().default(false),
         cwlPingChannelId: text("cwl_ping_channel_id"),
         cwlPingIntervalMinutes: integer("cwl_ping_interval_minutes").notNull().default(5),
@@ -140,10 +139,7 @@ export const cwlApplicationTable = pgTable(
     ],
 );
 
-// A bonus is an award that happened, so it outlives the account it was awarded
-// to — same reasoning as auditLogTable below. No FK on discordUserId or
-// cocAccountTag: `no action` made every past winner undeletable, because
-// removing a user cascades into `account` and the constraint vetoed it.
+// No FK on discordUserId or cocAccountTag: a bonus outlives the account, and the constraint made past winners undeletable.
 export const cwlBonusTable = pgTable(
     "cwl_bonus_table",
     {
@@ -180,9 +176,7 @@ export const cocAccountRelations = relations(cocAccountTable, ({ one, many }) =>
     cwlApplications: many(cwlApplicationTable),
 }));
 
-// No FK on actorId or anything referenced in subjects, so deletes don't cascade:
-// audit must survive user removal. Users are stored by id only and joined live
-// on read (name, avatar, role); one that no longer exists renders as a ghost.
+// No FKs, so audit entries survive deletion of whatever they reference.
 export const auditLogTable = pgTable(
     "audit_log_table",
     {
@@ -191,17 +185,12 @@ export const auditLogTable = pgTable(
         action: text("action").notNull(),
         targetType: text("target_type"),
         targetId: text("target_id"),
-        // Other entities the action touched (applicant, account owner, clan...). See AuditEntity in lib/audit.ts.
         subjects: jsonb("subjects").$type<unknown[]>(),
-        // Field-level before/after pairs for the target. See AuditChange in lib/audit.ts.
         changes: jsonb("changes").$type<unknown[]>(),
-        // Per-row before/after for bulk actions, capped (metadata.itemsTotal holds the real count).
         items: jsonb("items").$type<unknown[]>(),
-        // Request context: ip, user agent, request id, method/path, impersonator.
         context: jsonb("context").$type<Record<string, unknown>>(),
         metadata: jsonb("metadata"),
-        // "web" | "api" — which surface the action came through. Same actions and
-        // target types either way; source is an extra dimension, not a category.
+        // "web" | "api"
         source: text("source").notNull().default("web"),
         apiKeyId: text("api_key_id"),
         apiKeyName: text("api_key_name"),
@@ -213,14 +202,11 @@ export const auditLogTable = pgTable(
         index("audit_log_target_idx").on(t.targetType, t.targetId, t.createdAt.desc()),
         index("audit_log_action_idx").on(t.action, t.createdAt.desc()),
         index("audit_log_source_idx").on(t.source, t.createdAt.desc()),
-        // Backs the `subjects @> [...]` lookup for "every event involving this user/account".
         index("audit_log_subjects_idx").using("gin", t.subjects.op("jsonb_path_ops")),
     ],
 );
 
-// One row per regular war of a family clan, keyed by its end time (the CoC API, its
-// war log and ClashKing all agree on it). `data` is the full war; it is null for
-// wars only known from the public war log summary.
+// Keyed by end time, the one thing every source agrees on. `data` is null for wars only known from the public war log.
 export const clanWarTable = pgTable(
     "clan_war_table",
     {
@@ -245,8 +231,7 @@ export const clanWarTable = pgTable(
         opponentDestruction: real("opponent_destruction").notNull().default(0),
         opponentAttacks: integer("opponent_attacks").notNull().default(0),
         data: jsonb("data"),
-        // Attack order -> ISO time the tracker first saw it. The CoC API has no attack
-        // timestamps, so this is the only clock the feed has.
+        // Attack order -> ISO time the tracker first saw it. The CoC API has no attack timestamps, so this is the only clock the feed has.
         attackSeenAt: jsonb("attack_seen_at").$type<Record<string, string | null>>().notNull().default({}),
         // First poll that saw this war. Attacks already on the board then have no seen time.
         trackedSince: timestamp("tracked_since"),

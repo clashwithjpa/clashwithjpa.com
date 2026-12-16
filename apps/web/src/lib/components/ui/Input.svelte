@@ -23,9 +23,7 @@
             files?: FileList;
             min?: string | number | Date | null;
             max?: string | number | Date | null;
-            // Radio only. `bind:group` can't cross a component boundary, so the
-            // selected value is passed in and written back here instead:
-            // `<Input type="radio" value={x} bind:group={sel} />`.
+            // Radio only. `bind:group` can't cross a component boundary, so the value is written back here instead.
             group?: any;
         }
     >;

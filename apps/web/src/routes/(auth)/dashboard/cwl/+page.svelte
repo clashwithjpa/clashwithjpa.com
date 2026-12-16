@@ -20,7 +20,6 @@
     let accountClan = $state("");
 
     let selectedAccountWeight = $derived(tag ? (options.find((o) => o.value === tag)?.warWeight ?? null) : null);
-    // Alt/external status comes from the account itself, not a manual checkbox.
     let selectedIsExternal = $derived(tag ? (options.find((o) => o.value === tag)?.isExternal ?? false) : false);
 
     $effect(() => {

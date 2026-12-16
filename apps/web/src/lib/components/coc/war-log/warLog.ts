@@ -8,8 +8,7 @@ export type PlayerStats = GetWarLogPlayersResponse["data"]["players"][number];
 export type WarLogClan = GetWarLogClansResponse["data"]["clans"][number];
 export type Side = WarAttack["side"];
 
-// Checked with the dataviz palette validator against the plank surface. A green/red
-// pair fails for deuteranopia, so the opponent wears the theme's blurple instead.
+// A green/red pair fails for deuteranopia, so the opponent is blurple instead.
 export const SIDE_COLOR = { clan: "#58a221", opponent: "#7b87f6" } as const;
 
 export const tagToSlug = (tag: string) => tag.replace(/^#+/, "").toUpperCase();
@@ -22,7 +21,6 @@ export const RESULT_TEXT: Record<string, string> = { win: "text-[#b9f07a]", lose
 
 export const isActive = (state: string) => state === "inWar" || state === "preparation";
 
-/** Attacks the clan never made. Only final once the war is over. */
 export const missedAttacks = (w: Pick<WarSummary, "teamSize" | "attacksPerMember" | "clanAttacks">) =>
     Math.max(0, w.teamSize * w.attacksPerMember - w.clanAttacks);
 

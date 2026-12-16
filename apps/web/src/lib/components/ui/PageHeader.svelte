@@ -11,11 +11,7 @@
     }: {
         title: string;
         subtitle?: string | Snippet;
-        // Holds the subtitle's place while its numbers load, so it never shows a stale count.
         subtitleLoading?: boolean;
-        // Controls sit beside the title once the header itself is wide enough (a
-        // container query, so the sidebar is accounted for) and wrap rather than
-        // overflow. Children can use @md:/@3xl: variants against the header width.
         actions?: Snippet;
         class?: string;
     } = $props();

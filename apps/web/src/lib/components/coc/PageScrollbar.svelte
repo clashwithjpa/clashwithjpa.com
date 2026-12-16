@@ -30,7 +30,6 @@
     const schedule = () => (frame ||= requestAnimationFrame(measure));
 
     onMount(() => {
-        // Touch devices already get a native overlay scrollbar, so only replace it for mouse users.
         if (!matchMedia("(pointer: fine)").matches) return;
         enabled = true;
         measure();

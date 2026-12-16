@@ -15,7 +15,6 @@ fi
 say() { printf '\033[%sm\033[30m %s \033[0m \033[%sm%s\033[0m\n' "$1" "$2" "$3" "$4"; }
 in_volume() { "${compose[@]}" run --rm --no-deps -T --entrypoint sh jpa-db -c "$1"; }
 ready() { until docker exec "$1" sh -c 'pg_isready -q -U "$POSTGRES_USER" -d "$POSTGRES_DB"'; do sleep 1; done; }
-# Row count plus a checksum of every row, per table.
 counts="SELECT schemaname || '.' || relname, (xpath('/row/c/text()', query_to_xml(format('SELECT count(*) || %L || coalesce(md5(string_agg(t::text, chr(10) ORDER BY t::text)), %L) AS c FROM %I.%I t', ' ', '-', schemaname, relname), false, true, '')))[1]::text FROM pg_stat_user_tables ORDER BY 1"
 count() { docker exec "$1" sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tAc "$1"' _ "$counts"; }
 

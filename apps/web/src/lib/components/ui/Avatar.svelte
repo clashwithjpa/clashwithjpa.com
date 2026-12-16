@@ -15,7 +15,6 @@
         name: string;
         role?: Role | null;
         size?: "2xs" | "xs" | "sm" | "md" | "lg" | "xl" | "2xl" | "3xl";
-        // A user who no longer exists: GitHub-style ghost on the default ring.
         ghost?: boolean;
         class?: string;
     } = $props();

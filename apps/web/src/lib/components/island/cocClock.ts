@@ -1,13 +1,11 @@
-// Recurring Clash of Clans events, all on fixed UTC schedules, so no API call is
-// needed. NOTE: Supercell does shift these occasionally. Checked against
-// clash.ninja's event timers in October 2026.
+// NOTE: Supercell shifts these occasionally. Last checked against clash.ninja's event timers in October 2026.
 
 export type ClockEvent = { name: string; active: boolean; at: Date };
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
 
-// Monthly window from `startDay` to `endDay` (exclusive end) at `hour` UTC.
+// `endDay` is exclusive.
 function monthly(now: Date, startDay: number, endDay: number, hour: number) {
     const at = (monthOffset: number, day: number) => new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + monthOffset, day, hour));
     const start = at(0, startDay);
@@ -17,7 +15,7 @@ function monthly(now: Date, startDay: number, endDay: number, hour: number) {
     return { active: false, at: at(1, startDay) };
 }
 
-// Weekly window starting on `startDow` (0 = Sunday) at `hour` UTC, lasting `lengthMs`.
+// `startDow`: 0 = Sunday.
 function weekly(now: Date, startDow: number, hour: number, lengthMs: number) {
     const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), hour));
     start.setUTCDate(start.getUTCDate() - ((start.getUTCDay() - startDow + 7) % 7));

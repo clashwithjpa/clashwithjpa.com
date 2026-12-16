@@ -8,13 +8,9 @@ import { Hono, type Context } from "hono";
 import { validator as zValidator } from "hono-openapi";
 import z4 from "zod/v4";
 
-// Link-preview pages for the web app's routes that aren't prerendered. The web server sends
-// crawlers asking for /<path> to /meta/<path>, so each route here mirrors a site path and
-// answers with a bare HTML page of meta tags and Discord's component embed. A 404 sends the
-// crawler back to the SPA shell and its generic card.
+// Crawlers asking the website for /<path> are sent to /meta/<path>. A 404 falls back to the SPA shell.
 const app = new Hono<AppEnv>();
 
-// Crawlers re-fetch on their own schedule; a minute keeps a burst of shares off the database.
 const CACHE = "public, max-age=60";
 
 const respond = (c: Context<AppEnv>, card: MetaCard) => {
@@ -32,7 +28,6 @@ app.get(
         security: [],
         description: "Link-preview page for /wars/log/:clan (and ?war=), with the war card as Discord's component embed.",
         tags: ["meta"],
-        // HTML for crawlers, which the generated JSON client has no use for.
         hide: true,
     }),
     zValidator("param", clanParamSchema),

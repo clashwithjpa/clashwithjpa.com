@@ -59,49 +59,31 @@
     let { user, onBanToggle, onRemove, onUserUpdated, isCurrentUser = false, isProcessing = false }: Props = $props();
 
     const currentSession = authClient.useSession();
-    // Session endpoints are superadmin-only; hide the tab from anyone who can't use them.
     let canManageSessions = $derived(
         ($currentSession.data?.user?.role ?? "")
             .split(",")
             .map((r) => r.trim())
             .includes("superadmin"),
     );
-    // Mirror the server's rule: can't ban/remove users at or above your own level.
     let canActOnTarget = $derived(roleLevel(user.role) < roleLevel($currentSession.data?.user?.role));
     let canImpersonateRole = $derived(roleLevel($currentSession.data?.user?.role) >= ROLE_LEVELS.superadmin);
     let canImpersonate = $derived(canImpersonateRole && canActOnTarget);
     let canRemoveRole = $derived(roleLevel($currentSession.data?.user?.role) >= ROLE_LEVELS.admin);
-    // Deleting a linked CoC account is destructive (cascades to CWL applications),
-    // so it mirrors the server's admin-only (sudo) gate on DELETE /coc-accounts/:id.
     let canDeleteAccount = $derived(roleLevel($currentSession.data?.user?.role) >= ROLE_LEVELS.admin);
-    // Toggling external/main mirrors the server's manager+ gate on PATCH /coc-accounts/:id.
     let canToggleExternal = $derived(roleLevel($currentSession.data?.user?.role) >= ROLE_LEVELS.manager);
     let impersonating = $state(false);
     let togglingExternalId = $state<number | null>(null);
 
-    // Newest session activity, from the users list query. Null once every session
-    // has expired and been swept.
     let lastActiveAt = $derived((user as { lastActiveAt?: string | Date | null }).lastActiveAt);
 
-    // Reading the grant keeps the old sudo gate — admins still filter the users
-    // grid by API access, so the per-user status has to stay legible to them.
     let canViewApiAccess = $derived(roleLevel($currentSession.data?.user?.role) >= ROLE_LEVELS.admin);
-    // Flipping it mirrors the server's isSuperadmin (root) gate on
-    // PUT /admin/users/:userid/api-access; everyone below sees a status badge.
     let canGrantApiAccess = $derived(roleLevel($currentSession.data?.user?.role) >= ROLE_LEVELS.superadmin);
-    // Minting a key needs verified, so the grant does nothing below that.
     let targetCanUseApiKeys = $derived(roleLevel(user.role) >= ROLE_LEVELS.verified);
-    // Tracked locally so the switch reflects the change immediately; the grid
-    // row is refreshed by the parent through onUserUpdated.
-    // Writable derived: reads through to the prop, but the toggle below can still
-    // assign to it so the switch flips immediately.
     let apiAccess = $derived(!!(user as { apiAccess?: boolean }).apiAccess);
     let togglingApiAccess = $state(false);
 
     async function toggleApiAccess(next: boolean) {
         togglingApiAccess = true;
-        // Optimistic, rolled back on failure — the switch shouldn't sit inert
-        // while the request is in flight.
         const previous = apiAccess;
         apiAccess = next;
         try {
@@ -195,7 +177,6 @@
     }
 </script>
 
-<!-- Rows keep the tag side at least 7rem wide, so a narrow sidebar wraps these buttons onto their own line. -->
 {#snippet accountActions(account: { id: number; cocAccountTag: string; isExternal: boolean })}
     <div class="ml-auto flex shrink-0 items-center gap-2">
         <Button
@@ -389,9 +370,7 @@
                     {/if}
                 </div>
 
-                <!-- Hidden for unverified accounts, which can't mint a key whatever
-                     the grant says. Still shown if one somehow holds the grant, so a
-                     stale flag left by a demotion can always be cleared. -->
+                <!-- Still shown if an unverified account holds the grant, so a stale one can be cleared. -->
                 {#if canViewApiAccess && (targetCanUseApiKeys || apiAccess)}
                     <div class="space-y-1">
                         <div class="flex items-center gap-1 text-xs font-medium text-stone-400">
@@ -502,7 +481,6 @@
                                             </div>
                                             {@render accountActions(account)}
                                         </div>
-                                        <!-- Most accounts get a clan or External badge row once loaded; hold its place. -->
                                         <div class="mt-2 flex gap-1"><div class="h-5.5 w-24 skeleton rounded-full"></div></div>
                                     {:then acc}
                                         <div class="flex flex-wrap items-start justify-between gap-2">

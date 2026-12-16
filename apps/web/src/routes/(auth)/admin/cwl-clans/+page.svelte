@@ -45,8 +45,7 @@
         const known = LEAGUE_TIERS.find((tier) => name.toLowerCase().includes(tier.key));
         if (known) return known;
         if (!name || name.toLowerCase().startsWith("unranked")) return UNRANKED;
-        // A league added after this list was written — bucket it on its own name instead of
-        // mislabelling it "Unranked", and assume it outranks Champion until it's added above.
+        // A league missing from this list gets its own bucket and is assumed to outrank Champion.
         const label = name.split(" ")[0];
         return { key: label.toLowerCase(), label, variant: "ghost", order: 7 };
     }
@@ -65,8 +64,6 @@
     let leagueFilter = $state<string | null>(null);
 
     let clanSidebar: Sidebar | null = $state(null);
-    // Name, league and leader are auto-managed (fetched on add, refreshed on sync),
-    // so the only thing a manager enters is the tag.
     let form = $state({ cocClanTag: "" });
 
     function errMsg(error: unknown, fallback: string) {
@@ -90,7 +87,6 @@
         leagueFilter = leagueFilter === tier ? null : tier;
     }
 
-    // Drag-to-scroll for the league badge bar (mirrors the users and CWL application bars).
     let scrollEl = $state<HTMLDivElement | null>(null);
     let isDragging = $state(false);
     let hasDragged = false;
@@ -142,7 +138,6 @@
         document.removeEventListener("mouseup", onDragEnd);
     }
 
-    // Counted across every clan, not the filtered ones, so the chips stay put while searching.
     let tierCounts = $derived.by(() => {
         const tiers = new Map<string, LeagueTier & { count: number }>();
         for (const clan of clans) {
@@ -171,7 +166,6 @@
             }))
             .sort((a, b) => b.tier.order - a.tier.order || a.division - b.division || a.league.localeCompare(b.league));
 
-        // Running index so the stagger doesn't restart inside every league.
         let offset = 0;
         return sorted.map((group) => {
             const startIndex = offset;
@@ -246,8 +240,6 @@
 
         saving = true;
         try {
-            // Name, league and leader are fetched server-side from the CoC API.
-            // Widen to the error variants so we can read the server's message (e.g. invalid/duplicate tag).
             const resp = await createAdminCwlClan({ body: { cocClanTag: tag } });
             if (resp.data) {
                 clans = [...clans, resp.data.data.clan].sort((a, b) => a.cocClanTag.localeCompare(b.cocClanTag));

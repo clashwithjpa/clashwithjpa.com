@@ -16,8 +16,6 @@ const EGGS = [
     { art: goblinFacepalm, text: "Someone forgot to attack again", sub: "We don't talk about it" },
 ];
 
-// Kept rare on purpose: at most one per browser session, only some sessions get
-// one at all, and only once the page has sat idle with nothing else showing.
 const CHANCE = 0.35;
 const IDLE_MS = 45_000;
 const SEEN_KEY = "jpa:island-egg-seen";

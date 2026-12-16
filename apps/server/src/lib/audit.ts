@@ -92,38 +92,22 @@ export type AuditTargetType = (typeof AUDIT_TARGET_TYPES)[number];
 export type AuditEntityType = (typeof AUDIT_ENTITY_TYPES)[number];
 export type AuditSource = (typeof AUDIT_SOURCES)[number];
 
-// A thing the event touched. Modelled on the actor / targets split of WorkOS
-// and Retraced audit events: the row's targetType/Id is the primary target,
-// subjects are everything else a reader needs (the applicant behind an
-// application, the owner of an account...).
-//
-// Entities are references, never copies. Names, avatars, roles, town halls and
-// clan names all live in their own tables and are resolved on read, so they're
-// always current. One that no longer exists falls back to its id (a user
-// renders as a ghost).
+// References only, never copied names or avatars. They are resolved on read, so they stay current.
 export type AuditEntity = {
     type: AuditEntityType;
-    // Better Auth user id for users, the tag for accounts and clans, the row id
-    // for everything else.
+    // Better Auth user id for users, the tag for accounts and clans, the row id for everything else.
     id: string | null;
-    // Users only, when no user id could be resolved (an applicant who has since
-    // unlinked): the Discord id is then the only key we have.
     discordId?: string | null;
-    // What the entity was to this event: "target", "applicant", "owner"...
     relation?: string;
 };
 
-// A value inside a change that points at another entity, resolved on read like subjects.
 export type AuditRef = { ref: AuditEntityType; id: string };
 
 export type AuditValue = string | number | boolean | null | string[] | AuditRef;
 
-// Discord's audit log shape: one entry per changed key. `before` absent means
-// the field was set on create, `after` absent means it went away on delete.
-// Unlike references, these values are history and can't be derived later.
+// No `before` means the field was set on create, no `after` means it went away on delete.
 export type AuditChange = { field: string; before?: AuditValue; after?: AuditValue };
 
-// One row of a bulk action. `owner` is the member behind it, when it has one.
 export type AuditItem = { entity: AuditEntity; owner?: AuditEntity; changes?: AuditChange[] };
 
 export type AuditContext = {
@@ -141,23 +125,15 @@ export type LogActionInput = {
     subjects?: AuditEntity[];
     changes?: AuditChange[];
     items?: AuditItem[];
-    // Small extras only: counts, flags, short identifiers. Large text belongs in
-    // a diff summary (see textDiff), never as a raw copy.
     metadata?: Record<string, unknown>;
-    // For updates: drop the entry when the diff came back empty, so re-saving
-    // an unchanged form doesn't add noise to the log.
     onlyIfChanged?: boolean;
 };
 
 export type AuditActor = { id?: string | null } | null | undefined;
 
-// The key an action was performed through, when it came in over the API rather
-// than a browser session. Its name is kept because a revoked key's row is
-// deleted, and the entry must still say which key it was.
+// The name is stored too, because a revoked key's row is deleted.
 type AuditApiKey = { id?: string | null; name?: string | null } | null | undefined;
 
-// Bulk actions can touch thousands of rows. Past this the entry keeps the count
-// in metadata.itemsTotal and drops the rest, so one click can't write a megabyte.
 const MAX_ITEMS = 100;
 
 export function userEntity(u: { id?: string | null; discordId?: string | null }, relation?: string): AuditEntity {
@@ -182,8 +158,6 @@ function normalizeValue(v: unknown): AuditValue {
 
 const sameValue = (a: AuditValue, b: AuditValue) => JSON.stringify(a) === JSON.stringify(b);
 
-// Field-level diff of two row snapshots. Pass null for `before` on create and
-// null for `after` on delete. `map` turns raw ids into refs.
 export function diffFields<B extends object, A extends object, K extends (keyof A | keyof B) & string>(
     before: B | null | undefined,
     after: A | null | undefined,
@@ -208,9 +182,6 @@ const MAX_PATCH_LINE_LENGTH = 400;
 
 const shortHash = (s: string) => createHash("sha256").update(s).digest("hex").slice(0, 12);
 
-// For long text (rules, privacy policy) we keep a capped line diff instead of
-// either copy, so an admin can see what changed without the log storing the
-// whole document twice per edit.
 export function textDiff(before: string | null, after: string): { changes: AuditChange[]; metadata: Record<string, unknown> } {
     const prev = before ?? "";
     const patch = structuredPatch("before", "after", prev, after, "", "", { context: 2 });
@@ -256,9 +227,6 @@ function requestContext(c: Context<AppEnv> | undefined): AuditContext | null {
     };
 }
 
-// Subjects may name a user by Discord id only (applications store that). Swap
-// in the user id where one exists, so "every event involving X" can match on a
-// single key. One query, and only when needed.
 async function resolveDiscordIds(entities: AuditEntity[]): Promise<AuditEntity[]> {
     const discordIds = [...new Set(entities.flatMap((e) => (e.type === "user" && !e.id && e.discordId ? [e.discordId] : [])))];
     if (discordIds.length === 0) return entities;
@@ -280,7 +248,6 @@ async function insertAuditLog(actor: AuditActor, input: LogActionInput, apiKey: 
     const subjects = input.subjects ?? [];
     const keptItems = items.slice(0, MAX_ITEMS);
 
-    // One pass over subjects, items and their owners together.
     const owners = keptItems.flatMap((i) => (i.owner ? [i.owner] : []));
     const resolved = await resolveDiscordIds([...subjects, ...keptItems.map((i) => i.entity), ...owners]);
     let ownerIndex = subjects.length + keptItems.length;
@@ -309,8 +276,6 @@ async function insertAuditLog(actor: AuditActor, input: LogActionInput, apiKey: 
     });
 }
 
-// Fire-and-forget. The insert runs off the request path; failures go to Sentry
-// and never break the user-facing request.
 function dispatch(actor: AuditActor, input: LogActionInput, apiKey: AuditApiKey, context: AuditContext | null): void {
     if (input.onlyIfChanged && !input.changes?.length && !input.items?.length) return;
     insertAuditLog(actor, input, apiKey, context).catch((err) => {
@@ -318,14 +283,11 @@ function dispatch(actor: AuditActor, input: LogActionInput, apiKey: AuditApiKey,
     });
 }
 
-// Every mutating route calls this, so API-driven mutations are audited and
-// tagged with no per-route change: the key is read straight off the context.
 export function logAction(c: Context<AppEnv>, input: LogActionInput): void {
     dispatch(c.get("user"), input, c.get("apiKey"), requestContext(c));
 }
 
-// For callers without a Hono context in hand (the better-auth hooks). Always
-// "web": API keys are denied on /api/auth/* before the handler runs.
+// Always "web": API keys are denied on /api/auth/* before the handler runs.
 export function logActionForActor(actor: AuditActor, input: LogActionInput): void {
     dispatch(actor, input, null, requestContext(tryGetContext<AppEnv>()));
 }

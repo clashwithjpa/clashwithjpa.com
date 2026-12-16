@@ -1,4 +1,3 @@
-// Wipes local state and cached assets, then reloads.
 export async function clearSiteCache() {
     localStorage.clear();
     sessionStorage.clear();

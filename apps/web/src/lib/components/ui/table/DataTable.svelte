@@ -40,17 +40,12 @@
         rowHeight?: number;
         loading?: boolean;
         emptyText?: string;
-        // Client-side quick filter: every whitespace-separated token in `search`
-        // must appear in `searchText(row)`.
         search?: string;
         searchText?: (row: T) => string;
         sorting?: SortingState;
-        // The page sorts on the server and passes rows in that order.
         manualSorting?: boolean;
         selectable?: boolean;
         rowSelection?: RowSelectionState;
-        // Clusters rows by key after sorting (the sort then orders rows within each
-        // group) and bands alternate groups.
         groupBy?: (row: T) => string;
         groupCompare?: (a: string, b: string) => number;
         rowClass?: (row: T) => string | false | null | undefined;
@@ -99,7 +94,6 @@
         header: ({ table }) => renderSnippet(selectAllCheckbox, table as Table<Features, any>),
         cell: ({ row }) => renderSnippet(selectRowCheckbox, row as Row<Features, any>),
     };
-    // A column's `meta.filter` picks its filter function, so pages only declare the UI.
     let allColumns = $derived.by(() => {
         const withFilters = columns.map((c) => (c.meta?.filter ? { ...c, filterFn: c.meta.filter } : c)) as TableColumn<T>[];
         return selectable ? [selectColumn, ...withFilters] : withFilters;
@@ -157,7 +151,6 @@
         return [...groups.keys()].sort(groupCompare).flatMap((key) => groups.get(key)!);
     });
 
-    // Per displayed index: alternating band and whether the row starts a new group.
     let groupMarks = $derived.by(() => {
         if (!groupBy) return null;
         const marks: { band: boolean; divider: boolean }[] = [];
@@ -181,7 +174,6 @@
         columnFilters = [];
     }
 
-    // Distinct values in the column (before column filters) with row counts.
     function setFilterOptions(column: Column<Features, T, unknown>) {
         const counts = new Map<string, number>();
         for (const row of table.getCoreRowModel().rows) {
@@ -207,10 +199,7 @@
     }
 
     let scrollEl = $state<HTMLDivElement | null>(null);
-    // Columns stretch to fill spare width. The details panel narrows the page, which would
-    // squeeze every column, so the width is only tracked while the panel is closed: with it
-    // open the table keeps its full width and scrolls sideways, like a table that never had
-    // spare room.
+    // Only tracked while the details panel is closed, so opening it scrolls the table sideways instead of squeezing every column.
     let viewWidth = $state(0);
     let fillWidth = $state(0);
     $effect(() => {
@@ -246,9 +235,6 @@
         if (onEndReached && last && last.index >= rows.length - 10) untrack(() => onEndReached());
     });
 
-    // --- Cell focus, keyboard navigation and inline editing ---
-    // Spreadsheet-style: a click focuses a cell, then Enter/F2/typing (or a second
-    // click, or a double-click) edits it. Dropdown cells open on the first click.
     let focused = $state<{ rowId: string; colId: string } | null>(null);
     let editing = $state<{ rowId: string; colId: string; value: string; selectAll: boolean } | null>(null);
     let editorOpen = $state(false);
@@ -270,7 +256,6 @@
             .find((c) => c.column.id === colId);
     }
 
-    // Only reclaim focus when nothing else took it (e.g. the search box).
     function restoreFocus() {
         requestAnimationFrame(() => {
             const active = document.activeElement;
@@ -354,14 +339,12 @@
     function onCellClick(e: MouseEvent, cell: Cell<Features, T, unknown>) {
         const wasFocused = isFocused(cell);
         focused = { rowId: cell.row.id, colId: cell.column.id };
-        // Buttons, badges and checkboxes inside a cell keep their own focus.
         if ((e.target as Element).closest("button, input, a, [role='button']")) return;
         scrollEl?.focus({ preventScroll: true });
         if (cell.column.columnDef.meta?.edit?.type === "select" || wasFocused) startEdit(cell);
     }
 
     function onTableKeydown(e: KeyboardEvent) {
-        // Keys typed into an editor or a control inside a cell aren't navigation.
         if (e.target !== scrollEl || editing) return;
         const moves: Record<string, [number, number]> = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
         if (e.key in moves) {
@@ -387,7 +370,6 @@
             e.preventDefault();
             startEdit(cell, "");
         } else if (type !== "select" && e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
-            // Typing replaces the value, like a spreadsheet.
             e.preventDefault();
             startEdit(cell, e.key);
         }
@@ -400,7 +382,6 @@
         else el.setSelectionRange(el.value.length, el.value.length);
     }
 
-    // Closing the select popup without picking an option cancels the edit.
     $effect(() => {
         if (!editorOpen && editing) {
             const colId = editing.colId;
@@ -528,7 +509,7 @@
                                 <td
                                     data-cell="{row.id}:{cell.column.id}"
                                     class={cn(
-                                        "group/cell relative scroll-mt-12 overflow-hidden border-r border-b border-stone-700/50 px-2 text-ellipsis whitespace-nowrap last:border-r-0",
+                                        "group/cell relative scroll-mt-12 truncate border-r border-b border-stone-700/50 px-2 last:border-r-0",
                                         mark?.divider && "border-t-2 border-t-stone-600",
                                         editable && "pr-7",
                                         editable && meta?.edit?.type === "select" && "cursor-pointer",
@@ -614,7 +595,6 @@
         {/if}
     </div>
     <OverlayScrollbar viewport={scrollEl} insetTop={HEADER_HEIGHT} />
-    <!-- The table body below the sticky header; popups from cells stay inside it. -->
     <div
         bind:this={popupBoundary}
         aria-hidden="true"

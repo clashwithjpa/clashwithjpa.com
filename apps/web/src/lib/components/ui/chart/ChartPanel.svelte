@@ -10,7 +10,7 @@
     }: { title: string; subtitle?: string | null; class?: string; children: Snippet } = $props();
 </script>
 
-<div class={cn("flex h-full w-full flex-col gap-2", className)}>
+<div class={cn("flex size-full flex-col gap-2", className)}>
     <div class="text-center">
         <h3 class="text-sm font-bold text-stone-200">{title}</h3>
         {#if subtitle}

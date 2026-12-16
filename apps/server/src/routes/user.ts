@@ -24,7 +24,6 @@ import { Hono } from "hono";
 import { resolver, validator as zValidator } from "hono-openapi";
 import z4 from "zod/v4";
 
-// Each route has some level of auth middleware
 const app = new Hono<AppEnv>();
 
 const getUserData = z4.object({
@@ -443,9 +442,7 @@ app.post(
             return c.json({ success: false, error: "No linked Discord account found." }, 500);
         }
 
-        // External accounts (e.g. accounts a member only brings for CWL) skip the
-        // admin approval flow and are linked directly with a self-reported war weight.
-        // Restricted to verified+ members.
+        // External accounts skip the admin approval flow and are linked directly, so this stays verified-only.
         if (isExternal) {
             const verified = await isVerified(user.id);
             if (!verified.success) {
@@ -776,8 +773,6 @@ app.post(
         }
         const resolvedWeight = matchedAccount.warWeight;
 
-        // Alt/external status comes from the linked account; only non-external
-        // (main) accounts pick a clan to participate with.
         const isExternal = matchedAccount.isExternal;
         if (!isExternal && (typeof accountClan !== "string" || accountClan.trim().length === 0)) {
             return c.json({ success: false, error: "Account clan is required.", path: ["accountClan"] }, 400);

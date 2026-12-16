@@ -180,8 +180,7 @@
         }
     }
 
-    // API error responses aren't always a string (zod validation failures come back as an
-    // issue object), and a toast needs text.
+    // API error responses aren't always a string (zod validation failures come back as an issue object), and a toast needs text.
     function apiErrorMessage(resp: unknown, fallback: string): string {
         const err = (resp as { error?: unknown } | undefined)?.error;
         return typeof err === "string" ? err : fallback;
@@ -391,8 +390,6 @@
                 isCwlPingDirty),
     );
 
-    // Warn before leaving with unsaved setting changes (the season list and
-    // active-season select left untouched). Mirrors ReadmeEditor's guard.
     let pendingNavigation = $state<string | null>(null);
     let allowNavigation = $state(false);
     let showUnsavedDialog = $state(false);
@@ -430,7 +427,6 @@
 <div class="flex size-full flex-col gap-6">
     <PageHeader title="Site Settings" subtitle="Toggles and configuration that apply across the site." />
 
-    <!-- The skeleton follows the loaded layout block for block: same sections, rows and controls. -->
     {#snippet labelSkeleton(width: string)}
         <div class="flex h-4 items-center"><div class="h-3 skeleton {width}"></div></div>
     {/snippet}
@@ -565,9 +561,7 @@
         </div>
     {:else}
         <div class="grid grid-cols-1 items-start gap-6 xl:grid-cols-2">
-            <!-- Left: everything the Save button governs -->
             <div class="flex flex-col gap-6">
-                <!-- Feature toggles -->
                 <section class="flex flex-col gap-3">
                     <h2 class="text-xs font-semibold tracking-wide text-stone-400 uppercase">Features</h2>
                     <div class="flex flex-col divide-y-2 divide-stone-700/50 overflow-hidden rounded-lg border-2 border-stone-700/50 bg-stone-900">
@@ -599,7 +593,6 @@
                     </div>
                 </section>
 
-                <!-- Active season (saved together with the settings above) -->
                 <section class="flex flex-col gap-3">
                     <h2 class="text-xs font-semibold tracking-wide text-stone-400 uppercase">Active Season</h2>
                     <div class="flex flex-col gap-3 rounded-lg border-2 border-stone-700/50 bg-stone-900 p-4">
@@ -616,7 +609,6 @@
                     </div>
                 </section>
 
-                <!-- Restricted / sudo settings -->
                 <section class="flex flex-col gap-3">
                     <h2 class="text-xs font-semibold tracking-wide text-stone-400 uppercase">Restricted</h2>
                     <div class="flex items-center justify-between gap-4 rounded-lg border-2 border-red-700/50 bg-red-900/20 p-4">
@@ -822,7 +814,6 @@
                 </div>
             </div>
 
-            <!-- Right: instant season management (not governed by Save) -->
             <section class="flex flex-col gap-3">
                 <div class="flex items-center justify-between gap-2">
                     <h2 class="text-xs font-semibold tracking-wide text-stone-400 uppercase">Manage Seasons</h2>

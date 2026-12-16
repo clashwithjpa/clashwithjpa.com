@@ -70,10 +70,6 @@ export const load: LayoutLoad = async ({ url }) => {
             requiredFeature: "applicationsEnabled",
         },
         { name: "CWL", icon: TablerSwords, href: "/dashboard/cwl", category: "General", requiredPerm: "cwl", requiredFeature: "cwlEnabled" },
-        // Two gates. The role half is a plain `requiredPerm`, but the grant is a
-        // per-user flag that neither `requiredPerm` nor `requiredFeature` can
-        // express, so the link is appended conditionally rather than widening
-        // NavigationLink for one case.
         ...(user.apiAccess
             ? [{ name: "API Keys", icon: TablerKey, href: "/dashboard/api-keys", category: "Account", requiredPerm: "cwl" } satisfies NavigationLink]
             : []),
