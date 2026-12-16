@@ -53,7 +53,7 @@
 
 	# 200.html is the SPA shell for routes that weren't prerendered.
 	handle {
-		try_files {path} {path}.html {path}/ /200.html
+		try_files {path} {path}.html {path}/index.html /200.html
 		file_server {
 			precompressed br gzip
 		}
