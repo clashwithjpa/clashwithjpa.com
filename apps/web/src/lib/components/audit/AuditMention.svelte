@@ -4,6 +4,7 @@
     import RoleBadge from "#lib/components/ui/RoleBadge.svelte";
     import TownHall, { townHallUrl } from "#lib/components/ui/TownHall.svelte";
     import type { AuditEntity, AuditResolver } from "#lib/config/auditLog.js";
+    import { defaultAvatar } from "#lib/discord/avatar.js";
     import { toast } from "#lib/toast.js";
     import { cn } from "#lib/utils.js";
     import TablerBrandDiscord from "~icons/tabler/brand-discord";
@@ -40,6 +41,7 @@
     const InlineIcon = $derived(INLINE_ICONS[resolved.type]);
     const th = $derived(resolved.account?.townHall ?? null);
     let thFailed = $state(false);
+    let brokenAvatar = $state<string | null>(null);
 
     const owner = $derived(resolved.account?.ownerDiscordId ? resolver.user(null, resolved.account.ownerDiscordId) : null);
 
@@ -84,10 +86,11 @@
         <!-- Inline elements only: this sits inside the hover card's <button> trigger, mid-sentence. -->
         <span class="whitespace-nowrap">
             {#if resolved.user && !resolved.user.ghost}<img
-                    src={resolved.user.image ?? `https://api.dicebear.com/9.x/identicon/svg?seed=${encodeURIComponent(resolved.user.name)}`}
+                    src={resolved.user.image && resolved.user.image !== brokenAvatar ? resolved.user.image : defaultAvatar(resolved.user.discordId)}
                     alt=""
                     class="mr-1 inline size-4 rounded-full align-[-3px] ring-1 ring-stone-700"
                     loading="lazy"
+                    onerror={() => (brokenAvatar = resolved.user?.image ?? null)}
                 />{:else if resolved.user}<TablerGhost2 class="mr-1 inline size-4 align-[-3px] text-stone-500" />{:else if th && !thFailed}<img
                     src={townHallUrl(th)}
                     alt=""
@@ -109,7 +112,7 @@
         {#if resolved.user}
             {@const u = resolved.user}
             <div class="flex items-center gap-3">
-                <Avatar src={u.image} name={u.name} role={u.role} ghost={u.ghost} size="sm" />
+                <Avatar src={u.image} discordId={u.discordId} role={u.role} ghost={u.ghost} size="sm" />
                 <div class="flex min-w-0 flex-col gap-0.5">
                     <span class="truncate text-sm font-medium text-stone-100">{u.name}</span>
                     {#if u.ghost}
@@ -153,7 +156,7 @@
             {#if owner}
                 <div class="flex items-center gap-2 text-xs text-stone-400">
                     Owned by
-                    <Avatar src={owner.image} name={owner.name} role={owner.role} ghost={owner.ghost} size="2xs" />
+                    <Avatar src={owner.image} discordId={owner.discordId} role={owner.role} ghost={owner.ghost} size="2xs" />
                     <span class="truncate font-medium text-stone-200">{owner.name}</span>
                 </div>
             {/if}

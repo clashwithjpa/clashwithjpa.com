@@ -76,8 +76,10 @@ import {
     DiscordRateLimitError,
     DiscordUnavailableError,
     getGuildNicknames,
+    getGuildRoleOptions,
     getGuildTextChannels,
     getGuildUsernames,
+    searchGuildMembers,
     verifyClanDiscordIds,
 } from "@/lib/discord";
 import { hasAccessAuthMiddleware } from "@/lib/middlewares";
@@ -1319,9 +1321,15 @@ app.get(
     },
 );
 
+const guildChannelSchema = z4.object({
+    id: z4.string(),
+    name: z4.string(),
+    category: z4.string().nullable(),
+    announcement: z4.boolean(),
+});
 const getCwlPingChannelsData = z4.object({
     guildId: z4.string(),
-    channels: z4.array(z4.object({ id: z4.string(), name: z4.string(), category: z4.string().nullable(), announcement: z4.boolean() })),
+    channels: z4.array(guildChannelSchema),
 });
 app.get(
     "/settings/cwl-ping/channels",
@@ -1713,6 +1721,86 @@ app.delete(
         } catch (error) {
             Sentry.captureException(error);
             return c.json({ success: false, error: "Failed to delete clan" }, 500);
+        }
+    },
+);
+
+const getClanDiscordOptionsData = z4.object({
+    roles: z4.array(
+        z4.object({
+            id: z4.string(),
+            name: z4.string(),
+            color: z4.string().nullable(),
+            iconUrl: z4.string().nullable(),
+            managed: z4.boolean(),
+        }),
+    ),
+    channels: z4.array(guildChannelSchema),
+});
+app.get(
+    "/clans/discord-options",
+    hasAccessAuthMiddleware(isAdmin),
+    describeRoute({
+        operationId: "getAdminClanDiscordOptions",
+        role: "Admin",
+        description: "Lists the guild's roles and text channels a clan can be linked to.",
+        tags: ["admin"],
+        responses: {
+            200: {
+                description: "Roles and channels, in Discord's own order.",
+                content: { "application/json": { schema: resolver(SuccessResponseSchema(getClanDiscordOptionsData)) } },
+            },
+            401: { description: "Unauthorized.", content: { "application/json": { schema: resolver(ErrorResponseSchema) } } },
+            503: { description: "Discord unavailable.", content: { "application/json": { schema: resolver(ErrorResponseSchema) } } },
+            500: { description: "Server error.", content: { "application/json": { schema: resolver(ErrorResponseSchema) } } },
+        },
+    }),
+    async (c) => {
+        try {
+            const [roles, { channels }] = await Promise.all([getGuildRoleOptions(), getGuildTextChannels()]);
+            return c.json({ success: true, data: { roles, channels } });
+        } catch (error) {
+            if (error instanceof DiscordRateLimitError || error instanceof DiscordUnavailableError) {
+                return c.json({ success: false, error: error.message }, 503);
+            }
+            Sentry.captureException(error);
+            return c.json({ success: false, error: "Failed to fetch Discord roles and channels" }, 500);
+        }
+    },
+);
+
+const searchClanDiscordMembersQuerySchema = z4.object({ search: z4.string().trim().min(1).max(100) });
+const searchClanDiscordMembersData = z4.object({
+    members: z4.array(z4.object({ id: z4.string(), name: z4.string(), username: z4.string(), avatarUrl: z4.string() })),
+});
+app.get(
+    "/clans/discord-members",
+    hasAccessAuthMiddleware(isAdmin),
+    describeRoute({
+        operationId: "searchAdminClanDiscordMembers",
+        role: "Admin",
+        description: "Finds guild members by the start of their username or nickname, or one member by exact Discord ID.",
+        tags: ["admin"],
+        responses: {
+            200: {
+                description: "Matching members.",
+                content: { "application/json": { schema: resolver(SuccessResponseSchema(searchClanDiscordMembersData)) } },
+            },
+            401: { description: "Unauthorized.", content: { "application/json": { schema: resolver(ErrorResponseSchema) } } },
+            503: { description: "Discord unavailable.", content: { "application/json": { schema: resolver(ErrorResponseSchema) } } },
+            500: { description: "Server error.", content: { "application/json": { schema: resolver(ErrorResponseSchema) } } },
+        },
+    }),
+    zValidator("query", searchClanDiscordMembersQuerySchema),
+    async (c) => {
+        try {
+            return c.json({ success: true, data: { members: await searchGuildMembers(c.req.valid("query").search) } });
+        } catch (error) {
+            if (error instanceof DiscordRateLimitError || error instanceof DiscordUnavailableError) {
+                return c.json({ success: false, error: error.message }, 503);
+            }
+            Sentry.captureException(error);
+            return c.json({ success: false, error: "Failed to search Discord members" }, 500);
         }
     },
 );

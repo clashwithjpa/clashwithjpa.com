@@ -6,7 +6,7 @@
 </script>
 
 <div class="flex min-w-0 items-center gap-3">
-    <Avatar src={user.image || null} name={user.name || "Unknown"} role={(user.role as Role) || "unverified"} size="sm" />
+    <Avatar src={user.image || null} discordId={user.discordId} role={(user.role as Role) || "unverified"} size="sm" />
     <div class="flex min-w-0 flex-col justify-center">
         <span class="truncate text-sm font-medium text-stone-200">{user.name || "Unknown"}</span>
         {#if user.discordId}

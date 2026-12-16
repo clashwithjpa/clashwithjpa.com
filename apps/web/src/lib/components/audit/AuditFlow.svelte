@@ -150,7 +150,7 @@
     {@const r = n.resolved}
     {#if r?.user}
         {@const u = r.user}
-        <Avatar src={u.image} name={u.name} role={u.role} ghost={u.ghost} size="xs" />
+        <Avatar src={u.image} discordId={u.discordId} role={u.role} ghost={u.ghost} size="xs" />
         <div class="flex min-w-0 flex-1 flex-col">
             <span class={cn("truncate text-sm font-medium", u.ghost ? "text-stone-400 italic" : "text-stone-100")}>{u.name}</span>
             <span class="truncate font-mono text-[11px] text-stone-500">{u.ghost ? "No longer exists" : (u.discordId ?? "")}</span>

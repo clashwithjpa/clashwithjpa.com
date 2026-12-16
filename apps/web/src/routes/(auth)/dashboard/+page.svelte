@@ -132,12 +132,7 @@
 
 <div class="flex w-full items-center justify-start">
     <div class="flex items-center justify-start gap-4">
-        <Avatar
-            src={$session.data?.user.image}
-            name={$session.data?.user.name || ""}
-            role={($session.data?.user.role as Role) || "unverified"}
-            size="2xl"
-        />
+        <Avatar src={$session.data?.user.image} role={($session.data?.user.role as Role) || "unverified"} size="2xl" />
         <div class="flex flex-col gap-2">
             <h1 class="text-4xl font-bold">{$session.data?.user.name?.split(" ")[0]}</h1>
             <div class="flex items-start justify-center gap-2">

@@ -11,6 +11,7 @@
         id: string;
         name: string;
         discordId?: string | null;
+        username?: string | null;
         image?: string | null;
         role?: Role | null;
     };
@@ -127,12 +128,12 @@
         {#if value && !open}
             <div
                 class={cn(
-                    "flex w-full items-center justify-between gap-2 rounded-lg border-2 border-stone-700/50 bg-stone-900 py-2 pr-2 pl-3 shadow-xs transition-colors duration-200 ease-in-out",
+                    "flex w-full items-center justify-between gap-2 rounded-lg border-2 border-stone-700/50 bg-stone-900 py-1 pr-2 pl-1.5 shadow-xs transition-colors duration-200 ease-in-out",
                     disabled && "cursor-not-allowed opacity-50!",
                 )}
             >
                 <div class="flex min-w-0 flex-1 items-center gap-2">
-                    <Avatar src={value.image ?? null} name={value.name} role={value.role ?? null} size="2xs" />
+                    <Avatar src={value.image ?? null} discordId={value.discordId} role={value.role ?? null} class="size-7" />
                     <span class="truncate text-sm leading-5 text-stone-50">{value.name}</span>
                 </div>
                 <button
@@ -182,10 +183,12 @@
                         highlightedIndex === i && "bg-stone-700/50 text-stone-50",
                     )}
                 >
-                    <Avatar src={u.image ?? null} name={u.name} role={u.role ?? null} size="sm" class="shrink-0" />
+                    <Avatar src={u.image ?? null} discordId={u.discordId} role={u.role ?? null} size="sm" class="shrink-0" />
                     <div class="flex min-w-0 flex-col text-left">
                         <span class="truncate font-medium text-stone-200">{u.name}</span>
-                        {#if u.discordId}
+                        {#if u.username}
+                            <span class="truncate text-xs text-stone-400">@{u.username}</span>
+                        {:else if u.discordId}
                             <span class="truncate font-mono text-xs text-stone-400">{u.discordId}</span>
                         {/if}
                     </div>

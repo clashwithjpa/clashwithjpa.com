@@ -1,18 +1,19 @@
 <script lang="ts">
     import { ROLE_CONFIG, type Role } from "#lib/config/roles.js";
+    import { defaultAvatar } from "#lib/discord/avatar.js";
     import { cn } from "#lib/utils.js";
     import TablerGhost2 from "~icons/tabler/ghost-2";
 
     let {
         src,
-        name,
+        discordId = null,
         role = null,
         size = "md",
         ghost = false,
         class: className = "",
     }: {
         src?: string | null;
-        name: string;
+        discordId?: string | null;
         role?: Role | null;
         size?: "2xs" | "xs" | "sm" | "md" | "lg" | "xl" | "2xl" | "3xl";
         ghost?: boolean;
@@ -31,7 +32,9 @@
     } as const;
 
     const config = $derived(!ghost && role && role in ROLE_CONFIG ? ROLE_CONFIG[role] : null);
-    const imgSrc = $derived(src ?? `https://api.dicebear.com/9.x/identicon/svg?seed=${encodeURIComponent(name)}`);
+    // Saved Discord avatar URLs stop working once the person changes their avatar.
+    let broken = $state<string | null>(null);
+    const imgSrc = $derived(src && src !== broken ? src : defaultAvatar(discordId));
 </script>
 
 <div class={cn("relative shrink-0", sizeClass[size], className)}>
@@ -50,7 +53,7 @@
                 <TablerGhost2 class="size-3/5" />
             </div>
         {:else}
-            <div class="size-full bg-cover bg-no-repeat" style="background-image: url({imgSrc});"></div>
+            <img src={imgSrc} alt="" draggable="false" class="size-full object-cover" onerror={() => (broken = src ?? null)} />
         {/if}
     </div>
 </div>

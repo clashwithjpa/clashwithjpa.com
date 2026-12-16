@@ -271,7 +271,7 @@
                     <div class="flex items-center gap-3 rounded-lg bg-stone-800 px-3 py-2">
                         <Avatar
                             src={account.ownerImage}
-                            name={account.ownerName || "Unknown"}
+                            discordId={account.discordUserId}
                             role={(account.ownerRole as Role) || "unverified"}
                             size="sm"
                         />

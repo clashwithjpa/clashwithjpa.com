@@ -19,12 +19,10 @@
         getAdminClans,
         getCocClan,
         updateAdminClan,
-        verifyAdminClanDiscord,
         type CreateAdminClanData,
         type GetAdminClansResponse,
         type GetCocClanResponse,
         type UpdateAdminClanData,
-        type VerifyAdminClanDiscordResponse,
     } from "@repo/clashofclans-client";
     import { renderSnippet } from "@tanstack/svelte-table";
     import TablerPencil from "~icons/tabler/pencil";
@@ -72,55 +70,13 @@
     }
 
     let form = $state<ClanForm>(emptyForm());
+    let savedForm = $state.raw<ClanForm>(emptyForm());
+    // An edited number input hands back a number, or null when emptied, so compare as text.
+    const hasChanges = $derived((Object.keys(savedForm) as (keyof ClanForm)[]).some((key) => String(form[key] ?? "") !== String(savedForm[key])));
 
-    type DiscordResults = VerifyAdminClanDiscordResponse["data"]["results"];
-    let discordResults = $state<DiscordResults | null>(null);
-    let verifying = $state(false);
-    let verified = $state(false);
-
-    // Any form edit invalidates a prior verification, so changed data can't be saved on a stale flag.
-    $effect(() => {
-        JSON.stringify(form); // track every field
-        verified = false;
-        discordResults = null;
-    });
-
-    const DISCORD_KEYS = [
-        "discordClanRoleId",
-        "discordMemberRoleId",
-        "discordElderRoleId",
-        "discordColeaderRoleId",
-        "discordLeaderRoleId",
-        "discordClanChannelId",
-        "discordLeaderId",
-    ] as const satisfies readonly (keyof ClanForm)[];
-
-    function pickDiscordFields(source: Record<string, unknown>): Record<string, string> {
-        const out: Record<string, string> = {};
-        for (const key of DISCORD_KEYS) {
-            const val = source[key];
-            if (typeof val === "string" && val.trim()) out[key] = val.trim();
-        }
-        return out;
-    }
-
-    async function verifyDiscord(fields: Record<string, string>): Promise<boolean> {
-        if (Object.keys(fields).length === 0) return true;
-        verifying = true;
-        try {
-            const resp = await verifyAdminClanDiscord({ body: fields });
-            if (resp.data) {
-                discordResults = resp.data.data.results;
-                return resp.data.data.ok;
-            }
-            toast.error(errMsg(resp.error?.error, "Failed to verify Discord IDs"));
-            return false;
-        } catch (e) {
-            toast.error("Failed to verify Discord IDs", { description: errorMessage(e) });
-            return false;
-        } finally {
-            verifying = false;
-        }
+    function resetForm(next: ClanForm) {
+        form = next;
+        savedForm = { ...next };
     }
 
     function errMsg(error: unknown, fallback: string) {
@@ -223,14 +179,13 @@
 
     function openAdd() {
         editingId = null;
-        form = emptyForm();
-        discordResults = null;
+        resetForm(emptyForm());
         clanSidebar?.open("add");
     }
 
     function openEdit(clan: Clan) {
         editingId = clan.id;
-        form = {
+        resetForm({
             cocClanCode: clan.cocClanCode,
             cocClanName: clan.cocClanName ?? "",
             cocClanLevel: clan.cocClanLevel === null ? "" : String(clan.cocClanLevel),
@@ -245,32 +200,17 @@
             attacksRequirement: clan.attacksRequirement,
             donationsRequirement: clan.donationsRequirement,
             clangamesRequirement: clan.clangamesRequirement,
-        };
-        discordResults = null;
+        });
         clanSidebar?.open(String(clan.id));
     }
 
     function closeSidebar() {
         clanSidebar?.close();
         editingId = null;
-        form = emptyForm();
-        discordResults = null;
+        resetForm(emptyForm());
     }
 
-    async function submit() {
-        if (!verified) {
-            const payload = buildPayload();
-            if (!payload) return;
-            const ok = await verifyDiscord(pickDiscordFields(payload));
-            if (!ok) {
-                toast.error("Some Discord IDs are invalid - fix them and verify again");
-                return;
-            }
-            verified = true;
-            toast.success("Verified data - click again to save");
-            return;
-        }
-
+    function submit() {
         if (editingId === null) createClanEntry();
         else updateClanEntry(editingId);
     }
@@ -292,16 +232,16 @@
             ["discordElderRoleId", "Elder role"],
             ["discordColeaderRoleId", "Co-leader role"],
             ["discordLeaderRoleId", "Leader role"],
-            ["discordLeaderId", "Leader user"],
+            ["discordLeaderId", "Leader"],
         ];
         for (const [key, label] of requiredIds) {
             if (!String(form[key]).trim()) {
-                toast.error(`${label} ID is required`);
+                toast.error(`${label} is required`);
                 return null;
             }
         }
 
-        const level = form.cocClanLevel.trim();
+        const level = String(form.cocClanLevel ?? "").trim();
         return {
             cocClanCode: code,
             cocClanTag: tag,
@@ -526,5 +466,5 @@
 </div>
 
 <Sidebar bind:this={clanSidebar}>
-    <ClanFormSidebar {editingId} bind:form {saving} {verifying} {verified} {discordResults} onSubmit={submit} onCancel={closeSidebar} />
+    <ClanFormSidebar {editingId} bind:form {hasChanges} {saving} onSubmit={submit} onCancel={closeSidebar} />
 </Sidebar>

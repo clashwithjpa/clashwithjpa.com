@@ -12,6 +12,7 @@
     import Spinner from "#lib/components/ui/Spinner.svelte";
     import Toggle from "#lib/components/ui/Toggle.svelte";
     import Tooltip from "#lib/components/ui/Tooltip.svelte";
+    import { channelOptions } from "#lib/discord/options.js";
     import { jobs } from "#lib/jobs.svelte.js";
     import { toast } from "#lib/toast.js";
     import { errorMessage, formatDateTime, formatRelativeTime } from "#lib/utils.js";
@@ -43,14 +44,12 @@
     import TablerExternalLink from "~icons/tabler/external-link";
     import TablerEye from "~icons/tabler/eye";
     import TablerFileDescription from "~icons/tabler/file-description";
-    import TablerHash from "~icons/tabler/hash";
     import TablerInfoCircle from "~icons/tabler/info-circle";
     import TablerPencil from "~icons/tabler/pencil";
     import TablerPlayerPlay from "~icons/tabler/player-play";
     import TablerPlus from "~icons/tabler/plus";
     import TablerRefresh from "~icons/tabler/refresh";
     import TablerSend from "~icons/tabler/send";
-    import TablerSpeakerphone from "~icons/tabler/speakerphone";
     import TablerSwords from "~icons/tabler/swords";
     import TablerTool from "~icons/tabler/tool";
     import TablerTrash from "~icons/tabler/trash";
@@ -148,12 +147,7 @@
             const resp = await getCwlPingChannels({});
             if (resp.data) {
                 pingGuildId = resp.data.data.guildId;
-                pingChannelOptions = resp.data.data.channels.map((ch) => ({
-                    label: ch.name,
-                    value: ch.id,
-                    icon: ch.announcement ? TablerSpeakerphone : TablerHash,
-                    hint: ch.category ?? undefined,
-                }));
+                pingChannelOptions = channelOptions(resp.data.data.channels);
                 pingChannelsError = null;
             } else {
                 pingChannelsError = apiErrorMessage(resp, "Couldn't load channels");

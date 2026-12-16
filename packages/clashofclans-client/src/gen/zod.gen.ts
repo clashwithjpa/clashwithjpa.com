@@ -1935,6 +1935,53 @@ export const zUpdateAdminClanResponse = z.object({
     }),
 });
 
+/**
+ * Roles and channels, in Discord's own order.
+ */
+export const zGetAdminClanDiscordOptionsResponse = z.object({
+    success: z.literal(true),
+    data: z.object({
+        roles: z.array(
+            z.object({
+                id: z.string(),
+                name: z.string(),
+                color: z.string().nullable(),
+                iconUrl: z.string().nullable(),
+                managed: z.boolean(),
+            }),
+        ),
+        channels: z.array(
+            z.object({
+                id: z.string(),
+                name: z.string(),
+                category: z.string().nullable(),
+                announcement: z.boolean(),
+            }),
+        ),
+    }),
+});
+
+export const zSearchAdminClanDiscordMembersQuery = z.object({
+    search: z.string().min(1).max(100),
+});
+
+/**
+ * Matching members.
+ */
+export const zSearchAdminClanDiscordMembersResponse = z.object({
+    success: z.literal(true),
+    data: z.object({
+        members: z.array(
+            z.object({
+                id: z.string(),
+                name: z.string(),
+                username: z.string(),
+                avatarUrl: z.string(),
+            }),
+        ),
+    }),
+});
+
 export const zVerifyAdminClanDiscordBody = z.object({
     discordClanRoleId: z.string().optional(),
     discordMemberRoleId: z.string().optional(),

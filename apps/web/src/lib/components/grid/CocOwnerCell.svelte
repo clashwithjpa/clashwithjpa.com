@@ -8,7 +8,7 @@
 </script>
 
 <div class="flex min-w-0 items-center gap-3">
-    <Avatar src={account.ownerImage || null} name={account.ownerName || "Unknown"} role={(account.ownerRole as Role) || "unverified"} size="sm" />
+    <Avatar src={account.ownerImage || null} discordId={account.discordUserId} role={(account.ownerRole as Role) || "unverified"} size="sm" />
     <div class="flex min-w-0 flex-col justify-center">
         <span class="truncate text-sm font-medium text-stone-200">{account.ownerName || "Unknown"}</span>
         {#if account.discordUserId}

@@ -6,7 +6,7 @@
     import { getPopupHost } from "./popupHost";
     import RawPopup from "./RawPopup.svelte";
 
-    export type Option = { label: string; value: string; icon?: Component | string; hint?: string };
+    export type Option = { label: string; value: string; icon?: Component | string; color?: string; hint?: string };
 
     let {
         value = $bindable(),
@@ -97,6 +97,22 @@
     }
 </script>
 
+{#snippet marker(option: Option)}
+    {#if typeof option.icon === "string"}
+        {#if option.icon.includes("http")}
+            <div class="size-5 shrink-0 bg-cover bg-center" style="background-image: url({option.icon})"></div>
+        {:else}
+            <Icon name={option.icon} class="size-5 shrink-0" />
+        {/if}
+    {:else if option.icon}
+        <option.icon class="size-5 shrink-0" />
+    {:else if option.color}
+        <span class="grid size-5 shrink-0 place-items-center">
+            <span class="size-3 rounded-full" style:background-color={option.color}></span>
+        </span>
+    {/if}
+{/snippet}
+
 <RawPopup
     bind:open
     class={cn("relative w-full", className)}
@@ -114,17 +130,8 @@
             )}
         >
             <div class="flex min-w-0 flex-1 items-center gap-2">
-                {#if selectedOption?.icon && !open}
-                    {#if typeof selectedOption.icon === "string"}
-                        {#if selectedOption.icon.includes("http")}
-                            <div class="size-5 shrink-0 bg-cover bg-center" style="background-image: url({selectedOption.icon})"></div>
-                        {:else}
-                            <Icon name={selectedOption.icon} class="size-5 shrink-0" />
-                        {/if}
-                    {:else}
-                        {@const IconComponent = selectedOption.icon}
-                        <IconComponent class="size-5 shrink-0" />
-                    {/if}
+                {#if selectedOption && !open}
+                    {@render marker(selectedOption)}
                 {/if}
 
                 <input
@@ -163,18 +170,7 @@
                 onclick={() => selectOption(option.value)}
             >
                 <div class="flex min-w-0 items-center gap-2 text-left">
-                    {#if option.icon}
-                        {#if typeof option.icon === "string"}
-                            {#if option.icon.includes("http")}
-                                <div class="size-5 shrink-0 bg-cover bg-center" style="background-image: url({option.icon})"></div>
-                            {:else}
-                                <Icon name={option.icon} class="size-5 shrink-0" />
-                            {/if}
-                        {:else}
-                            {@const IconComponent = option.icon}
-                            <IconComponent class="size-5 shrink-0" />
-                        {/if}
-                    {/if}
+                    {@render marker(option)}
                     <span class="truncate">{option.label}</span>
                 </div>
                 {#if option.hint}

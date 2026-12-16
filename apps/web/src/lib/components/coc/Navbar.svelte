@@ -58,7 +58,7 @@
 {#snippet profile()}
     {#if user}
         <div class="flex items-center gap-4 rounded-xl p-3 coc-slot">
-            <Avatar src={user.image} name={user.name} {role} size="md" />
+            <Avatar src={user.image} {role} size="md" />
             <div class="flex min-w-0 flex-col">
                 <span class="truncate text-lg leading-tight font-bold text-white text-outline">{user.name}</span>
                 {#if role && role in ROLE_CONFIG}
@@ -118,7 +118,7 @@
             <CocPopup bind:open={menuOpen} contentClass="flex flex-col gap-4 p-4 font-coc">
                 {#snippet trigger()}
                     {#if user}
-                        <Avatar src={user.image} name={user.name} {role} size="md" />
+                        <Avatar src={user.image} {role} size="md" />
                     {:else}
                         <span
                             class="flex size-12 flex-col items-center justify-center gap-1.25 bg-contain bg-no-repeat transition-[filter] duration-200 hover:brightness-110 active:brightness-95"
@@ -167,7 +167,7 @@
                 contentClass="flex flex-col gap-4 p-4 font-coc"
             >
                 {#snippet trigger()}
-                    <Avatar src={user.image} name={user.name} {role} size="md" />
+                    <Avatar src={user.image} {role} size="md" />
                 {/snippet}
                 {@render profile()}
                 <div class="flex flex-col gap-2">

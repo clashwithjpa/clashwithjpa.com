@@ -57,6 +57,9 @@ import type {
     DeleteJoinApplicationData,
     DeleteJoinApplicationErrors,
     DeleteJoinApplicationResponses,
+    GetAdminClanDiscordOptionsData,
+    GetAdminClanDiscordOptionsErrors,
+    GetAdminClanDiscordOptionsResponses,
     GetAdminClansData,
     GetAdminClansErrors,
     GetAdminClansResponses,
@@ -228,6 +231,9 @@ import type {
     RunCwlPingNowData,
     RunCwlPingNowErrors,
     RunCwlPingNowResponses,
+    SearchAdminClanDiscordMembersData,
+    SearchAdminClanDiscordMembersErrors,
+    SearchAdminClanDiscordMembersResponses,
     SetPrivacyData,
     SetPrivacyErrors,
     SetPrivacyResponses,
@@ -941,6 +947,30 @@ export const updateAdminClan = <ThrowOnError extends boolean = false>(
             "Content-Type": "application/json",
             ...options.headers,
         },
+    });
+
+/**
+ * Lists the guild's roles and text channels a clan can be linked to.
+ */
+export const getAdminClanDiscordOptions = <ThrowOnError extends boolean = false>(
+    options?: Options<GetAdminClanDiscordOptionsData, ThrowOnError>,
+): RequestResult<GetAdminClanDiscordOptionsResponses, GetAdminClanDiscordOptionsErrors, ThrowOnError> =>
+    (options?.client ?? client).get<GetAdminClanDiscordOptionsResponses, GetAdminClanDiscordOptionsErrors, ThrowOnError>({
+        security: [{ name: "x-api-key", type: "apiKey" }],
+        url: "/admin/clans/discord-options",
+        ...options,
+    });
+
+/**
+ * Finds guild members by the start of their username or nickname, or one member by exact Discord ID.
+ */
+export const searchAdminClanDiscordMembers = <ThrowOnError extends boolean = false>(
+    options: Options<SearchAdminClanDiscordMembersData, ThrowOnError>,
+): RequestResult<SearchAdminClanDiscordMembersResponses, SearchAdminClanDiscordMembersErrors, ThrowOnError> =>
+    (options.client ?? client).get<SearchAdminClanDiscordMembersResponses, SearchAdminClanDiscordMembersErrors, ThrowOnError>({
+        security: [{ name: "x-api-key", type: "apiKey" }],
+        url: "/admin/clans/discord-members",
+        ...options,
     });
 
 /**

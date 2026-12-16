@@ -242,7 +242,7 @@
 <div class="flex size-full flex-col">
     <div>
         <div class="mb-4 flex items-center gap-4 pr-10">
-            <Avatar src={user.image} name={user.name} role={user.role as Role} size="lg" />
+            <Avatar src={user.image} discordId={user.discordId} role={user.role as Role} size="lg" />
             <div class="flex-1 overflow-hidden">
                 <h3 class="truncate text-xl font-medium text-stone-50">{user.name}</h3>
             </div>

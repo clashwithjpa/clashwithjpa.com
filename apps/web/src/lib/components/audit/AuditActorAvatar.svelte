@@ -17,7 +17,7 @@
 
 <div class="relative shrink-0">
     {#if actor}
-        <Avatar src={actor.image} name={actor.name} role={actor.role} ghost={actor.ghost} {size} />
+        <Avatar src={actor.image} discordId={actor.discordId} role={actor.role} ghost={actor.ghost} {size} />
     {:else}
         <div class={cn("grid place-items-center rounded-full bg-stone-800 text-stone-400", size === "md" ? "size-12" : "size-10")}>
             <TablerRobot class="size-1/2" />

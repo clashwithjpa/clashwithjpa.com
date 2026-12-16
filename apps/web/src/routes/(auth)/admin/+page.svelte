@@ -435,7 +435,7 @@
                     {#each actors as actor, i (actor.actorId)}
                         <li class="flex items-center gap-3">
                             <span class="w-4 shrink-0 text-right text-xs text-stone-500 tabular-nums">{i + 1}</span>
-                            <Avatar src={actor.image} name={actor.name} role={actor.role as Role | null} size="sm" />
+                            <Avatar src={actor.image} discordId={actor.discordId} role={actor.role as Role | null} size="sm" />
                             <div class="flex min-w-0 flex-1 flex-col gap-1">
                                 <div class="flex items-baseline justify-between gap-2 text-sm">
                                     <span class="truncate text-stone-200">{actor.name}</span>

@@ -3907,6 +3907,151 @@ export type UpdateAdminClanResponses = {
 
 export type UpdateAdminClanResponse = UpdateAdminClanResponses[keyof UpdateAdminClanResponses];
 
+export type GetAdminClanDiscordOptionsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: "/admin/clans/discord-options";
+};
+
+export type GetAdminClanDiscordOptionsErrors = {
+    /**
+     * Unauthorized.
+     */
+    401: {
+        success: false;
+        error:
+            | string
+            | {
+                  [key: string]: unknown;
+              };
+    };
+    /**
+     * Server error.
+     */
+    500: {
+        success: false;
+        error:
+            | string
+            | {
+                  [key: string]: unknown;
+              };
+    };
+    /**
+     * Discord unavailable.
+     */
+    503: {
+        success: false;
+        error:
+            | string
+            | {
+                  [key: string]: unknown;
+              };
+    };
+};
+
+export type GetAdminClanDiscordOptionsError = GetAdminClanDiscordOptionsErrors[keyof GetAdminClanDiscordOptionsErrors];
+
+export type GetAdminClanDiscordOptionsResponses = {
+    /**
+     * Roles and channels, in Discord's own order.
+     */
+    200: {
+        success: true;
+        data: {
+            roles: Array<{
+                id: string;
+                name: string;
+                color: string | null;
+                iconUrl: string | null;
+                managed: boolean;
+            }>;
+            channels: Array<{
+                id: string;
+                name: string;
+                category: string | null;
+                announcement: boolean;
+            }>;
+        };
+    };
+};
+
+export type GetAdminClanDiscordOptionsResponse = GetAdminClanDiscordOptionsResponses[keyof GetAdminClanDiscordOptionsResponses];
+
+export type SearchAdminClanDiscordMembersData = {
+    body?: never;
+    path?: never;
+    query: {
+        search: string;
+    };
+    url: "/admin/clans/discord-members";
+};
+
+export type SearchAdminClanDiscordMembersErrors = {
+    /**
+     * Validation Error
+     */
+    400: {
+        success: false;
+        error: Array<unknown>;
+        data: unknown;
+    };
+    /**
+     * Unauthorized.
+     */
+    401: {
+        success: false;
+        error:
+            | string
+            | {
+                  [key: string]: unknown;
+              };
+    };
+    /**
+     * Server error.
+     */
+    500: {
+        success: false;
+        error:
+            | string
+            | {
+                  [key: string]: unknown;
+              };
+    };
+    /**
+     * Discord unavailable.
+     */
+    503: {
+        success: false;
+        error:
+            | string
+            | {
+                  [key: string]: unknown;
+              };
+    };
+};
+
+export type SearchAdminClanDiscordMembersError = SearchAdminClanDiscordMembersErrors[keyof SearchAdminClanDiscordMembersErrors];
+
+export type SearchAdminClanDiscordMembersResponses = {
+    /**
+     * Matching members.
+     */
+    200: {
+        success: true;
+        data: {
+            members: Array<{
+                id: string;
+                name: string;
+                username: string;
+                avatarUrl: string;
+            }>;
+        };
+    };
+};
+
+export type SearchAdminClanDiscordMembersResponse = SearchAdminClanDiscordMembersResponses[keyof SearchAdminClanDiscordMembersResponses];
+
 export type VerifyAdminClanDiscordData = {
     body?: {
         discordClanRoleId?: string;

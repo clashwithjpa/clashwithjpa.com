@@ -203,11 +203,7 @@
                 : 'justify-center'} pb-4 transition-all duration-200"
         >
             {#if $session.data}
-                <Avatar
-                    src={$session.data?.user.image}
-                    name={$session.data?.user.name || ""}
-                    role={($session.data?.user.role as Role) || "unverified"}
-                />
+                <Avatar src={$session.data?.user.image} role={($session.data?.user.role as Role) || "unverified"} />
             {:else}
                 <div class="size-12 shrink-0 skeleton rounded-full"></div>
             {/if}
