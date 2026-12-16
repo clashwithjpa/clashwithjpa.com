@@ -7,6 +7,7 @@
     import { NAV_LINKS as links } from "#lib/utils/links.js";
     import { afterNavigate } from "$app/navigation";
     import { page } from "$app/state";
+    import { onMount } from "svelte";
     import SimpleIconsDiscord from "~icons/simple-icons/discord";
     import Avatar from "../ui/Avatar.svelte";
     import CocBtn from "../ui/coc/CocBtn.svelte";
@@ -17,6 +18,7 @@
     let menuOpen = $state(false);
     let accountOpen = $state(false);
     let canAdmin = $state(false);
+    let settled = $state(false);
 
     const session = authClient.useSession();
     const user = $derived($session.data?.user ?? null);
@@ -24,6 +26,11 @@
 
     const isHomePage = $derived(page.url.pathname === "/");
     const isScrolled = $derived(scrollY > 20);
+
+    onMount(() => {
+        const frame = requestAnimationFrame(() => requestAnimationFrame(() => (settled = true)));
+        return () => cancelAnimationFrame(frame);
+    });
 
     $effect(() => {
         const id = user?.id;
@@ -85,7 +92,9 @@
     <!-- The shadow lives on the wrapper because the mask on the wood would clip it. -->
     <div
         class={cn(
-            "bar-shadow pointer-events-none absolute inset-x-0 top-0 -z-10 h-[calc(100%+1.25rem)] transition-opacity duration-300",
+            "bar-shadow pointer-events-none absolute inset-x-0 top-0 -z-10 h-[calc(100%+1.25rem)]",
+            settled && "transition-opacity duration-300",
+            isHomePage && "bar-on-scroll",
             showBar ? "opacity-100" : "opacity-0",
         )}
         aria-hidden="true"
@@ -183,5 +192,22 @@
 <style>
     .bar-shadow {
         filter: drop-shadow(0 2px 0 #1a0f0a) drop-shadow(0 8px 12px rgba(0, 0, 0, 0.45));
+    }
+
+    @supports (animation-timeline: scroll()) {
+        .bar-on-scroll {
+            animation: bar-in linear both;
+            animation-timeline: scroll(root block);
+            animation-range: 0 48px;
+        }
+    }
+
+    @keyframes bar-in {
+        from {
+            opacity: 0;
+        }
+        to {
+            opacity: 1;
+        }
     }
 </style>

@@ -13,11 +13,13 @@
         class?: string;
     } = $props();
 
+    const PILL =
+        "pointer-events-none absolute rounded-lg bg-linear-to-b from-[#ffcd6a] to-[#e68e2e] shadow-[0_0_0_1px_#000,inset_0_2px_0_rgba(255,255,255,0.4)]";
+
     let track: HTMLDivElement | undefined = $state();
     const buttons: Record<string, HTMLElement> = $state({});
     const isNav = $derived(options.some((o) => o.href));
     let pill = $state<{ x: number; w: number } | null>(null);
-    // The pill only animates after its first placement, so it doesn't slide in from the left edge on load.
     let settled = $state(false);
 
     function measure() {
@@ -35,10 +37,15 @@
         const observer = new ResizeObserver(measure);
         observer.observe(track);
         Object.values(buttons).forEach((b) => observer.observe(b));
-        const frame = requestAnimationFrame(() => (settled = true));
+        let stopped = false;
+        document.fonts.ready.then(() => {
+            if (stopped) return;
+            measure();
+            settled = true;
+        });
         return () => {
+            stopped = true;
             observer.disconnect();
-            cancelAnimationFrame(frame);
         };
     });
 </script>
@@ -49,14 +56,8 @@
     role={isNav ? undefined : "radiogroup"}
     aria-label={label}
 >
-    {#if pill}
-        <span
-            class={cn(
-                "pointer-events-none absolute inset-y-1 left-0 rounded-lg bg-linear-to-b from-[#ffcd6a] to-[#e68e2e] shadow-[0_0_0_1px_#000,inset_0_2px_0_rgba(255,255,255,0.4)]",
-                settled && "tab-pill-slide",
-            )}
-            style="width: {pill.w}px; transform: translateX({pill.x}px)"
-            aria-hidden="true"
+    {#if settled && pill}
+        <span class={cn(PILL, "tab-pill-slide inset-y-1 left-0")} style="width: {pill.w}px; transform: translateX({pill.x}px)" aria-hidden="true"
         ></span>
     {/if}
     {#each options as option (option.key)}
@@ -70,10 +71,13 @@
             aria-current={option.href && value === option.key ? "page" : undefined}
             onclick={option.href ? undefined : () => (value = option.key)}
             class={cn(
-                "relative flex h-7 min-w-0 flex-auto cursor-pointer items-center justify-center rounded-lg px-3 font-coc text-sm font-bold whitespace-nowrap transition-[color,text-shadow] duration-200 md:flex-none",
+                "relative isolate flex h-7 min-w-0 flex-auto cursor-pointer items-center justify-center rounded-lg px-3 font-coc text-sm font-bold whitespace-nowrap transition-[color,text-shadow] duration-200 md:flex-none",
                 value === option.key ? "text-white text-outline" : "text-parchment/70 hover:text-white",
             )}
         >
+            {#if !(settled && pill) && value === option.key}
+                <span class={cn(PILL, "inset-0 -z-10")} aria-hidden="true"></span>
+            {/if}
             {option.label}
         </svelte:element>
     {/each}
