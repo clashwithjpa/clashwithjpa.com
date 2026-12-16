@@ -48,6 +48,7 @@ import {
     getCwlSeasons,
     getCwlStats,
     getDiscordAccountId,
+    getRolesByDiscordIds,
     getSettings,
     getUserNameById,
     getUsersWithDiscordAccounts,
@@ -1771,7 +1772,15 @@ app.get(
 
 const searchClanDiscordMembersQuerySchema = z4.object({ search: z4.string().trim().min(1).max(100) });
 const searchClanDiscordMembersData = z4.object({
-    members: z4.array(z4.object({ id: z4.string(), name: z4.string(), username: z4.string(), avatarUrl: z4.string() })),
+    members: z4.array(
+        z4.object({
+            id: z4.string(),
+            name: z4.string(),
+            username: z4.string(),
+            avatarUrl: z4.string(),
+            role: z4.enum(ROLES).nullable(),
+        }),
+    ),
 });
 app.get(
     "/clans/discord-members",
@@ -1794,7 +1803,10 @@ app.get(
     zValidator("query", searchClanDiscordMembersQuerySchema),
     async (c) => {
         try {
-            return c.json({ success: true, data: { members: await searchGuildMembers(c.req.valid("query").search) } });
+            const found = await searchGuildMembers(c.req.valid("query").search);
+            const roles = await getRolesByDiscordIds(found.map((m) => m.id));
+            const members = found.map((m) => ({ ...m, role: roles.get(m.id) ?? null }));
+            return c.json({ success: true, data: { members } });
         } catch (error) {
             if (error instanceof DiscordRateLimitError || error instanceof DiscordUnavailableError) {
                 return c.json({ success: false, error: error.message }, 503);

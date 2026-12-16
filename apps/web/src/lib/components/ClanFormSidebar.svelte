@@ -80,7 +80,7 @@
 
     async function searchMembers(search: string): Promise<ComboboxUser[]> {
         const { data } = await searchAdminClanDiscordMembers({ query: { search }, throwOnError: true });
-        return data.data.members.map(({ id, name, username, avatarUrl }) => ({ id, discordId: id, name, username, image: avatarUrl }));
+        return data.data.members.map(({ id, name, username, avatarUrl, role }) => ({ id, discordId: id, name, username, image: avatarUrl, role }));
     }
 
     $effect(() => {

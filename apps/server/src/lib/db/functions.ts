@@ -63,6 +63,16 @@ export async function getUsersWithDiscordAccounts(): Promise<{ userId: string; d
         .innerJoin(account, eq(account.userId, user.id));
 }
 
+export async function getRolesByDiscordIds(discordIds: string[]): Promise<Map<string, string>> {
+    if (discordIds.length === 0) return new Map();
+    const rows = await db
+        .select({ discordId: account.accountId, role: user.role })
+        .from(account)
+        .innerJoin(user, eq(user.id, account.userId))
+        .where(and(eq(account.providerId, "discord"), inArray(account.accountId, discordIds)));
+    return new Map(rows.map((r) => [r.discordId, r.role ?? "unverified"]));
+}
+
 export async function setUserDiscordUsername(userId: string, discordUsername: string): Promise<void> {
     await db.update(user).set({ discordUsername }).where(eq(user.id, userId));
 }

@@ -1977,6 +1977,7 @@ export const zSearchAdminClanDiscordMembersResponse = z.object({
                 name: z.string(),
                 username: z.string(),
                 avatarUrl: z.string(),
+                role: z.enum(["unverified", "verified", "reviewer", "manager", "admin", "superadmin"]).nullable(),
             }),
         ),
     }),

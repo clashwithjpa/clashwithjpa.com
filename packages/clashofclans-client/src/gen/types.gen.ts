@@ -4045,6 +4045,7 @@ export type SearchAdminClanDiscordMembersResponses = {
                 name: string;
                 username: string;
                 avatarUrl: string;
+                role: "unverified" | "verified" | "reviewer" | "manager" | "admin" | "superadmin" | null;
             }>;
         };
     };
