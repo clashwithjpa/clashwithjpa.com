@@ -102,12 +102,15 @@ Production runs on a single VPS behind Traefik and [Pangolin](https://github.com
 
 ```sh
 just init   # first time only, then fill in the empty keys
-just up     # git pull, build images, deploy and wait for healthchecks
+just up     # git pull, pull the release images, deploy and wait for healthchecks
 just down   # stop the stack
 ```
 
 - Migrations run automatically every time the server container starts.
-- `PUBLIC_*` variables are compiled into the web build, so changing one needs `just up`, not a restart.
+- App images come from `ghcr.io/clashwithjpa`, built by CI on every `v*` tag, so only released code gets deployed. Run
+  `docker login ghcr.io` once with a `read:packages` token. `JPA_IMAGE_TAG=2.7.0 just up` deploys a specific release.
+- `PUBLIC_*` variables are compiled into the web image from the repository's Actions variables, so changing one needs a
+  new image build, not just an edit to `apps/web/.env`.
 - Docker reads env files when a container is created. After editing a `.env`, recreate the container.
 - After a Postgres major bump in compose, run `./pg-upgrade.sh --prod` before `just up`, or the new image refuses to
   start next to the old cluster. Locally it's `./pg-upgrade.sh`. The old cluster stays in the volume as

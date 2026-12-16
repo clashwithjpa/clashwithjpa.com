@@ -39,7 +39,7 @@ init *args:
     cp apps/web/.env.example "$web"
     printf '\033[42m\033[30m  OK  \033[0m \033[32mWrote %s, %s and %s, fill in the empty keys\033[0m\n' "$server" "$db" "$web"
 
-# Pull, rebuild and deploy the production stack (--dev [profiles] for local services)
+# Pull the release images and deploy the production stack (--dev [profiles] for local services)
 up *args: _network
     #!/usr/bin/env bash
     set -euo pipefail
@@ -53,8 +53,8 @@ up *args: _network
     else
         printf '\033[43m\033[30m PULL \033[0m \033[33mPulling latest\033[0m\n'
         git pull --ff-only
-        printf '\033[43m\033[30m BLD  \033[0m \033[33mRebuilding images\033[0m\n'
-        {{ _prod }} build --pull
+        printf '\033[43m\033[30m PULL \033[0m \033[33mPulling images\033[0m\n'
+        {{ _prod }} pull
         printf '\033[43m\033[30m BOOT \033[0m \033[33mDeploying services\033[0m\n'
         {{ _prod }} up -d --remove-orphans --pull missing --wait --wait-timeout 180
         docker image prune -f > /dev/null
