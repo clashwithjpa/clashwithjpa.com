@@ -1,5 +1,4 @@
 <script lang="ts">
-    import ProgressBorder from "#lib/components/ui/ProgressBorder.svelte";
     import { sidebarStore } from "#lib/components/ui/sidebar/index.js";
     import { cn } from "#lib/utils.js";
     import { createMobileMediaQuery } from "#lib/utils/mobile.js";
@@ -40,18 +39,7 @@
     let current = $derived(island.current);
     let view = $derived(island.expanded ? "cover" : (current?.id ?? "idle"));
 
-    // The border stays hidden while the shell resizes. Over a morphing shape the progress looks like it's running away.
     const RESIZE_MS = 400;
-    let settled = $state<string | null>(null);
-    $effect(() => {
-        const settling = view;
-        void size.w;
-        void size.h;
-        settled = null;
-        const timer = setTimeout(() => (settled = settling), RESIZE_MS);
-        return () => clearTimeout(timer);
-    });
-    let progress = $derived(!island.expanded && settled === view && current?.progress ? current.progress() : null);
     let lifted = $derived(isMobile && /^\/(admin|dashboard)(\/|$)/.test(page.url.pathname));
     let left = $derived(storage.islandSide === "left");
 
@@ -219,7 +207,7 @@
                         <div
                             class="flex w-80 max-w-full flex-col gap-3 p-3"
                             onclick={(e) => e.stopPropagation()}
-                            onpointerdown={(e) => (swipeX = (e.target as Element).closest('input, [data-scope="slider"]') ? null : e.clientX)}
+                            onpointerdown={(e) => (swipeX = (e.target as Element).closest("input") ? null : e.clientX)}
                             onpointerup={onCoverPointerUp}
                         >
                             {#if current}
@@ -264,10 +252,4 @@
             {/key}
         </div>
     </div>
-
-    {#if progress != null}
-        <div class="pointer-events-none absolute inset-0" in:fade={{ duration: 200 }}>
-            <ProgressBorder width={size.w} height={size.h} radius={28} value={progress} />
-        </div>
-    {/if}
 </div>

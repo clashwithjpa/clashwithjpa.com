@@ -7,14 +7,12 @@ export type Activity<K extends ActivityKind = ActivityKind> = {
     props: ActivityProps<K>;
     priority: number;
     createdAt: number;
-    progress?: () => number;
 };
 
 type ShowOptions = {
     id?: string;
     duration?: number;
     priority?: number;
-    progress?: () => number;
 };
 
 let nextId = 0;
@@ -43,7 +41,7 @@ class Island {
         const replaced = def.single ? this.#items.filter((a) => a.kind === kind).map((a) => a.id) : [];
         for (const old of replaced) this.#clearTimer(old);
 
-        const activity = { id, kind, props, priority, createdAt: performance.now(), progress: options.progress } as Activity;
+        const activity = { id, kind, props, priority, createdAt: performance.now() } as Activity;
         this.#items = [...this.#items.filter((a) => a.id !== id && !replaced.includes(a.id)), activity];
 
         this.#clearTimer(id);

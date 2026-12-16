@@ -6,12 +6,9 @@
     import { onMount, tick } from "svelte";
     import TablerMaximize from "~icons/tabler/maximize";
     import TablerMinimize from "~icons/tabler/minimize";
-    import TablerMusic from "~icons/tabler/music";
-    import TablerMusicOff from "~icons/tabler/music-off";
     import TablerPlayerPause from "~icons/tabler/player-pause";
     import TablerPlayerPlay from "~icons/tabler/player-play";
     import TablerTrash from "~icons/tabler/trash";
-    import { player } from "../music/player.svelte";
 
     let isFullscreen = $state(false);
     // iPhone Safari has no element fullscreen at all, so the button stays hidden there.
@@ -51,20 +48,6 @@
 </script>
 
 <div class="flex flex-wrap justify-center gap-3 py-1">
-    <Button
-        tooltip={player.playing ? `Pause ${player.current.title}` : `Play ${player.current.title}`}
-        tooltipPlacement="top"
-        class={btn}
-        size=""
-        onclick={() => player.toggle()}
-    >
-        {#if player.playing}
-            <TablerMusic class="size-6" />
-        {:else}
-            <TablerMusicOff class="size-6" />
-        {/if}
-    </Button>
-
     {#if canFullscreen}
         <Button tooltip="Toggle fullscreen" tooltipPlacement="top" class={btn} size="" onclick={toggleFullscreen}>
             {#if isFullscreen}
