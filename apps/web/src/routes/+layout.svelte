@@ -34,6 +34,11 @@
     });
 </script>
 
+<svelte:window
+    onpagehide={() => (history.scrollRestoration = "auto")}
+    onpageshow={(event) => event.persisted && (history.scrollRestoration = "manual")}
+/>
+
 <div id="app" class="h-dvh w-full">
     {@render children()}
 </div>

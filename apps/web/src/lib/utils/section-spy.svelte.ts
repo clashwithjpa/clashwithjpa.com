@@ -39,10 +39,7 @@ export function createSectionSpy(getIds: () => string[]) {
         if (!els.length) return;
 
         const initial = decodeURIComponent(location.hash.slice(1));
-        if (initial && ids.includes(initial)) {
-            document.getElementById(initial)?.scrollIntoView({ block: "start" });
-            activeId = initial;
-        }
+        if (initial && ids.includes(initial)) activeId = initial;
 
         const observer = new IntersectionObserver(
             (entries) => {
