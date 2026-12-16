@@ -1,0 +1,73 @@
+<style>
+    #ls {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        display: grid;
+        place-items: center;
+        background: #0c0a09;
+        transition:
+            opacity 0.2s ease-out,
+            visibility 0.2s;
+    }
+    /* The auth layout sets data-booting until the session loads, or its panel would flash empty. */
+    body:has(#app):not(:has([data-booting])) #ls {
+        opacity: 0;
+        visibility: hidden;
+    }
+    body:has(#app) #ls {
+        pointer-events: none;
+    }
+    #ls div {
+        box-sizing: border-box;
+        width: 168px;
+        height: 18px;
+        padding: 3px;
+        overflow: hidden;
+        border: 2px solid #000;
+        border-radius: 9px;
+        background: #292524;
+        animation: ls-in 0.2s 0.15s ease-out both;
+    }
+    #ls i {
+        display: block;
+        width: 35%;
+        height: 100%;
+        border-radius: 4px;
+        background: linear-gradient(#ffcd6a, #e68e2e);
+        box-shadow:
+            0 0 0 1px #000,
+            inset 0 2px 0 rgb(255 255 255 / 0.4);
+        animation: ls-slide 0.9s ease-in-out infinite alternate;
+    }
+    @keyframes ls-in {
+        from {
+            opacity: 0;
+        }
+    }
+    @keyframes ls-slide {
+        to {
+            transform: translateX(calc(100% / 0.35 - 100%));
+        }
+    }
+    @keyframes ls-pulse {
+        to {
+            opacity: 0.5;
+        }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        #ls i {
+            width: 100%;
+            animation-name: ls-pulse;
+        }
+    }
+</style>
+<div id="ls" role="status" aria-label="Loading">
+    <div><i></i></div>
+</div>
+<script>
+    {
+        const loader = document.getElementById("ls");
+        loader.addEventListener("transitionend", (event) => event.target === loader && loader.remove());
+    }
+</script>

@@ -230,6 +230,8 @@
                 </div>
             {/key}
         </ScrollArea>
+    {:else if $session.isPending}
+        <div data-booting hidden></div>
     {/if}
 {/snippet}
 
