@@ -153,7 +153,13 @@ export function createResolver(lookup: AuditLookup) {
             }
             case "api_key": {
                 const k = id ? apiKeys.get(id) : undefined;
-                return { type: "api_key", id, name: k?.name ?? fallbackName ?? "Unnamed key", detail: k?.start ? `${k.start}…` : null, gone: !k };
+                return {
+                    type: "api_key",
+                    id,
+                    name: k?.name ?? fallbackName ?? (k ? "Unnamed key" : "Deleted key"),
+                    detail: k?.start ? `${k.start}…` : null,
+                    gone: !k,
+                };
             }
             case "discord_channel": {
                 const ch = id ? channels.get(id) : undefined;
@@ -304,9 +310,25 @@ const snapshot = (e: AuditEntry, field: string) => {
     return typeof v === "string" ? v : null;
 };
 
-function ent(e: AuditEntry, relation: string, fallback?: string | null): Segment[] {
+/** The name the entry itself recorded, for when the thing has since been deleted. */
+export function savedName(e: AuditEntry, s: NonNullable<AuditEntry["subjects"]>[number]): string | null {
+    if (s.relation === "account") return snapshot(e, "cocAccountTag");
+    if (s.relation !== "target") return null;
+    switch (s.type) {
+        case "api_key":
+        case "cwl_season":
+            return snapshot(e, "name");
+        case "clan":
+        case "cwl_clan":
+            return snapshot(e, "cocClanName") ?? snapshot(e, "cocClanCode");
+        default:
+            return null;
+    }
+}
+
+function ent(e: AuditEntry, relation: string): Segment[] {
     const s = subject(e, relation);
-    return s ? [{ entity: s, fallback }] : [];
+    return s ? [{ entity: s, fallback: savedName(e, s) }] : [];
 }
 
 function userTarget(e: AuditEntry): Segment[] {
@@ -314,7 +336,7 @@ function userTarget(e: AuditEntry): Segment[] {
 }
 
 function applicationOf(e: AuditEntry, what: string): Segment[] {
-    return [...ent(e, "applicant"), `'s ${what} for `, ...ent(e, "account", snapshot(e, "cocAccountTag"))];
+    return [...ent(e, "applicant"), `'s ${what} for `, ...ent(e, "account")];
 }
 
 function fieldList(changes: AuditChange[] | null | undefined): string {
@@ -478,7 +500,7 @@ export const AUDIT_ACTION_CONFIG: Record<AuditAction, AuditActionConfig> = {
         label: "CWL season · created",
         icon: TablerCalendarCheck,
         variant: "green",
-        describe: (e) => ["created CWL season ", ...ent(e, "target", snapshot(e, "name"))],
+        describe: (e) => ["created CWL season ", ...ent(e, "target")],
     },
     "cwl_season.rename": {
         label: "CWL season · renamed",
@@ -538,7 +560,7 @@ export const AUDIT_ACTION_CONFIG: Record<AuditAction, AuditActionConfig> = {
         label: "Clan · created",
         icon: TablerPlus,
         variant: "green",
-        describe: (e) => ["added family clan ", ...ent(e, "target", snapshot(e, "cocClanName"))],
+        describe: (e) => ["added family clan ", ...ent(e, "target")],
     },
     "clan.update": {
         label: "Clan · updated",
@@ -550,13 +572,13 @@ export const AUDIT_ACTION_CONFIG: Record<AuditAction, AuditActionConfig> = {
         label: "Clan · deleted",
         icon: TablerTrash,
         variant: "red",
-        describe: (e) => ["removed family clan ", ...ent(e, "target", snapshot(e, "cocClanName") ?? snapshot(e, "cocClanCode"))],
+        describe: (e) => ["removed family clan ", ...ent(e, "target")],
     },
     "cwl_clan.create": {
         label: "CWL clan · created",
         icon: TablerPlus,
         variant: "green",
-        describe: (e) => ["added CWL clan ", ...ent(e, "target", snapshot(e, "cocClanName"))],
+        describe: (e) => ["added CWL clan ", ...ent(e, "target")],
     },
     "cwl_clan.update": {
         label: "CWL clan · updated",
@@ -568,7 +590,7 @@ export const AUDIT_ACTION_CONFIG: Record<AuditAction, AuditActionConfig> = {
         label: "CWL clan · deleted",
         icon: TablerTrash,
         variant: "red",
-        describe: (e) => ["removed CWL clan ", ...ent(e, "target", snapshot(e, "cocClanName"))],
+        describe: (e) => ["removed CWL clan ", ...ent(e, "target")],
     },
     "cwl_clan.sync_leagues": {
         label: "CWL clan · leagues synced",
@@ -749,19 +771,19 @@ export const AUDIT_ACTION_CONFIG: Record<AuditAction, AuditActionConfig> = {
         label: "API key · created",
         icon: TablerPlus,
         variant: "green",
-        describe: (e) => ["created the API key ", ...ent(e, "target", snapshot(e, "name"))],
+        describe: (e) => ["created the API key ", ...ent(e, "target")],
     },
     "api_key.update": {
         label: "API key · updated",
         icon: TablerEdit,
         variant: "yellow",
-        describe: (e) => changeSummary(e, ["the API key ", ...ent(e, "target", snapshot(e, "name"))]),
+        describe: (e) => changeSummary(e, ["the API key ", ...ent(e, "target")]),
     },
     "api_key.delete": {
         label: "API key · revoked",
         icon: TablerTrash,
         variant: "red",
-        describe: (e) => ["revoked the API key ", ...ent(e, "target", snapshot(e, "name"))],
+        describe: (e) => ["revoked the API key ", ...ent(e, "target")],
     },
 };
 

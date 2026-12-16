@@ -2,7 +2,15 @@
     import Avatar from "#lib/components/ui/Avatar.svelte";
     import RoleBadge from "#lib/components/ui/RoleBadge.svelte";
     import TownHall from "#lib/components/ui/TownHall.svelte";
-    import { actionConfig, VARIANT_TILE, type AuditEntity, type AuditEntry, type AuditResolver, type ResolvedEntity } from "#lib/config/auditLog.js";
+    import {
+        actionConfig,
+        savedName,
+        VARIANT_TILE,
+        type AuditEntity,
+        type AuditEntry,
+        type AuditResolver,
+        type ResolvedEntity,
+    } from "#lib/config/auditLog.js";
     import { cn } from "#lib/utils.js";
     import TablerCalendar from "~icons/tabler/calendar";
     import TablerHash from "~icons/tabler/hash";
@@ -59,7 +67,7 @@
     const targets = $derived(
         (entry.subjects ?? [])
             .filter((s) => !(s.type === "user" && s.id && s.id === entry.actorId))
-            .map((s, i) => node(`t${i}`, RELATION_LABEL[s.relation ?? ""] ?? s.relation ?? "", s)),
+            .map((s, i) => node(`t${i}`, RELATION_LABEL[s.relation ?? ""] ?? s.relation ?? "", s, savedName(entry, s))),
     );
     const itemCount = $derived((entry.metadata?.itemsTotal as number | undefined) ?? entry.items?.length ?? 0);
     const eventSummary = $derived.by(() => {
