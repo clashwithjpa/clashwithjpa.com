@@ -280,7 +280,7 @@
 {:else}
     <Splitter.Root
         orientation="horizontal"
-        class="flex size-full overflow-hidden! bg-stone-900 lg:p-2"
+        class="flex size-full overflow-hidden! bg-stone-900 lg:p-2 {showInfo ? 'lg:pr-0' : ''}"
         size={desktopSize}
         onResizeEnd={handleDragEnd}
         panels={desktopPanels}
