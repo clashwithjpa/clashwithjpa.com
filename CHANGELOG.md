@@ -2,6 +2,20 @@
 
 All notable changes to this project are documented in this file.
 
+## [2.8.0] - 2026-12-17
+
+### Features
+
+- **web:** Rework sessions and show login locations ([ab7caac](https://git.bymini.dev/clashwithjpa/clashwithjpa.com/commit/ab7caacd0e8ab20e21ab9cdee3b1f93878dd2ae6))
+
+### Bug Fixes
+
+- **web:** Put sidebar scrollbars at the window edge ([3372b53](https://git.bymini.dev/clashwithjpa/clashwithjpa.com/commit/3372b532c091d28fdd355abc0c6cb8184909d1bd))
+
+### Build
+
+- Move scripts into the Justfile and drop dead ones ([ea82dde](https://git.bymini.dev/clashwithjpa/clashwithjpa.com/commit/ea82dde5229fba07c481de93b8f86e3acd160c60))
+- Deploy prod from ghcr images ([1beff9a](https://git.bymini.dev/clashwithjpa/clashwithjpa.com/commit/1beff9a62901fa4d7318319c0b85b752f1bb49f9))
 ## [2.7.0] - 2026-12-16
 
 ### Features
