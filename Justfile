@@ -106,3 +106,21 @@ db-reset:
     @printf '\033[41m\033[30m  DB  \033[0m \033[31mResetting database\033[0m\n'
     @{{ _compose }}--profile db down -v
     @printf '\033[42m\033[30m  OK  \033[0m \033[32mDatabase reset\033[0m\n'
+
+# Replace the jpa database with a Databasus backup (.dump)
+[no-cd]
+[positional-arguments]
+db-restore file:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    sql() { docker exec -e PGOPTIONS='-c client_min_messages=warning' jpa-db sh -c 'psql -q -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d postgres "$@"' _ "$@"; }
+    [[ -r $1 ]] || { printf '\033[41m\033[30m FAIL \033[0m \033[31mCannot read %s\033[0m\n' "$1"; exit 1; }
+    printf '\033[43m\033[30m  DB  \033[0m \033[33mRestoring %s\033[0m\n' "$1"
+    sql -c 'DROP DATABASE IF EXISTS jpa_restore WITH (FORCE)' -c 'CREATE DATABASE jpa_restore'
+    docker exec -i jpa-db sh -c 'pg_restore -U "$POSTGRES_USER" -d jpa_restore --no-owner --no-acl --exit-on-error' < "$1"
+    sql -c 'DROP DATABASE IF EXISTS jpa WITH (FORCE)' -c 'ALTER DATABASE jpa_restore RENAME TO jpa'
+    printf '\033[42m\033[30m  OK  \033[0m \033[32mDatabase restored\033[0m\n'
+
+# Move the database to the Postgres major in compose (--prod on the server)
+pg-upgrade *args:
+    @./scripts/pg-upgrade.sh {{ args }}

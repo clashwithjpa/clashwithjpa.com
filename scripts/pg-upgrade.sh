@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Moves the database to the Postgres major in apps/server/docker-compose.yaml, verifying every table.
-# Run after a Postgres major bump, locally or with `--prod` on the server.
+# Run through `just pg-upgrade` after a Postgres major bump, with `--prod` on the server.
 set -euo pipefail
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/.."
 
 compose=(docker compose)
 for f in apps/*/.env; do [[ -e $f ]] && compose+=(--env-file "$f"); done

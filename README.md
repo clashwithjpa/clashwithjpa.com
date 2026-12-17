@@ -90,6 +90,8 @@ Run `just` on its own to list every task.
 | `just db-migrate [name]`     | Write a migration from schema changes in `apps/server/src/lib/db/schema`                |
 | `just db-upgrade`            | Apply pending migrations                                                                |
 | `just db-reset`              | Drop the local database volume. Run `just db-upgrade` again after                       |
+| `just db-restore <file>`     | Replace the `jpa` database with a Databasus `.dump` backup                              |
+| `just pg-upgrade [--prod]`   | Move the data to a new Postgres major after a bump in compose                           |
 | `pnpm run build`             | Build everything                                                                        |
 | `pnpm run typecheck`         | Typecheck every workspace                                                               |
 | `pnpm run lint` / `format`   | ESLint and Prettier                                                                     |
@@ -112,10 +114,11 @@ just down   # stop the stack
 - `PUBLIC_*` variables are compiled into the web image from the repository's Actions variables, so changing one needs a
   new image build, not just an edit to `apps/web/.env`.
 - Docker reads env files when a container is created. After editing a `.env`, recreate the container.
-- After a Postgres major bump in compose, run `./pg-upgrade.sh --prod` before `just up`, or the new image refuses to
-  start next to the old cluster. Locally it's `./pg-upgrade.sh`. The old cluster stays in the volume as
+- After a Postgres major bump in compose, run `just pg-upgrade --prod` before `just up`, or the new image refuses to
+  start next to the old cluster. Locally it's `just pg-upgrade`. The old cluster stays in the volume as
   `<major>/docker-before-<new>` for rollback.
-- `./restore.sh backup.zip` restores a Postgres backup. It **drops and recreates** the `jpa` database first.
+- `just db-restore backup.dump` restores a Databasus backup. It **replaces** the whole `jpa` database, but only once the
+  backup has restored cleanly.
 
 ## 🤝 Contributing
 
