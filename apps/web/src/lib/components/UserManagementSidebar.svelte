@@ -1,6 +1,5 @@
 <script lang="ts">
     import { authClient } from "#lib/auth.js";
-    import CardSkeleton from "#lib/components/ui/CardSkeleton.svelte";
     import ScrollArea from "#lib/components/ui/ScrollArea.svelte";
     import Spinner from "#lib/components/ui/Spinner.svelte";
     import type { Role } from "#lib/config/roles.js";
@@ -32,11 +31,10 @@
     import TablerShieldCheck from "~icons/tabler/shield-check";
     import TablerSpy from "~icons/tabler/spy";
     import TablerTrash from "~icons/tabler/trash";
-    import TablerUserX from "~icons/tabler/user-x";
     import TablerWeight from "~icons/tabler/weight";
     import TablerWorld from "~icons/tabler/world";
     import TablerWorldX from "~icons/tabler/world-x";
-    import SessionCard from "./SessionCard.svelte";
+    import SessionList from "./SessionList.svelte";
     import Avatar from "./ui/Avatar.svelte";
     import Badge from "./ui/Badge.svelte";
     import Button from "./ui/Button.svelte";
@@ -127,7 +125,6 @@
     );
 
     let copied: Record<string, boolean> = $state({});
-    let sessionsRefreshKey = $state(0);
     let accountsRefreshKey = $state(0);
     let deletingAccountId = $state<number | null>(null);
 
@@ -402,35 +399,20 @@
                 {/if}
             </div>
         {:else if activeTab === "sessions"}
-            {#key sessionsRefreshKey}
-                {#await authClient.admin.listUserSessions({ userId: user.id })}
-                    <div class="space-y-2" aria-busy="true">
-                        {#each { length: 2 }, i (i)}
-                            <CardSkeleton variant="session" />
-                        {/each}
-                    </div>
-                {:then response}
-                    {#if !response.data || response.data.sessions.length === 0}
-                        <div class="flex items-center justify-center rounded-lg bg-stone-800 px-2 py-8">
-                            <div class="flex items-center gap-2 text-stone-400">
-                                <TablerUserX class="size-6" />
-                                <span>No active sessions found</span>
-                            </div>
-                        </div>
-                    {:else}
-                        <div class="space-y-2">
-                            {#each response.data.sessions as session (session.id)}
-                                <SessionCard
-                                    sessionData={session}
-                                    onRevoke={async () => {
-                                        await authClient.admin.revokeUserSession({ sessionToken: session.token });
-                                        sessionsRefreshKey++;
-                                    }}
-                                />
-                            {/each}
-                        </div>
-                    {/if}
-                {/await}
+            {#key user.id}
+                <SessionList
+                    load={async () => {
+                        const { data, error } = await authClient.admin.listUserSessions({ userId: user.id });
+                        return { sessions: data?.sessions ?? null, error };
+                    }}
+                    revoke={({ token }) => authClient.admin.revokeUserSession({ sessionToken: token })}
+                    revokeAll={() => (isCurrentUser ? authClient.revokeOtherSessions() : authClient.admin.revokeUserSessions({ userId: user.id }))}
+                    revokeAllLabel={isCurrentUser ? "Sign out other devices" : "Revoke all"}
+                    revokeAllDescription={isCurrentUser
+                        ? "Every device except this one will be signed out and has to log in again."
+                        : `${user.name} will be signed out on every device and has to log in again.`}
+                    compact
+                />
             {/key}
         {:else if activeTab === "accounts"}
             {#key accountsRefreshKey}

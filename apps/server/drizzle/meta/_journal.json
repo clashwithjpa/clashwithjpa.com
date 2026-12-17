@@ -253,6 +253,13 @@
             "when": 1793460543502,
             "tag": "0035_audit_log_revamp",
             "breakpoints": true
+        },
+        {
+            "idx": 36,
+            "version": "7",
+            "when": 1797506454213,
+            "tag": "0036_session_location",
+            "breakpoints": true
         }
     ]
 }

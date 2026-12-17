@@ -3,6 +3,7 @@ import { config } from "@/lib/config";
 import { countApiKeysForUser } from "@/lib/db/functions";
 import { apikey } from "@/lib/db/schema";
 import type { AppEnv } from "@/lib/types";
+import { visitorLocation } from "@/lib/utils/location";
 import { apiKey as apiKeyPlugin } from "@better-auth/api-key";
 import { db } from "@lib/db";
 import { ac, admin, jpaPermsForRole, manager, reviewer, ROLE_LEVELS, roleLevel, superadmin, unverified, verified } from "@repo/auth-shared";
@@ -336,6 +337,13 @@ export const auth = betterAuth({
             },
         }),
     ],
+    databaseHooks: {
+        session: {
+            create: {
+                before: async (session, ctx) => ({ data: { ...session, location: visitorLocation(ctx?.headers ?? ctx?.request?.headers) } }),
+            },
+        },
+    },
     hooks: {
         // Better Auth checks permissions, not hierarchy. Without this, anyone with `user:set-role` could make themselves admin.
         before: createAuthMiddleware(async (ctx) => {
@@ -484,6 +492,13 @@ export const auth = betterAuth({
         enabled: false,
     },
     session: {
+        additionalFields: {
+            location: {
+                type: "string",
+                required: false,
+                input: false,
+            },
+        },
         cookieCache: {
             enabled: true,
             maxAge: 15,

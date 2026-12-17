@@ -70,6 +70,14 @@ export function formatRelativeTime(dateStr?: string | undefined | null | Date) {
     return formatDate(date);
 }
 
+export function formatTimeLeft(value: string | Date) {
+    const minutes = Math.max(1, Math.round((new Date(value).getTime() - Date.now()) / 60_000));
+    if (minutes < 60) return `in ${minutes}m`;
+    const hours = Math.round(minutes / 60);
+    if (hours < 24) return `in ${hours}h`;
+    return `in ${Math.round(hours / 24)}d`;
+}
+
 function toDate(value: unknown): Date {
     if (value && typeof value === "object" && "toDate" in value) {
         const fn = (value as { toDate?: unknown }).toDate;

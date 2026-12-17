@@ -113,6 +113,8 @@ just down   # stop the stack
   `docker login ghcr.io` once with a `read:packages` token. `JPA_IMAGE_TAG=2.7.0 just up` deploys a specific release.
 - `PUBLIC_*` variables are compiled into the web image from the repository's Actions variables, so changing one needs a
   new image build, not just an edit to `apps/web/.env`.
+- Session locations come from Cloudflare. Turn on **Rules > Settings > Managed Transforms > Add visitor location headers**
+  for the zone, otherwise sessions show at most the country.
 - Docker reads env files when a container is created. After editing a `.env`, recreate the container.
 - After a Postgres major bump in compose, run `just pg-upgrade --prod` before `just up`, or the new image refuses to
   start next to the old cluster. Locally it's `just pg-upgrade`. The old cluster stays in the volume as
