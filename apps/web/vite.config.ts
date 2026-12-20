@@ -20,7 +20,7 @@ export default defineConfig({
                 pages: "build",
                 assets: "build",
                 fallback: "200.html",
-                precompress: process.env.CAPACITOR !== "true",
+                precompress: true,
                 strict: true,
             }),
             paths: {

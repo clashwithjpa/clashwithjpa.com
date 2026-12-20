@@ -31,11 +31,6 @@
             "matchPackageNames": ["drizzle-orm", "drizzle-kit"],
             "matchUpdateTypes": ["major"],
             "groupName": "drizzle"
-        },
-        {
-            "description": "Capacitor owns the native projects. cap sync rewrites these files, and their Gradle and Swift versions move with Capacitor upgrades.",
-            "matchFileNames": ["apps/web/android/**", "apps/web/ios/**"],
-            "enabled": false
         }
     ],
     "customManagers": [

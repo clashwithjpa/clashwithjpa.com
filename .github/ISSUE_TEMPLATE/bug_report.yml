@@ -27,8 +27,6 @@ body:
       multiple: true
       options:
         - Website
-        - Android app
-        - iOS app
         - API / server
         - Database or migrations
         - Docs
@@ -87,7 +85,7 @@ body:
     id: environment
     attributes:
       label: Device and browser
-      description: Only needed if you hit this on the website or a mobile app.
+      description: Only needed if you hit this on the website.
       placeholder: Windows 11, Chrome 141 / iPhone 15, iOS 18.2
     validations:
       required: false
