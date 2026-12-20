@@ -16,8 +16,8 @@
         "lint": "oxlint .",
         "lint:fix": "oxlint --fix .",
         "start": "node --import ./dist/lib/instrument.js dist/index.js",
-        "test:community": "node --import tsx --test test/community.test.ts",,
-        "test:community:db": "node --import tsx --test test/community-social.test.ts"
+        "test:community": "node --import tsx --test test/community.test.ts",
+        "test:community:db": "node --import tsx --test test/community-social.test.ts",
         "typecheck": "tsc --noEmit"
     },
     "prettier": "@repo/prettier-config",
