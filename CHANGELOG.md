@@ -2,6 +2,20 @@
 
 All notable changes to this project are documented in this file.
 
+## [2.9.0] - 2026-12-20
+
+### Features
+
+- Add community page ([fd9d0a4](https://git.bymini.dev/clashwithjpa/clashwithjpa.com/commit/fd9d0a46f71565e808a932ba9846d48829d0ca3c))
+- Move to oxlint and full ts7 ([76b4ef7](https://git.bymini.dev/clashwithjpa/clashwithjpa.com/commit/76b4ef7188e5567a1dd3cf2e666a986f4d543927))
+
+### Bug Fixes
+
+- Remove some rybbit analytics ([6cb89fa](https://git.bymini.dev/clashwithjpa/clashwithjpa.com/commit/6cb89fa65ca53b5a8fa4d6e1827c19b36802fbe6))
+
+### Build
+
+- Remove the Capacitor Android and iOS apps ([0b6528f](https://git.bymini.dev/clashwithjpa/clashwithjpa.com/commit/0b6528f4961ef7231a1af3b87614a0791152ff63))
 ## [2.8.0] - 2026-12-17
 
 ### Features
