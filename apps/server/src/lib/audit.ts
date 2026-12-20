@@ -9,6 +9,14 @@ import type { Context } from "hono";
 import { tryGetContext } from "hono/context-storage";
 
 export const AUDIT_ACTIONS = [
+    "community.pin",
+    "community.unpin",
+    "community.comment.hide",
+    "community.comment.restore",
+    "community.comment.resolve",
+    "community.hide",
+    "community.restore",
+    "community.resolve",
     "clan_application.create",
     "clan_application.accepted",
     "clan_application.rejected",
@@ -69,6 +77,8 @@ export const AUDIT_ACTIONS = [
 ] as const;
 
 export const AUDIT_TARGET_TYPES = [
+    "community_post",
+    "community_comment",
     "clan_application",
     "cwl_application",
     "cwl_bonus",

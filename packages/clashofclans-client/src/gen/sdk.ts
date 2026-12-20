@@ -24,6 +24,10 @@ import type {
     CreateApiKeyResponses,
     CreateCocAccountOptions,
     CreateCocAccountResponses,
+    CreateCommunityCommentOptions,
+    CreateCommunityCommentResponses,
+    CreateCommunityPostOptions,
+    CreateCommunityPostResponses,
     CreateCwlApplicationOptions,
     CreateCwlApplicationResponses,
     CreateCwlSeasonOptions,
@@ -36,6 +40,10 @@ import type {
     DeleteCocAccountResponses,
     DeleteCocAccountsBulkOptions,
     DeleteCocAccountsBulkResponses,
+    DeleteCommunityCommentOptions,
+    DeleteCommunityCommentResponses,
+    DeleteCommunityPostOptions,
+    DeleteCommunityPostResponses,
     DeleteCwlApplicationsBulkOptions,
     DeleteCwlApplicationsBulkResponses,
     DeleteCwlSeasonOptions,
@@ -102,6 +110,20 @@ import type {
     GetCOCPlayerBattleLogResponses,
     GetCOCPlayerOptions,
     GetCOCPlayerResponses,
+    GetCommunityCommentReviewOptions,
+    GetCommunityCommentReviewResponses,
+    GetCommunityCommentsOptions,
+    GetCommunityCommentsResponses,
+    GetCommunityMediaOptions,
+    GetCommunityMediaResponses,
+    GetCommunityPostOptions,
+    GetCommunityPostResponses,
+    GetCommunityPostsOptions,
+    GetCommunityPostsResponses,
+    GetCommunityReviewOptions,
+    GetCommunityReviewResponses,
+    GetCommunityStorageOptions,
+    GetCommunityStorageResponses,
     GetCwlApplicationsOptions,
     GetCwlApplicationsResponses,
     GetCwlPingChannelsOptions,
@@ -148,18 +170,32 @@ import type {
     GetWarLogWarsResponses,
     ImportUserAccountsOptions,
     ImportUserAccountsResponses,
+    ModerateCommunityCommentOptions,
+    ModerateCommunityCommentResponses,
+    ModerateCommunityPostOptions,
+    ModerateCommunityPostResponses,
     PostCOCPlayerVerifyOptions,
     PostCOCPlayerVerifyResponses,
+    PreviewCommunityLinkOptions,
+    PreviewCommunityLinkResponses,
     PreviewCwlPingOptions,
     PreviewCwlPingResponses,
     RefreshDiscordUsernamesOptions,
     RefreshDiscordUsernamesResponses,
     RenameCwlSeasonOptions,
     RenameCwlSeasonResponses,
+    ReportCommunityCommentOptions,
+    ReportCommunityCommentResponses,
+    ReportCommunityPostOptions,
+    ReportCommunityPostResponses,
     RunCwlPingNowOptions,
     RunCwlPingNowResponses,
     SearchAdminClanDiscordMembersOptions,
     SearchAdminClanDiscordMembersResponses,
+    SetCommunityLikeOptions,
+    SetCommunityLikeResponses,
+    SetCommunityPinOptions,
+    SetCommunityPinResponses,
     SetPrivacyOptions,
     SetPrivacyResponses,
     SetRulesOptions,
@@ -188,6 +224,10 @@ import type {
     UpdateCocAccountStatsResponses,
     UpdateCocAccountWarWeightOptions,
     UpdateCocAccountWarWeightResponses,
+    UpdateCommunityCommentOptions,
+    UpdateCommunityCommentResponses,
+    UpdateCommunityPostOptions,
+    UpdateCommunityPostResponses,
     UpdateCwlPingSettingsOptions,
     UpdateCwlPingSettingsResponses,
     UpdateJoinApplicationStatusOptions,
@@ -540,6 +580,418 @@ export function getJPACwlClans<ThrowOnError extends boolean = false>(
             method: "GET",
             url: "/coc/jpa/clans/cwl",
             security: [securitySchemes["x-api-key"]],
+            ...config,
+            throwOnError: resolveThrowOnError(config.throwOnError, false),
+        }),
+    );
+}
+
+/**
+ * `GET /community/posts`
+ * @description Browse shared armies and bases
+ */
+export function getCommunityPosts<ThrowOnError extends boolean = false>(
+    options: Options<GetCommunityPostsOptions, ThrowOnError> = {},
+): Unwrappable<RequestResult<GetCommunityPostsResponses, ThrowOnError>> {
+    const { client: apiClient = client, ...config } = options;
+
+    return withUnwrap<RequestResult<GetCommunityPostsResponses, ThrowOnError>>(
+        apiClient<GetCommunityPostsResponses, ThrowOnError>({
+            method: "GET",
+            url: "/community/posts",
+            security: [securitySchemes["x-api-key"]],
+            ...config,
+            throwOnError: resolveThrowOnError(config.throwOnError, false),
+        }),
+    );
+}
+
+/**
+ * `POST /community/posts`
+ * @description Share an army or base
+ */
+export function createCommunityPost<ThrowOnError extends boolean = false>(
+    options: Options<CreateCommunityPostOptions, ThrowOnError>,
+): Unwrappable<RequestResult<CreateCommunityPostResponses, ThrowOnError>> {
+    const { client: apiClient = client, ...config } = options;
+
+    return withUnwrap<RequestResult<CreateCommunityPostResponses, ThrowOnError>>(
+        apiClient<CreateCommunityPostResponses, ThrowOnError>({
+            method: "POST",
+            url: "/community/posts",
+            security: [securitySchemes["x-api-key"]],
+            contentType: { request: "application/json" },
+            ...config,
+            throwOnError: resolveThrowOnError(config.throwOnError, false),
+        }),
+    );
+}
+
+/**
+ * `GET /community/review`
+ * @description Review open reports and hidden posts
+ */
+export function getCommunityReview<ThrowOnError extends boolean = false>(
+    options: Options<GetCommunityReviewOptions, ThrowOnError> = {},
+): Unwrappable<RequestResult<GetCommunityReviewResponses, ThrowOnError>> {
+    const { client: apiClient = client, ...config } = options;
+
+    return withUnwrap<RequestResult<GetCommunityReviewResponses, ThrowOnError>>(
+        apiClient<GetCommunityReviewResponses, ThrowOnError>({
+            method: "GET",
+            url: "/community/review",
+            security: [securitySchemes["x-api-key"]],
+            ...config,
+            throwOnError: resolveThrowOnError(config.throwOnError, false),
+        }),
+    );
+}
+
+/**
+ * `GET /community/posts/{id}`
+ * @description Read a shared post
+ */
+export function getCommunityPost<ThrowOnError extends boolean = false>(
+    options: Options<GetCommunityPostOptions, ThrowOnError>,
+): Unwrappable<RequestResult<GetCommunityPostResponses, ThrowOnError>> {
+    const { client: apiClient = client, ...config } = options;
+
+    return withUnwrap<RequestResult<GetCommunityPostResponses, ThrowOnError>>(
+        apiClient<GetCommunityPostResponses, ThrowOnError>({
+            method: "GET",
+            url: "/community/posts/{id}",
+            security: [securitySchemes["x-api-key"]],
+            ...config,
+            throwOnError: resolveThrowOnError(config.throwOnError, false),
+        }),
+    );
+}
+
+/**
+ * `PUT /community/posts/{id}`
+ * @description Edit your post
+ */
+export function updateCommunityPost<ThrowOnError extends boolean = false>(
+    options: Options<UpdateCommunityPostOptions, ThrowOnError>,
+): Unwrappable<RequestResult<UpdateCommunityPostResponses, ThrowOnError>> {
+    const { client: apiClient = client, ...config } = options;
+
+    return withUnwrap<RequestResult<UpdateCommunityPostResponses, ThrowOnError>>(
+        apiClient<UpdateCommunityPostResponses, ThrowOnError>({
+            method: "PUT",
+            url: "/community/posts/{id}",
+            security: [securitySchemes["x-api-key"]],
+            contentType: { request: "application/json" },
+            ...config,
+            throwOnError: resolveThrowOnError(config.throwOnError, false),
+        }),
+    );
+}
+
+/**
+ * `DELETE /community/posts/{id}`
+ * @description Remove your post
+ */
+export function deleteCommunityPost<ThrowOnError extends boolean = false>(
+    options: Options<DeleteCommunityPostOptions, ThrowOnError>,
+): Unwrappable<RequestResult<DeleteCommunityPostResponses, ThrowOnError>> {
+    const { client: apiClient = client, ...config } = options;
+
+    return withUnwrap<RequestResult<DeleteCommunityPostResponses, ThrowOnError>>(
+        apiClient<DeleteCommunityPostResponses, ThrowOnError>({
+            method: "DELETE",
+            url: "/community/posts/{id}",
+            security: [securitySchemes["x-api-key"]],
+            ...config,
+            throwOnError: resolveThrowOnError(config.throwOnError, false),
+        }),
+    );
+}
+
+/**
+ * `POST /community/preview`
+ * @description Preview a Clash link
+ */
+export function previewCommunityLink<ThrowOnError extends boolean = false>(
+    options: Options<PreviewCommunityLinkOptions, ThrowOnError>,
+): Unwrappable<RequestResult<PreviewCommunityLinkResponses, ThrowOnError>> {
+    const { client: apiClient = client, ...config } = options;
+
+    return withUnwrap<RequestResult<PreviewCommunityLinkResponses, ThrowOnError>>(
+        apiClient<PreviewCommunityLinkResponses, ThrowOnError>({
+            method: "POST",
+            url: "/community/preview",
+            security: [securitySchemes["x-api-key"]],
+            contentType: { request: "application/json" },
+            ...config,
+            throwOnError: resolveThrowOnError(config.throwOnError, false),
+        }),
+    );
+}
+
+/**
+ * `GET /community/posts/{id}/media/{size}`
+ * @description View a shared screenshot
+ */
+export function getCommunityMedia<ThrowOnError extends boolean = false>(
+    options: Options<GetCommunityMediaOptions, ThrowOnError>,
+): Unwrappable<RequestResult<GetCommunityMediaResponses, ThrowOnError>> {
+    const { client: apiClient = client, ...config } = options;
+
+    return withUnwrap<RequestResult<GetCommunityMediaResponses, ThrowOnError>>(
+        apiClient<GetCommunityMediaResponses, ThrowOnError>({
+            method: "GET",
+            url: "/community/posts/{id}/media/{size}",
+            security: [securitySchemes["x-api-key"]],
+            parseAs: "blob",
+            ...config,
+            throwOnError: resolveThrowOnError(config.throwOnError, false),
+        }),
+    );
+}
+
+/**
+ * `POST /community/posts/{id}/reports`
+ * @description Report a broken link or inappropriate post
+ */
+export function reportCommunityPost<ThrowOnError extends boolean = false>(
+    options: Options<ReportCommunityPostOptions, ThrowOnError>,
+): Unwrappable<RequestResult<ReportCommunityPostResponses, ThrowOnError>> {
+    const { client: apiClient = client, ...config } = options;
+
+    return withUnwrap<RequestResult<ReportCommunityPostResponses, ThrowOnError>>(
+        apiClient<ReportCommunityPostResponses, ThrowOnError>({
+            method: "POST",
+            url: "/community/posts/{id}/reports",
+            security: [securitySchemes["x-api-key"]],
+            contentType: { request: "application/json" },
+            ...config,
+            throwOnError: resolveThrowOnError(config.throwOnError, false),
+        }),
+    );
+}
+
+/**
+ * `POST /community/posts/{id}/moderate`
+ * @description Hide, restore or resolve open reports on a post
+ */
+export function moderateCommunityPost<ThrowOnError extends boolean = false>(
+    options: Options<ModerateCommunityPostOptions, ThrowOnError>,
+): Unwrappable<RequestResult<ModerateCommunityPostResponses, ThrowOnError>> {
+    const { client: apiClient = client, ...config } = options;
+
+    return withUnwrap<RequestResult<ModerateCommunityPostResponses, ThrowOnError>>(
+        apiClient<ModerateCommunityPostResponses, ThrowOnError>({
+            method: "POST",
+            url: "/community/posts/{id}/moderate",
+            security: [securitySchemes["x-api-key"]],
+            contentType: { request: "application/json" },
+            ...config,
+            throwOnError: resolveThrowOnError(config.throwOnError, false),
+        }),
+    );
+}
+
+/**
+ * `PUT /community/posts/{id}/like`
+ * @description Set your like on a published post
+ */
+export function setCommunityLike<ThrowOnError extends boolean = false>(
+    options: Options<SetCommunityLikeOptions, ThrowOnError>,
+): Unwrappable<RequestResult<SetCommunityLikeResponses, ThrowOnError>> {
+    const { client: apiClient = client, ...config } = options;
+
+    return withUnwrap<RequestResult<SetCommunityLikeResponses, ThrowOnError>>(
+        apiClient<SetCommunityLikeResponses, ThrowOnError>({
+            method: "PUT",
+            url: "/community/posts/{id}/like",
+            security: [securitySchemes["x-api-key"]],
+            contentType: { request: "application/json" },
+            ...config,
+            throwOnError: resolveThrowOnError(config.throwOnError, false),
+        }),
+    );
+}
+
+/**
+ * `PUT /community/posts/{id}/pin`
+ * @description Pin or unpin a published post
+ */
+export function setCommunityPin<ThrowOnError extends boolean = false>(
+    options: Options<SetCommunityPinOptions, ThrowOnError>,
+): Unwrappable<RequestResult<SetCommunityPinResponses, ThrowOnError>> {
+    const { client: apiClient = client, ...config } = options;
+
+    return withUnwrap<RequestResult<SetCommunityPinResponses, ThrowOnError>>(
+        apiClient<SetCommunityPinResponses, ThrowOnError>({
+            method: "PUT",
+            url: "/community/posts/{id}/pin",
+            security: [securitySchemes["x-api-key"]],
+            contentType: { request: "application/json" },
+            ...config,
+            throwOnError: resolveThrowOnError(config.throwOnError, false),
+        }),
+    );
+}
+
+/**
+ * `GET /community/storage`
+ * @description Count stored base screenshots and bytes including thumbnails
+ */
+export function getCommunityStorage<ThrowOnError extends boolean = false>(
+    options: Options<GetCommunityStorageOptions, ThrowOnError> = {},
+): Unwrappable<RequestResult<GetCommunityStorageResponses, ThrowOnError>> {
+    const { client: apiClient = client, ...config } = options;
+
+    return withUnwrap<RequestResult<GetCommunityStorageResponses, ThrowOnError>>(
+        apiClient<GetCommunityStorageResponses, ThrowOnError>({
+            method: "GET",
+            url: "/community/storage",
+            security: [securitySchemes["x-api-key"]],
+            ...config,
+            throwOnError: resolveThrowOnError(config.throwOnError, false),
+        }),
+    );
+}
+
+/**
+ * `GET /community/posts/{id}/comments`
+ * @description Read published comments, newest first
+ */
+export function getCommunityComments<ThrowOnError extends boolean = false>(
+    options: Options<GetCommunityCommentsOptions, ThrowOnError>,
+): Unwrappable<RequestResult<GetCommunityCommentsResponses, ThrowOnError>> {
+    const { client: apiClient = client, ...config } = options;
+
+    return withUnwrap<RequestResult<GetCommunityCommentsResponses, ThrowOnError>>(
+        apiClient<GetCommunityCommentsResponses, ThrowOnError>({
+            method: "GET",
+            url: "/community/posts/{id}/comments",
+            security: [securitySchemes["x-api-key"]],
+            ...config,
+            throwOnError: resolveThrowOnError(config.throwOnError, false),
+        }),
+    );
+}
+
+/**
+ * `POST /community/posts/{id}/comments`
+ * @description Add a comment
+ */
+export function createCommunityComment<ThrowOnError extends boolean = false>(
+    options: Options<CreateCommunityCommentOptions, ThrowOnError>,
+): Unwrappable<RequestResult<CreateCommunityCommentResponses, ThrowOnError>> {
+    const { client: apiClient = client, ...config } = options;
+
+    return withUnwrap<RequestResult<CreateCommunityCommentResponses, ThrowOnError>>(
+        apiClient<CreateCommunityCommentResponses, ThrowOnError>({
+            method: "POST",
+            url: "/community/posts/{id}/comments",
+            security: [securitySchemes["x-api-key"]],
+            contentType: { request: "application/json" },
+            ...config,
+            throwOnError: resolveThrowOnError(config.throwOnError, false),
+        }),
+    );
+}
+
+/**
+ * `GET /community/review/comments`
+ * @description Review reported and hidden comments
+ */
+export function getCommunityCommentReview<ThrowOnError extends boolean = false>(
+    options: Options<GetCommunityCommentReviewOptions, ThrowOnError> = {},
+): Unwrappable<RequestResult<GetCommunityCommentReviewResponses, ThrowOnError>> {
+    const { client: apiClient = client, ...config } = options;
+
+    return withUnwrap<RequestResult<GetCommunityCommentReviewResponses, ThrowOnError>>(
+        apiClient<GetCommunityCommentReviewResponses, ThrowOnError>({
+            method: "GET",
+            url: "/community/review/comments",
+            security: [securitySchemes["x-api-key"]],
+            ...config,
+            throwOnError: resolveThrowOnError(config.throwOnError, false),
+        }),
+    );
+}
+
+/**
+ * `PUT /community/posts/{id}/comments/{commentId}`
+ * @description Edit your comment
+ */
+export function updateCommunityComment<ThrowOnError extends boolean = false>(
+    options: Options<UpdateCommunityCommentOptions, ThrowOnError>,
+): Unwrappable<RequestResult<UpdateCommunityCommentResponses, ThrowOnError>> {
+    const { client: apiClient = client, ...config } = options;
+
+    return withUnwrap<RequestResult<UpdateCommunityCommentResponses, ThrowOnError>>(
+        apiClient<UpdateCommunityCommentResponses, ThrowOnError>({
+            method: "PUT",
+            url: "/community/posts/{id}/comments/{commentId}",
+            security: [securitySchemes["x-api-key"]],
+            contentType: { request: "application/json" },
+            ...config,
+            throwOnError: resolveThrowOnError(config.throwOnError, false),
+        }),
+    );
+}
+
+/**
+ * `DELETE /community/posts/{id}/comments/{commentId}`
+ * @description Delete your comment
+ */
+export function deleteCommunityComment<ThrowOnError extends boolean = false>(
+    options: Options<DeleteCommunityCommentOptions, ThrowOnError>,
+): Unwrappable<RequestResult<DeleteCommunityCommentResponses, ThrowOnError>> {
+    const { client: apiClient = client, ...config } = options;
+
+    return withUnwrap<RequestResult<DeleteCommunityCommentResponses, ThrowOnError>>(
+        apiClient<DeleteCommunityCommentResponses, ThrowOnError>({
+            method: "DELETE",
+            url: "/community/posts/{id}/comments/{commentId}",
+            security: [securitySchemes["x-api-key"]],
+            ...config,
+            throwOnError: resolveThrowOnError(config.throwOnError, false),
+        }),
+    );
+}
+
+/**
+ * `POST /community/posts/{id}/comments/{commentId}/reports`
+ * @description Report inappropriate content or spam
+ */
+export function reportCommunityComment<ThrowOnError extends boolean = false>(
+    options: Options<ReportCommunityCommentOptions, ThrowOnError>,
+): Unwrappable<RequestResult<ReportCommunityCommentResponses, ThrowOnError>> {
+    const { client: apiClient = client, ...config } = options;
+
+    return withUnwrap<RequestResult<ReportCommunityCommentResponses, ThrowOnError>>(
+        apiClient<ReportCommunityCommentResponses, ThrowOnError>({
+            method: "POST",
+            url: "/community/posts/{id}/comments/{commentId}/reports",
+            security: [securitySchemes["x-api-key"]],
+            contentType: { request: "application/json" },
+            ...config,
+            throwOnError: resolveThrowOnError(config.throwOnError, false),
+        }),
+    );
+}
+
+/**
+ * `POST /community/posts/{id}/comments/{commentId}/moderate`
+ * @description Hide, restore or resolve reports on a comment
+ */
+export function moderateCommunityComment<ThrowOnError extends boolean = false>(
+    options: Options<ModerateCommunityCommentOptions, ThrowOnError>,
+): Unwrappable<RequestResult<ModerateCommunityCommentResponses, ThrowOnError>> {
+    const { client: apiClient = client, ...config } = options;
+
+    return withUnwrap<RequestResult<ModerateCommunityCommentResponses, ThrowOnError>>(
+        apiClient<ModerateCommunityCommentResponses, ThrowOnError>({
+            method: "POST",
+            url: "/community/posts/{id}/comments/{commentId}/moderate",
+            security: [securitySchemes["x-api-key"]],
+            contentType: { request: "application/json" },
             ...config,
             throwOnError: resolveThrowOnError(config.throwOnError, false),
         }),

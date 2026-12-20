@@ -17,6 +17,7 @@ import TablerShield from "~icons/tabler/shield";
 import TablerShieldLock from "~icons/tabler/shield-lock";
 import TablerSwords from "~icons/tabler/swords";
 import TablerUser from "~icons/tabler/user";
+import TablerUsersGroup from "~icons/tabler/users-group";
 import type { LayoutLoad } from "./$types";
 
 export type FeatureFlag = "applicationsEnabled" | "cwlEnabled";
@@ -70,6 +71,7 @@ export const load: LayoutLoad = async ({ url }) => {
             requiredFeature: "applicationsEnabled",
         },
         { name: "CWL", icon: TablerSwords, href: "/dashboard/cwl", category: "General", requiredPerm: "cwl", requiredFeature: "cwlEnabled" },
+        { name: "Community", icon: TablerUsersGroup, href: "/dashboard/community", category: "General", requiredPerm: "cwl" },
         ...(user.apiAccess
             ? [{ name: "API Keys", icon: TablerKey, href: "/dashboard/api-keys", category: "Account", requiredPerm: "cwl" } satisfies NavigationLink]
             : []),

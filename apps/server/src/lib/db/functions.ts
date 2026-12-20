@@ -1075,7 +1075,7 @@ export async function getAdminUsers(
             .from(user)
             .leftJoin(account, discordJoin)
             .where(whereClause)
-            .orderBy(orderBy)
+            .orderBy(orderBy, asc(user.id))
             .limit(limit)
             .offset(offset),
         db

@@ -17,9 +17,11 @@
         getAnalyticsOverview,
         getAnalyticsUserJoins,
         getAuditLog,
+        getCommunityStorage,
         type GetAnalyticsAdminActivityResponse,
         type GetAnalyticsCwlSeasonOverviewResponse,
         type GetAnalyticsOverviewResponse,
+        type GetCommunityStorageResponse,
     } from "@repo/clashofclans-client";
     import { curveMonotoneX } from "d3-shape";
     import { AreaChart, BarChart } from "layerchart";
@@ -27,6 +29,7 @@
     import TablerArrowUpRight from "~icons/tabler/arrow-up-right";
     import TablerLock from "~icons/tabler/lock";
     import TablerLockOpen from "~icons/tabler/lock-open";
+    import TablerPhoto from "~icons/tabler/photo";
     import TablerTool from "~icons/tabler/tool";
     import type { PageProps } from "./$types";
 
@@ -42,6 +45,12 @@
     const AUDIT_DAYS = 14;
     const ACTIVITY_DAYS = 30;
 
+    let storage = $state<GetCommunityStorageResponse["data"] | null>();
+    function formatBytes(bytes: number) {
+        const units = ["B", "KB", "MB", "GB", "TB"];
+        const index = Math.min(units.length - 1, Math.floor(Math.log10(Math.max(bytes, 1)) / 3));
+        return `${(bytes / 1000 ** index).toLocaleString("en-US", { maximumFractionDigits: 2 })} ${units[index]}`;
+    }
     let overview = $state<Overview | null>(null);
     let currentSeason = $state<CwlSeason | null>(null);
     let season = $state<CwlSeason | null>(null);
@@ -62,6 +71,15 @@
     const shortDate = (d: Date) => d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
     const fmt = (n: number | null | undefined) => (n == null ? "–" : n.toLocaleString("en-US"));
     const sum = (points: DailyPoint[] | null) => points?.reduce((t, p) => t + p.count, 0) ?? null;
+
+    onMount(async () => {
+        try {
+            const response = await getCommunityStorage();
+            storage = response.data?.data ?? null;
+        } catch {
+            storage = null;
+        }
+    });
 
     onMount(async () => {
         const [o, s, list, j, a, act, log] = await Promise.allSettled([
@@ -328,6 +346,21 @@
                 </div>
             </a>
         {/each}
+        <div class="col-span-full flex flex-wrap items-center gap-x-4 gap-y-1 bg-stone-900 px-4 py-3 text-sm text-stone-400">
+            <span class="flex items-center gap-2 font-medium text-stone-200"><TablerPhoto class="size-4 text-stone-400" />Community base photos</span>
+            {#if storage === undefined}<span class="h-4 w-36 skeleton"></span>
+            {:else if storage}
+                <div class="flex flex-wrap items-center gap-x-3 tabular-nums">
+                    <span>
+                        <strong class="font-semibold text-stone-100">{fmt(storage.photos)}</strong>
+                        {storage.photos === 1 ? "photo" : "photos"}
+                    </span>
+                    <span class="border-l border-stone-700 pl-3" title="Includes thumbnails">
+                        <strong class="font-semibold text-stone-100">{formatBytes(storage.bytes)}</strong> used
+                    </span>
+                </div>
+            {:else}<span class="text-xs">Storage unavailable</span>{/if}
+        </div>
     </div>
 
     <div class="grid gap-4 xl:grid-cols-3">

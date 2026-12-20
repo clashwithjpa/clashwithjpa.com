@@ -1354,6 +1354,1767 @@ export const getJPACwlClansResponseSchema = getJPACwlClansStatus200Schema;
 
 export const getJPACwlClansErrorSchema = getJPACwlClansStatus500Schema;
 
+export const getCommunityPostsQueryKindSchema = z.enum(["army", "base"]).optional();
+
+export const getCommunityPostsQueryTownHallSchema = z.int().min(1).max(99).optional();
+
+export const getCommunityPostsQueryMineSchema = z.enum(["true", "false"]).optional();
+
+export const getCommunityPostsQuerySortSchema = z.enum(["newest", "liked"]).optional();
+
+export const getCommunityPostsQuerySearchSchema = z.string().max(100).optional();
+
+export const getCommunityPostsQueryLayoutTypeSchema = z.enum(["HV", "WB"]).optional();
+
+export const getCommunityPostsQueryCursorSchema = z
+    .string()
+    .regex(/^\d{13}:[1-9]\d{0,9}(?::\d{1,10})?$/)
+    .optional();
+
+export const getCommunityPostsStatus200Schema = z.strictObject({
+    success: z.literal(true),
+    data: z.strictObject({
+        posts: z.array(
+            z.strictObject({
+                kind: z.enum(["army", "base"]),
+                link: z.string(),
+                townHall: z.number().nullable(),
+                layoutType: z.union([z.enum(["HV", "WB"]), z.null().nullable()]),
+                army: z.union([
+                    z.strictObject({
+                        heroes: z.array(
+                            z.strictObject({
+                                id: z.number(),
+                                name: z.string(),
+                                icon: z.string().nullable(),
+                                mode: z.number().nullable(),
+                                pet: z.union([
+                                    z.strictObject({
+                                        id: z.number(),
+                                        name: z.string(),
+                                        icon: z.string().nullable(),
+                                    }),
+                                    z.null().nullable(),
+                                ]),
+                                equipment: z.array(
+                                    z.strictObject({
+                                        id: z.number(),
+                                        name: z.string(),
+                                        icon: z.string().nullable(),
+                                    }),
+                                ),
+                            }),
+                        ),
+                        main: z.strictObject({
+                            troops: z.array(
+                                z.strictObject({
+                                    id: z.number(),
+                                    name: z.string(),
+                                    icon: z.string().nullable(),
+                                    count: z.number(),
+                                }),
+                            ),
+                            siege: z.array(
+                                z.strictObject({
+                                    id: z.number(),
+                                    name: z.string(),
+                                    icon: z.string().nullable(),
+                                    count: z.number(),
+                                }),
+                            ),
+                            spells: z.array(
+                                z.strictObject({
+                                    id: z.number(),
+                                    name: z.string(),
+                                    icon: z.string().nullable(),
+                                    count: z.number(),
+                                }),
+                            ),
+                            troopSpace: z.number().nullable(),
+                            spellSpace: z.number().nullable(),
+                        }),
+                        castle: z.strictObject({
+                            troops: z.array(
+                                z.strictObject({
+                                    id: z.number(),
+                                    name: z.string(),
+                                    icon: z.string().nullable(),
+                                    count: z.number(),
+                                }),
+                            ),
+                            siege: z.array(
+                                z.strictObject({
+                                    id: z.number(),
+                                    name: z.string(),
+                                    icon: z.string().nullable(),
+                                    count: z.number(),
+                                }),
+                            ),
+                            spells: z.array(
+                                z.strictObject({
+                                    id: z.number(),
+                                    name: z.string(),
+                                    icon: z.string().nullable(),
+                                    count: z.number(),
+                                }),
+                            ),
+                            troopSpace: z.number().nullable(),
+                            spellSpace: z.number().nullable(),
+                        }),
+                        unknown: z.array(
+                            z.strictObject({
+                                section: z.string(),
+                                id: z.number(),
+                            }),
+                        ),
+                    }),
+                    z.null().nullable(),
+                ]),
+                id: z.number(),
+                revision: z.int().max(2147483647).gt(0),
+                title: z.string(),
+                notesMarkdown: z.string(),
+                createdAt: z.string(),
+                updatedAt: z.string(),
+                visibility: z.enum(["published", "hidden"]),
+                author: z.string(),
+                mine: z.boolean(),
+                pinnedAt: z.string().nullable(),
+                likeCount: z.number(),
+                liked: z.boolean(),
+                commentCount: z.number(),
+                reports: z.array(
+                    z.strictObject({
+                        reason: z.enum(["broken_link", "mismatched_image", "abuse"]),
+                        postRevision: z.number(),
+                        count: z.number(),
+                    }),
+                ),
+            }),
+        ),
+        cursor: z.string().nullable(),
+    }),
+});
+
+export const getCommunityPostsStatus400Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const getCommunityPostsStatus401Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const getCommunityPostsStatus403Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const getCommunityPostsStatus404Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const getCommunityPostsStatus409Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const getCommunityPostsStatus413Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const getCommunityPostsStatus429Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const getCommunityPostsResponseSchema = getCommunityPostsStatus200Schema;
+
+export const getCommunityPostsErrorSchema = z.union([
+    getCommunityPostsStatus400Schema,
+    getCommunityPostsStatus401Schema,
+    getCommunityPostsStatus403Schema,
+    getCommunityPostsStatus404Schema,
+    getCommunityPostsStatus409Schema,
+    getCommunityPostsStatus413Schema,
+    getCommunityPostsStatus429Schema,
+]);
+
+export const getCommunityPostsQuerySchema = z.object({
+    kind: getCommunityPostsQueryKindSchema,
+    townHall: getCommunityPostsQueryTownHallSchema,
+    mine: getCommunityPostsQueryMineSchema,
+    sort: getCommunityPostsQuerySortSchema,
+    search: getCommunityPostsQuerySearchSchema,
+    layoutType: getCommunityPostsQueryLayoutTypeSchema,
+    cursor: getCommunityPostsQueryCursorSchema,
+});
+
+export const createCommunityPostStatus200Schema = z.strictObject({
+    success: z.literal(true),
+    data: z.strictObject({
+        id: z.number(),
+    }),
+});
+
+export const createCommunityPostStatus400Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const createCommunityPostStatus401Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const createCommunityPostStatus403Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const createCommunityPostStatus404Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const createCommunityPostStatus409Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const createCommunityPostStatus413Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const createCommunityPostStatus429Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const createCommunityPostResponseSchema = createCommunityPostStatus200Schema;
+
+export const createCommunityPostErrorSchema = z.union([
+    createCommunityPostStatus400Schema,
+    createCommunityPostStatus401Schema,
+    createCommunityPostStatus403Schema,
+    createCommunityPostStatus404Schema,
+    createCommunityPostStatus409Schema,
+    createCommunityPostStatus413Schema,
+    createCommunityPostStatus429Schema,
+]);
+
+export const createCommunityPostBodySchema = z.strictObject({
+    link: z.string().max(2048),
+    title: z.string().min(1).max(100),
+    notesMarkdown: z.string().max(4000).optional().default(""),
+    townHall: z.union([z.int().min(1).max(99), z.null().nullable()]).optional(),
+    /**
+     * Base64-encoded JPEG, PNG or WebP, up to 5 MB
+     */
+    screenshot: z.string().min(4).max(6990508).optional(),
+});
+
+export const getCommunityReviewQueryKindSchema = z.enum(["army", "base"]).optional();
+
+export const getCommunityReviewQueryTownHallSchema = z.int().min(1).max(99).optional();
+
+export const getCommunityReviewQueryMineSchema = z.enum(["true", "false"]).optional();
+
+export const getCommunityReviewQuerySortSchema = z.enum(["newest", "liked"]).optional();
+
+export const getCommunityReviewQuerySearchSchema = z.string().max(100).optional();
+
+export const getCommunityReviewQueryLayoutTypeSchema = z.enum(["HV", "WB"]).optional();
+
+export const getCommunityReviewQueryCursorSchema = z
+    .string()
+    .regex(/^\d{13}:[1-9]\d{0,9}(?::\d{1,10})?$/)
+    .optional();
+
+export const getCommunityReviewStatus200Schema = z.strictObject({
+    success: z.literal(true),
+    data: z.strictObject({
+        posts: z.array(
+            z.strictObject({
+                kind: z.enum(["army", "base"]),
+                link: z.string(),
+                townHall: z.number().nullable(),
+                layoutType: z.union([z.enum(["HV", "WB"]), z.null().nullable()]),
+                army: z.union([
+                    z.strictObject({
+                        heroes: z.array(
+                            z.strictObject({
+                                id: z.number(),
+                                name: z.string(),
+                                icon: z.string().nullable(),
+                                mode: z.number().nullable(),
+                                pet: z.union([
+                                    z.strictObject({
+                                        id: z.number(),
+                                        name: z.string(),
+                                        icon: z.string().nullable(),
+                                    }),
+                                    z.null().nullable(),
+                                ]),
+                                equipment: z.array(
+                                    z.strictObject({
+                                        id: z.number(),
+                                        name: z.string(),
+                                        icon: z.string().nullable(),
+                                    }),
+                                ),
+                            }),
+                        ),
+                        main: z.strictObject({
+                            troops: z.array(
+                                z.strictObject({
+                                    id: z.number(),
+                                    name: z.string(),
+                                    icon: z.string().nullable(),
+                                    count: z.number(),
+                                }),
+                            ),
+                            siege: z.array(
+                                z.strictObject({
+                                    id: z.number(),
+                                    name: z.string(),
+                                    icon: z.string().nullable(),
+                                    count: z.number(),
+                                }),
+                            ),
+                            spells: z.array(
+                                z.strictObject({
+                                    id: z.number(),
+                                    name: z.string(),
+                                    icon: z.string().nullable(),
+                                    count: z.number(),
+                                }),
+                            ),
+                            troopSpace: z.number().nullable(),
+                            spellSpace: z.number().nullable(),
+                        }),
+                        castle: z.strictObject({
+                            troops: z.array(
+                                z.strictObject({
+                                    id: z.number(),
+                                    name: z.string(),
+                                    icon: z.string().nullable(),
+                                    count: z.number(),
+                                }),
+                            ),
+                            siege: z.array(
+                                z.strictObject({
+                                    id: z.number(),
+                                    name: z.string(),
+                                    icon: z.string().nullable(),
+                                    count: z.number(),
+                                }),
+                            ),
+                            spells: z.array(
+                                z.strictObject({
+                                    id: z.number(),
+                                    name: z.string(),
+                                    icon: z.string().nullable(),
+                                    count: z.number(),
+                                }),
+                            ),
+                            troopSpace: z.number().nullable(),
+                            spellSpace: z.number().nullable(),
+                        }),
+                        unknown: z.array(
+                            z.strictObject({
+                                section: z.string(),
+                                id: z.number(),
+                            }),
+                        ),
+                    }),
+                    z.null().nullable(),
+                ]),
+                id: z.number(),
+                revision: z.int().max(2147483647).gt(0),
+                title: z.string(),
+                notesMarkdown: z.string(),
+                createdAt: z.string(),
+                updatedAt: z.string(),
+                visibility: z.enum(["published", "hidden"]),
+                author: z.string(),
+                mine: z.boolean(),
+                pinnedAt: z.string().nullable(),
+                likeCount: z.number(),
+                liked: z.boolean(),
+                commentCount: z.number(),
+                reports: z.array(
+                    z.strictObject({
+                        reason: z.enum(["broken_link", "mismatched_image", "abuse"]),
+                        postRevision: z.number(),
+                        count: z.number(),
+                    }),
+                ),
+            }),
+        ),
+        cursor: z.string().nullable(),
+    }),
+});
+
+export const getCommunityReviewStatus400Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const getCommunityReviewStatus401Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const getCommunityReviewStatus403Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const getCommunityReviewStatus404Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const getCommunityReviewStatus409Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const getCommunityReviewStatus413Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const getCommunityReviewStatus429Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const getCommunityReviewResponseSchema = getCommunityReviewStatus200Schema;
+
+export const getCommunityReviewErrorSchema = z.union([
+    getCommunityReviewStatus400Schema,
+    getCommunityReviewStatus401Schema,
+    getCommunityReviewStatus403Schema,
+    getCommunityReviewStatus404Schema,
+    getCommunityReviewStatus409Schema,
+    getCommunityReviewStatus413Schema,
+    getCommunityReviewStatus429Schema,
+]);
+
+export const getCommunityReviewQuerySchema = z.object({
+    kind: getCommunityReviewQueryKindSchema,
+    townHall: getCommunityReviewQueryTownHallSchema,
+    mine: getCommunityReviewQueryMineSchema,
+    sort: getCommunityReviewQuerySortSchema,
+    search: getCommunityReviewQuerySearchSchema,
+    layoutType: getCommunityReviewQueryLayoutTypeSchema,
+    cursor: getCommunityReviewQueryCursorSchema,
+});
+
+export const getCommunityPostPathIdSchema = z.int().max(2147483647).gt(0);
+
+export const getCommunityPostStatus200Schema = z.strictObject({
+    success: z.literal(true),
+    data: z.strictObject({
+        kind: z.enum(["army", "base"]),
+        link: z.string(),
+        townHall: z.number().nullable(),
+        layoutType: z.union([z.enum(["HV", "WB"]), z.null().nullable()]),
+        army: z.union([
+            z.strictObject({
+                heroes: z.array(
+                    z.strictObject({
+                        id: z.number(),
+                        name: z.string(),
+                        icon: z.string().nullable(),
+                        mode: z.number().nullable(),
+                        pet: z.union([
+                            z.strictObject({
+                                id: z.number(),
+                                name: z.string(),
+                                icon: z.string().nullable(),
+                            }),
+                            z.null().nullable(),
+                        ]),
+                        equipment: z.array(
+                            z.strictObject({
+                                id: z.number(),
+                                name: z.string(),
+                                icon: z.string().nullable(),
+                            }),
+                        ),
+                    }),
+                ),
+                main: z.strictObject({
+                    troops: z.array(
+                        z.strictObject({
+                            id: z.number(),
+                            name: z.string(),
+                            icon: z.string().nullable(),
+                            count: z.number(),
+                        }),
+                    ),
+                    siege: z.array(
+                        z.strictObject({
+                            id: z.number(),
+                            name: z.string(),
+                            icon: z.string().nullable(),
+                            count: z.number(),
+                        }),
+                    ),
+                    spells: z.array(
+                        z.strictObject({
+                            id: z.number(),
+                            name: z.string(),
+                            icon: z.string().nullable(),
+                            count: z.number(),
+                        }),
+                    ),
+                    troopSpace: z.number().nullable(),
+                    spellSpace: z.number().nullable(),
+                }),
+                castle: z.strictObject({
+                    troops: z.array(
+                        z.strictObject({
+                            id: z.number(),
+                            name: z.string(),
+                            icon: z.string().nullable(),
+                            count: z.number(),
+                        }),
+                    ),
+                    siege: z.array(
+                        z.strictObject({
+                            id: z.number(),
+                            name: z.string(),
+                            icon: z.string().nullable(),
+                            count: z.number(),
+                        }),
+                    ),
+                    spells: z.array(
+                        z.strictObject({
+                            id: z.number(),
+                            name: z.string(),
+                            icon: z.string().nullable(),
+                            count: z.number(),
+                        }),
+                    ),
+                    troopSpace: z.number().nullable(),
+                    spellSpace: z.number().nullable(),
+                }),
+                unknown: z.array(
+                    z.strictObject({
+                        section: z.string(),
+                        id: z.number(),
+                    }),
+                ),
+            }),
+            z.null().nullable(),
+        ]),
+        id: z.number(),
+        revision: z.int().max(2147483647).gt(0),
+        title: z.string(),
+        notesMarkdown: z.string(),
+        createdAt: z.string(),
+        updatedAt: z.string(),
+        visibility: z.enum(["published", "hidden"]),
+        author: z.string(),
+        mine: z.boolean(),
+        pinnedAt: z.string().nullable(),
+        likeCount: z.number(),
+        liked: z.boolean(),
+        commentCount: z.number(),
+        reports: z.array(
+            z.strictObject({
+                reason: z.enum(["broken_link", "mismatched_image", "abuse"]),
+                postRevision: z.number(),
+                count: z.number(),
+            }),
+        ),
+    }),
+});
+
+export const getCommunityPostStatus400Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const getCommunityPostStatus401Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const getCommunityPostStatus403Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const getCommunityPostStatus404Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const getCommunityPostStatus409Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const getCommunityPostStatus413Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const getCommunityPostStatus429Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const getCommunityPostResponseSchema = getCommunityPostStatus200Schema;
+
+export const getCommunityPostErrorSchema = z.union([
+    getCommunityPostStatus400Schema,
+    getCommunityPostStatus401Schema,
+    getCommunityPostStatus403Schema,
+    getCommunityPostStatus404Schema,
+    getCommunityPostStatus409Schema,
+    getCommunityPostStatus413Schema,
+    getCommunityPostStatus429Schema,
+]);
+
+export const getCommunityPostPathSchema = z.object({
+    id: getCommunityPostPathIdSchema,
+});
+
+export const updateCommunityPostPathIdSchema = z.int().max(2147483647).gt(0);
+
+export const updateCommunityPostStatus200Schema = z.strictObject({
+    success: z.literal(true),
+    data: z.strictObject({
+        id: z.number(),
+    }),
+});
+
+export const updateCommunityPostStatus400Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const updateCommunityPostStatus401Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const updateCommunityPostStatus403Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const updateCommunityPostStatus404Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const updateCommunityPostStatus409Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const updateCommunityPostStatus413Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const updateCommunityPostStatus429Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const updateCommunityPostResponseSchema = updateCommunityPostStatus200Schema;
+
+export const updateCommunityPostErrorSchema = z.union([
+    updateCommunityPostStatus400Schema,
+    updateCommunityPostStatus401Schema,
+    updateCommunityPostStatus403Schema,
+    updateCommunityPostStatus404Schema,
+    updateCommunityPostStatus409Schema,
+    updateCommunityPostStatus413Schema,
+    updateCommunityPostStatus429Schema,
+]);
+
+export const updateCommunityPostBodySchema = z.strictObject({
+    link: z.string().max(2048),
+    title: z.string().min(1).max(100),
+    notesMarkdown: z.string().max(4000).optional().default(""),
+    townHall: z.union([z.int().min(1).max(99), z.null().nullable()]).optional(),
+    /**
+     * Base64-encoded JPEG, PNG or WebP, up to 5 MB
+     */
+    screenshot: z.string().min(4).max(6990508).optional(),
+    revision: z.int().max(2147483647).gt(0),
+});
+
+export const updateCommunityPostPathSchema = z.object({
+    id: updateCommunityPostPathIdSchema,
+});
+
+export const deleteCommunityPostPathIdSchema = z.int().max(2147483647).gt(0);
+
+export const deleteCommunityPostQueryRevisionSchema = z.int().max(2147483647).gt(0);
+
+export const deleteCommunityPostStatus200Schema = z.strictObject({
+    success: z.literal(true),
+    data: z.strictObject({
+        id: z.number(),
+    }),
+});
+
+export const deleteCommunityPostStatus400Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const deleteCommunityPostStatus401Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const deleteCommunityPostStatus403Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const deleteCommunityPostStatus404Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const deleteCommunityPostStatus409Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const deleteCommunityPostStatus413Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const deleteCommunityPostStatus429Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const deleteCommunityPostResponseSchema = deleteCommunityPostStatus200Schema;
+
+export const deleteCommunityPostErrorSchema = z.union([
+    deleteCommunityPostStatus400Schema,
+    deleteCommunityPostStatus401Schema,
+    deleteCommunityPostStatus403Schema,
+    deleteCommunityPostStatus404Schema,
+    deleteCommunityPostStatus409Schema,
+    deleteCommunityPostStatus413Schema,
+    deleteCommunityPostStatus429Schema,
+]);
+
+export const deleteCommunityPostPathSchema = z.object({
+    id: deleteCommunityPostPathIdSchema,
+});
+
+export const deleteCommunityPostQuerySchema = z.object({
+    revision: deleteCommunityPostQueryRevisionSchema,
+});
+
+export const previewCommunityLinkStatus200Schema = z.strictObject({
+    success: z.literal(true),
+    data: z.strictObject({
+        kind: z.enum(["army", "base"]),
+        link: z.string(),
+        townHall: z.number().nullable(),
+        layoutType: z.union([z.enum(["HV", "WB"]), z.null().nullable()]),
+        army: z.union([
+            z.strictObject({
+                heroes: z.array(
+                    z.strictObject({
+                        id: z.number(),
+                        name: z.string(),
+                        icon: z.string().nullable(),
+                        mode: z.number().nullable(),
+                        pet: z.union([
+                            z.strictObject({
+                                id: z.number(),
+                                name: z.string(),
+                                icon: z.string().nullable(),
+                            }),
+                            z.null().nullable(),
+                        ]),
+                        equipment: z.array(
+                            z.strictObject({
+                                id: z.number(),
+                                name: z.string(),
+                                icon: z.string().nullable(),
+                            }),
+                        ),
+                    }),
+                ),
+                main: z.strictObject({
+                    troops: z.array(
+                        z.strictObject({
+                            id: z.number(),
+                            name: z.string(),
+                            icon: z.string().nullable(),
+                            count: z.number(),
+                        }),
+                    ),
+                    siege: z.array(
+                        z.strictObject({
+                            id: z.number(),
+                            name: z.string(),
+                            icon: z.string().nullable(),
+                            count: z.number(),
+                        }),
+                    ),
+                    spells: z.array(
+                        z.strictObject({
+                            id: z.number(),
+                            name: z.string(),
+                            icon: z.string().nullable(),
+                            count: z.number(),
+                        }),
+                    ),
+                    troopSpace: z.number().nullable(),
+                    spellSpace: z.number().nullable(),
+                }),
+                castle: z.strictObject({
+                    troops: z.array(
+                        z.strictObject({
+                            id: z.number(),
+                            name: z.string(),
+                            icon: z.string().nullable(),
+                            count: z.number(),
+                        }),
+                    ),
+                    siege: z.array(
+                        z.strictObject({
+                            id: z.number(),
+                            name: z.string(),
+                            icon: z.string().nullable(),
+                            count: z.number(),
+                        }),
+                    ),
+                    spells: z.array(
+                        z.strictObject({
+                            id: z.number(),
+                            name: z.string(),
+                            icon: z.string().nullable(),
+                            count: z.number(),
+                        }),
+                    ),
+                    troopSpace: z.number().nullable(),
+                    spellSpace: z.number().nullable(),
+                }),
+                unknown: z.array(
+                    z.strictObject({
+                        section: z.string(),
+                        id: z.number(),
+                    }),
+                ),
+            }),
+            z.null().nullable(),
+        ]),
+        duplicate: z.boolean(),
+    }),
+});
+
+export const previewCommunityLinkStatus400Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const previewCommunityLinkStatus401Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const previewCommunityLinkStatus403Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const previewCommunityLinkStatus404Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const previewCommunityLinkStatus409Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const previewCommunityLinkStatus413Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const previewCommunityLinkStatus429Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const previewCommunityLinkResponseSchema = previewCommunityLinkStatus200Schema;
+
+export const previewCommunityLinkErrorSchema = z.union([
+    previewCommunityLinkStatus400Schema,
+    previewCommunityLinkStatus401Schema,
+    previewCommunityLinkStatus403Schema,
+    previewCommunityLinkStatus404Schema,
+    previewCommunityLinkStatus409Schema,
+    previewCommunityLinkStatus413Schema,
+    previewCommunityLinkStatus429Schema,
+]);
+
+export const previewCommunityLinkBodySchema = z.object({
+    link: z.string().max(2048),
+});
+
+export const getCommunityMediaPathIdSchema = z.int().max(2147483647).gt(0);
+
+export const getCommunityMediaPathSizeSchema = z.enum(["thumbnail", "full"]);
+
+export const getCommunityMediaStatus200Schema = z.instanceof(Blob);
+
+export const getCommunityMediaStatus400Schema = z.object({
+    success: z.literal(false),
+    error: z.array(z.unknown()),
+    data: z.unknown(),
+});
+
+export const getCommunityMediaResponseSchema = getCommunityMediaStatus200Schema;
+
+export const getCommunityMediaErrorSchema = getCommunityMediaStatus400Schema;
+
+export const getCommunityMediaPathSchema = z.object({
+    id: getCommunityMediaPathIdSchema,
+    size: getCommunityMediaPathSizeSchema,
+});
+
+export const reportCommunityPostPathIdSchema = z.int().max(2147483647).gt(0);
+
+export const reportCommunityPostStatus200Schema = z.strictObject({
+    success: z.literal(true),
+    data: z.strictObject({
+        id: z.number(),
+    }),
+});
+
+export const reportCommunityPostStatus400Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const reportCommunityPostStatus401Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const reportCommunityPostStatus403Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const reportCommunityPostStatus404Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const reportCommunityPostStatus409Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const reportCommunityPostStatus413Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const reportCommunityPostStatus429Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const reportCommunityPostResponseSchema = reportCommunityPostStatus200Schema;
+
+export const reportCommunityPostErrorSchema = z.union([
+    reportCommunityPostStatus400Schema,
+    reportCommunityPostStatus401Schema,
+    reportCommunityPostStatus403Schema,
+    reportCommunityPostStatus404Schema,
+    reportCommunityPostStatus409Schema,
+    reportCommunityPostStatus413Schema,
+    reportCommunityPostStatus429Schema,
+]);
+
+export const reportCommunityPostBodySchema = z.strictObject({
+    reason: z.enum(["broken_link", "mismatched_image", "abuse"]),
+    revision: z.int().max(2147483647).gt(0),
+});
+
+export const reportCommunityPostPathSchema = z.object({
+    id: reportCommunityPostPathIdSchema,
+});
+
+export const moderateCommunityPostPathIdSchema = z.int().max(2147483647).gt(0);
+
+export const moderateCommunityPostStatus200Schema = z.strictObject({
+    success: z.literal(true),
+    data: z.strictObject({
+        id: z.number(),
+    }),
+});
+
+export const moderateCommunityPostStatus400Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const moderateCommunityPostStatus401Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const moderateCommunityPostStatus403Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const moderateCommunityPostStatus404Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const moderateCommunityPostStatus409Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const moderateCommunityPostStatus413Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const moderateCommunityPostStatus429Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const moderateCommunityPostResponseSchema = moderateCommunityPostStatus200Schema;
+
+export const moderateCommunityPostErrorSchema = z.union([
+    moderateCommunityPostStatus400Schema,
+    moderateCommunityPostStatus401Schema,
+    moderateCommunityPostStatus403Schema,
+    moderateCommunityPostStatus404Schema,
+    moderateCommunityPostStatus409Schema,
+    moderateCommunityPostStatus413Schema,
+    moderateCommunityPostStatus429Schema,
+]);
+
+export const moderateCommunityPostBodySchema = z.strictObject({
+    action: z.enum(["hide", "restore", "resolve"]),
+    revision: z.int().max(2147483647).gt(0),
+});
+
+export const moderateCommunityPostPathSchema = z.object({
+    id: moderateCommunityPostPathIdSchema,
+});
+
+export const setCommunityLikePathIdSchema = z.int().max(2147483647).gt(0);
+
+export const setCommunityLikeStatus200Schema = z.strictObject({
+    success: z.literal(true),
+    data: z.strictObject({
+        liked: z.boolean(),
+        likeCount: z.number(),
+    }),
+});
+
+export const setCommunityLikeStatus400Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const setCommunityLikeStatus401Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const setCommunityLikeStatus403Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const setCommunityLikeStatus404Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const setCommunityLikeStatus409Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const setCommunityLikeStatus413Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const setCommunityLikeStatus429Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const setCommunityLikeResponseSchema = setCommunityLikeStatus200Schema;
+
+export const setCommunityLikeErrorSchema = z.union([
+    setCommunityLikeStatus400Schema,
+    setCommunityLikeStatus401Schema,
+    setCommunityLikeStatus403Schema,
+    setCommunityLikeStatus404Schema,
+    setCommunityLikeStatus409Schema,
+    setCommunityLikeStatus413Schema,
+    setCommunityLikeStatus429Schema,
+]);
+
+export const setCommunityLikeBodySchema = z.strictObject({
+    liked: z.boolean(),
+});
+
+export const setCommunityLikePathSchema = z.object({
+    id: setCommunityLikePathIdSchema,
+});
+
+export const setCommunityPinPathIdSchema = z.int().max(2147483647).gt(0);
+
+export const setCommunityPinStatus200Schema = z.strictObject({
+    success: z.literal(true),
+    data: z.strictObject({
+        id: z.number(),
+    }),
+});
+
+export const setCommunityPinStatus400Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const setCommunityPinStatus401Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const setCommunityPinStatus403Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const setCommunityPinStatus404Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const setCommunityPinStatus409Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const setCommunityPinStatus413Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const setCommunityPinStatus429Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const setCommunityPinResponseSchema = setCommunityPinStatus200Schema;
+
+export const setCommunityPinErrorSchema = z.union([
+    setCommunityPinStatus400Schema,
+    setCommunityPinStatus401Schema,
+    setCommunityPinStatus403Schema,
+    setCommunityPinStatus404Schema,
+    setCommunityPinStatus409Schema,
+    setCommunityPinStatus413Schema,
+    setCommunityPinStatus429Schema,
+]);
+
+export const setCommunityPinBodySchema = z.strictObject({
+    pinned: z.boolean(),
+    revision: z.int().max(2147483647).gt(0),
+    expectedPinnedAt: z.union([z.iso.datetime(), z.null().nullable()]),
+});
+
+export const setCommunityPinPathSchema = z.object({
+    id: setCommunityPinPathIdSchema,
+});
+
+export const getCommunityStorageStatus200Schema = z.strictObject({
+    success: z.literal(true),
+    data: z.strictObject({
+        photos: z.number(),
+        bytes: z.number(),
+    }),
+});
+
+export const getCommunityStorageStatus400Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const getCommunityStorageStatus401Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const getCommunityStorageStatus403Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const getCommunityStorageStatus404Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const getCommunityStorageStatus409Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const getCommunityStorageStatus413Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const getCommunityStorageStatus429Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const getCommunityStorageResponseSchema = getCommunityStorageStatus200Schema;
+
+export const getCommunityStorageErrorSchema = z.union([
+    getCommunityStorageStatus400Schema,
+    getCommunityStorageStatus401Schema,
+    getCommunityStorageStatus403Schema,
+    getCommunityStorageStatus404Schema,
+    getCommunityStorageStatus409Schema,
+    getCommunityStorageStatus413Schema,
+    getCommunityStorageStatus429Schema,
+]);
+
+export const getCommunityCommentsPathIdSchema = z.int().max(2147483647).gt(0);
+
+export const getCommunityCommentsQueryCursorSchema = z.int().max(2147483647).gt(0).optional();
+
+export const getCommunityCommentsStatus200Schema = z.strictObject({
+    success: z.literal(true),
+    data: z.strictObject({
+        comments: z.array(
+            z.strictObject({
+                id: z.number(),
+                postId: z.number(),
+                postTitle: z.string(),
+                author: z.string(),
+                mine: z.boolean(),
+                revision: z.int().max(2147483647).gt(0),
+                visibility: z.enum(["published", "hidden"]),
+                content: z.string(),
+                createdAt: z.string(),
+                updatedAt: z.string(),
+                reportCount: z.number(),
+                changedSinceReport: z.boolean(),
+            }),
+        ),
+        cursor: z.number().nullable(),
+    }),
+});
+
+export const getCommunityCommentsStatus400Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const getCommunityCommentsStatus401Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const getCommunityCommentsStatus403Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const getCommunityCommentsStatus404Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const getCommunityCommentsStatus409Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const getCommunityCommentsStatus413Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const getCommunityCommentsStatus429Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const getCommunityCommentsResponseSchema = getCommunityCommentsStatus200Schema;
+
+export const getCommunityCommentsErrorSchema = z.union([
+    getCommunityCommentsStatus400Schema,
+    getCommunityCommentsStatus401Schema,
+    getCommunityCommentsStatus403Schema,
+    getCommunityCommentsStatus404Schema,
+    getCommunityCommentsStatus409Schema,
+    getCommunityCommentsStatus413Schema,
+    getCommunityCommentsStatus429Schema,
+]);
+
+export const getCommunityCommentsPathSchema = z.object({
+    id: getCommunityCommentsPathIdSchema,
+});
+
+export const getCommunityCommentsQuerySchema = z.object({
+    cursor: getCommunityCommentsQueryCursorSchema,
+});
+
+export const createCommunityCommentPathIdSchema = z.int().max(2147483647).gt(0);
+
+export const createCommunityCommentStatus200Schema = z.strictObject({
+    success: z.literal(true),
+    data: z.strictObject({
+        id: z.number(),
+        commentCount: z.number(),
+    }),
+});
+
+export const createCommunityCommentStatus400Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const createCommunityCommentStatus401Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const createCommunityCommentStatus403Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const createCommunityCommentStatus404Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const createCommunityCommentStatus409Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const createCommunityCommentStatus413Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const createCommunityCommentStatus429Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const createCommunityCommentResponseSchema = createCommunityCommentStatus200Schema;
+
+export const createCommunityCommentErrorSchema = z.union([
+    createCommunityCommentStatus400Schema,
+    createCommunityCommentStatus401Schema,
+    createCommunityCommentStatus403Schema,
+    createCommunityCommentStatus404Schema,
+    createCommunityCommentStatus409Schema,
+    createCommunityCommentStatus413Schema,
+    createCommunityCommentStatus429Schema,
+]);
+
+export const createCommunityCommentBodySchema = z.strictObject({
+    content: z.string().min(1).max(1000),
+});
+
+export const createCommunityCommentPathSchema = z.object({
+    id: createCommunityCommentPathIdSchema,
+});
+
+export const getCommunityCommentReviewQueryCursorSchema = z.int().max(2147483647).gt(0).optional();
+
+export const getCommunityCommentReviewStatus200Schema = z.strictObject({
+    success: z.literal(true),
+    data: z.strictObject({
+        comments: z.array(
+            z.strictObject({
+                id: z.number(),
+                postId: z.number(),
+                postTitle: z.string(),
+                author: z.string(),
+                mine: z.boolean(),
+                revision: z.int().max(2147483647).gt(0),
+                visibility: z.enum(["published", "hidden"]),
+                content: z.string(),
+                createdAt: z.string(),
+                updatedAt: z.string(),
+                reportCount: z.number(),
+                changedSinceReport: z.boolean(),
+            }),
+        ),
+        cursor: z.number().nullable(),
+    }),
+});
+
+export const getCommunityCommentReviewStatus400Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const getCommunityCommentReviewStatus401Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const getCommunityCommentReviewStatus403Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const getCommunityCommentReviewStatus404Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const getCommunityCommentReviewStatus409Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const getCommunityCommentReviewStatus413Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const getCommunityCommentReviewStatus429Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const getCommunityCommentReviewResponseSchema = getCommunityCommentReviewStatus200Schema;
+
+export const getCommunityCommentReviewErrorSchema = z.union([
+    getCommunityCommentReviewStatus400Schema,
+    getCommunityCommentReviewStatus401Schema,
+    getCommunityCommentReviewStatus403Schema,
+    getCommunityCommentReviewStatus404Schema,
+    getCommunityCommentReviewStatus409Schema,
+    getCommunityCommentReviewStatus413Schema,
+    getCommunityCommentReviewStatus429Schema,
+]);
+
+export const getCommunityCommentReviewQuerySchema = z.object({
+    cursor: getCommunityCommentReviewQueryCursorSchema,
+});
+
+export const updateCommunityCommentPathIdSchema = z.int().max(2147483647).gt(0);
+
+export const updateCommunityCommentPathCommentIdSchema = z.int().max(2147483647).gt(0);
+
+export const updateCommunityCommentStatus200Schema = z.strictObject({
+    success: z.literal(true),
+    data: z.strictObject({
+        id: z.number(),
+        commentCount: z.number(),
+    }),
+});
+
+export const updateCommunityCommentStatus400Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const updateCommunityCommentStatus401Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const updateCommunityCommentStatus403Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const updateCommunityCommentStatus404Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const updateCommunityCommentStatus409Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const updateCommunityCommentStatus413Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const updateCommunityCommentStatus429Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const updateCommunityCommentResponseSchema = updateCommunityCommentStatus200Schema;
+
+export const updateCommunityCommentErrorSchema = z.union([
+    updateCommunityCommentStatus400Schema,
+    updateCommunityCommentStatus401Schema,
+    updateCommunityCommentStatus403Schema,
+    updateCommunityCommentStatus404Schema,
+    updateCommunityCommentStatus409Schema,
+    updateCommunityCommentStatus413Schema,
+    updateCommunityCommentStatus429Schema,
+]);
+
+export const updateCommunityCommentBodySchema = z.strictObject({
+    content: z.string().min(1).max(1000),
+    revision: z.int().max(2147483647).gt(0),
+});
+
+export const updateCommunityCommentPathSchema = z.object({
+    id: updateCommunityCommentPathIdSchema,
+    commentId: updateCommunityCommentPathCommentIdSchema,
+});
+
+export const deleteCommunityCommentPathIdSchema = z.int().max(2147483647).gt(0);
+
+export const deleteCommunityCommentPathCommentIdSchema = z.int().max(2147483647).gt(0);
+
+export const deleteCommunityCommentQueryRevisionSchema = z.int().max(2147483647).gt(0);
+
+export const deleteCommunityCommentStatus200Schema = z.strictObject({
+    success: z.literal(true),
+    data: z.strictObject({
+        id: z.number(),
+        commentCount: z.number(),
+    }),
+});
+
+export const deleteCommunityCommentStatus400Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const deleteCommunityCommentStatus401Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const deleteCommunityCommentStatus403Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const deleteCommunityCommentStatus404Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const deleteCommunityCommentStatus409Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const deleteCommunityCommentStatus413Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const deleteCommunityCommentStatus429Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const deleteCommunityCommentResponseSchema = deleteCommunityCommentStatus200Schema;
+
+export const deleteCommunityCommentErrorSchema = z.union([
+    deleteCommunityCommentStatus400Schema,
+    deleteCommunityCommentStatus401Schema,
+    deleteCommunityCommentStatus403Schema,
+    deleteCommunityCommentStatus404Schema,
+    deleteCommunityCommentStatus409Schema,
+    deleteCommunityCommentStatus413Schema,
+    deleteCommunityCommentStatus429Schema,
+]);
+
+export const deleteCommunityCommentPathSchema = z.object({
+    id: deleteCommunityCommentPathIdSchema,
+    commentId: deleteCommunityCommentPathCommentIdSchema,
+});
+
+export const deleteCommunityCommentQuerySchema = z.object({
+    revision: deleteCommunityCommentQueryRevisionSchema,
+});
+
+export const reportCommunityCommentPathIdSchema = z.int().max(2147483647).gt(0);
+
+export const reportCommunityCommentPathCommentIdSchema = z.int().max(2147483647).gt(0);
+
+export const reportCommunityCommentStatus200Schema = z.strictObject({
+    success: z.literal(true),
+    data: z.strictObject({
+        id: z.number(),
+    }),
+});
+
+export const reportCommunityCommentStatus400Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const reportCommunityCommentStatus401Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const reportCommunityCommentStatus403Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const reportCommunityCommentStatus404Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const reportCommunityCommentStatus409Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const reportCommunityCommentStatus413Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const reportCommunityCommentStatus429Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const reportCommunityCommentResponseSchema = reportCommunityCommentStatus200Schema;
+
+export const reportCommunityCommentErrorSchema = z.union([
+    reportCommunityCommentStatus400Schema,
+    reportCommunityCommentStatus401Schema,
+    reportCommunityCommentStatus403Schema,
+    reportCommunityCommentStatus404Schema,
+    reportCommunityCommentStatus409Schema,
+    reportCommunityCommentStatus413Schema,
+    reportCommunityCommentStatus429Schema,
+]);
+
+export const reportCommunityCommentBodySchema = z.strictObject({
+    revision: z.int().max(2147483647).gt(0),
+});
+
+export const reportCommunityCommentPathSchema = z.object({
+    id: reportCommunityCommentPathIdSchema,
+    commentId: reportCommunityCommentPathCommentIdSchema,
+});
+
+export const moderateCommunityCommentPathIdSchema = z.int().max(2147483647).gt(0);
+
+export const moderateCommunityCommentPathCommentIdSchema = z.int().max(2147483647).gt(0);
+
+export const moderateCommunityCommentStatus200Schema = z.strictObject({
+    success: z.literal(true),
+    data: z.strictObject({
+        id: z.number(),
+        commentCount: z.number(),
+    }),
+});
+
+export const moderateCommunityCommentStatus400Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const moderateCommunityCommentStatus401Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const moderateCommunityCommentStatus403Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const moderateCommunityCommentStatus404Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const moderateCommunityCommentStatus409Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const moderateCommunityCommentStatus413Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const moderateCommunityCommentStatus429Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const moderateCommunityCommentResponseSchema = moderateCommunityCommentStatus200Schema;
+
+export const moderateCommunityCommentErrorSchema = z.union([
+    moderateCommunityCommentStatus400Schema,
+    moderateCommunityCommentStatus401Schema,
+    moderateCommunityCommentStatus403Schema,
+    moderateCommunityCommentStatus404Schema,
+    moderateCommunityCommentStatus409Schema,
+    moderateCommunityCommentStatus413Schema,
+    moderateCommunityCommentStatus429Schema,
+]);
+
+export const moderateCommunityCommentBodySchema = z.strictObject({
+    action: z.enum(["hide", "restore", "resolve"]),
+    revision: z.int().max(2147483647).gt(0),
+});
+
+export const moderateCommunityCommentPathSchema = z.object({
+    id: moderateCommunityCommentPathIdSchema,
+    commentId: moderateCommunityCommentPathCommentIdSchema,
+});
+
 export const getAdminUsersQuerySearchSchema = z.string().optional();
 
 export const getAdminUsersQueryRoleSchema = z.string().optional();
@@ -3219,6 +4980,14 @@ export const getAuditLogQueryInvolvingUserIdSchema = z.string().optional();
 
 export const getAuditLogQueryActionSchema = z
     .enum([
+        "community.pin",
+        "community.unpin",
+        "community.comment.hide",
+        "community.comment.restore",
+        "community.comment.resolve",
+        "community.hide",
+        "community.restore",
+        "community.resolve",
         "clan_application.create",
         "clan_application.accepted",
         "clan_application.rejected",
@@ -3281,6 +5050,8 @@ export const getAuditLogQueryActionSchema = z
 
 export const getAuditLogQueryTargetTypeSchema = z
     .enum([
+        "community_post",
+        "community_comment",
         "clan_application",
         "cwl_application",
         "cwl_bonus",
@@ -3318,6 +5089,14 @@ export const getAuditLogStatus200Schema = z.strictObject({
                 id: z.number(),
                 actorId: z.string().nullable(),
                 action: z.enum([
+                    "community.pin",
+                    "community.unpin",
+                    "community.comment.hide",
+                    "community.comment.restore",
+                    "community.comment.resolve",
+                    "community.hide",
+                    "community.restore",
+                    "community.resolve",
                     "clan_application.create",
                     "clan_application.accepted",
                     "clan_application.rejected",
@@ -3378,6 +5157,8 @@ export const getAuditLogStatus200Schema = z.strictObject({
                 ]),
                 targetType: z.union([
                     z.enum([
+                        "community_post",
+                        "community_comment",
                         "clan_application",
                         "cwl_application",
                         "cwl_bonus",
@@ -3626,6 +5407,14 @@ export const getAuditLogEntryStatus200Schema = z.strictObject({
             id: z.number(),
             actorId: z.string().nullable(),
             action: z.enum([
+                "community.pin",
+                "community.unpin",
+                "community.comment.hide",
+                "community.comment.restore",
+                "community.comment.resolve",
+                "community.hide",
+                "community.restore",
+                "community.resolve",
                 "clan_application.create",
                 "clan_application.accepted",
                 "clan_application.rejected",
@@ -3686,6 +5475,8 @@ export const getAuditLogEntryStatus200Schema = z.strictObject({
             ]),
             targetType: z.union([
                 z.enum([
+                    "community_post",
+                    "community_comment",
                     "clan_application",
                     "cwl_application",
                     "cwl_bonus",

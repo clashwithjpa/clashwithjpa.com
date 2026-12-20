@@ -18,12 +18,12 @@ export const SCOPE_LABELS: Record<
     },
     cwl: {
         ...ROLE_DETAILS.verified,
-        description: "Clan, player, war and CWL lookups, plus the rules page.",
-        writes: false,
+        description: "Community posts, screenshots, likes, comments and reports. Manage your own posts and comments.",
+        writes: true,
     },
     review: {
         ...ROLE_DETAILS.reviewer,
-        description: "Join applications, including accepting and rejecting them, and the site analytics.",
+        description: "Community moderation and pinning, join application decisions and site analytics.",
         writes: true,
     },
     manage: {
@@ -43,8 +43,7 @@ export const SCOPE_LABELS: Record<
     },
 };
 
-/** `cwl` is left out: every route it opens is denied to API keys, so it would be the same as `apply`. Existing keys can still hold it. */
-export const SELECTABLE_SCOPES = statement.jpa.filter((perm) => perm !== "cwl") as JpaPermission[];
+export const SELECTABLE_SCOPES = statement.jpa;
 
 export type ApiKeyRow = {
     id: string;

@@ -1564,6 +1564,2493 @@ export type GetJPACwlClansResponses = {
  */
 export type GetJPACwlClansResponse = GetJPACwlClansStatus200;
 
+export type GetCommunityPostsQuery = {
+    kind?: "army" | "base";
+    /**
+     * @minimum 1
+     * @maximum 99
+     */
+    townHall?: number;
+    mine?: "true" | "false";
+    sort?: "newest" | "liked";
+    /**
+     * @maxLength 100
+     */
+    search?: string;
+    layoutType?: "HV" | "WB";
+    /**
+     * @pattern ^\d{13}:[1-9]\d{0,9}(?::\d{1,10})?$
+     */
+    cursor?: string;
+};
+
+export type GetCommunityPostsStatus200 = {
+    success: true;
+    data: {
+        posts: {
+            kind: "army" | "base";
+            link: string;
+            townHall: number | null;
+            layoutType: ("HV" | "WB") | null;
+            army: {
+                heroes: {
+                    id: number;
+                    name: string;
+                    icon: string | null;
+                    mode: number | null;
+                    pet: {
+                        id: number;
+                        name: string;
+                        icon: string | null;
+                    } | null;
+                    equipment: {
+                        id: number;
+                        name: string;
+                        icon: string | null;
+                    }[];
+                }[];
+                main: {
+                    troops: {
+                        id: number;
+                        name: string;
+                        icon: string | null;
+                        count: number;
+                    }[];
+                    siege: {
+                        id: number;
+                        name: string;
+                        icon: string | null;
+                        count: number;
+                    }[];
+                    spells: {
+                        id: number;
+                        name: string;
+                        icon: string | null;
+                        count: number;
+                    }[];
+                    troopSpace: number | null;
+                    spellSpace: number | null;
+                };
+                castle: {
+                    troops: {
+                        id: number;
+                        name: string;
+                        icon: string | null;
+                        count: number;
+                    }[];
+                    siege: {
+                        id: number;
+                        name: string;
+                        icon: string | null;
+                        count: number;
+                    }[];
+                    spells: {
+                        id: number;
+                        name: string;
+                        icon: string | null;
+                        count: number;
+                    }[];
+                    troopSpace: number | null;
+                    spellSpace: number | null;
+                };
+                unknown: {
+                    section: string;
+                    id: number;
+                }[];
+            } | null;
+            id: number;
+            /**
+             * @maximum 2147483647
+             */
+            revision: number;
+            title: string;
+            notesMarkdown: string;
+            createdAt: string;
+            updatedAt: string;
+            visibility: "published" | "hidden";
+            author: string;
+            mine: boolean;
+            pinnedAt: string | null;
+            likeCount: number;
+            liked: boolean;
+            commentCount: number;
+            reports: {
+                reason: "broken_link" | "mismatched_image" | "abuse";
+                postRevision: number;
+                count: number;
+            }[];
+        }[];
+        cursor: string | null;
+    };
+};
+
+export type GetCommunityPostsStatus400 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type GetCommunityPostsStatus401 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type GetCommunityPostsStatus403 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type GetCommunityPostsStatus404 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type GetCommunityPostsStatus409 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type GetCommunityPostsStatus413 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type GetCommunityPostsStatus429 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type GetCommunityPostsOptions = {
+    body?: never;
+    path?: never;
+    query?: GetCommunityPostsQuery;
+    headers?: never;
+};
+
+export type GetCommunityPostsResponses = {
+    "200": GetCommunityPostsStatus200;
+    "400": GetCommunityPostsStatus400;
+    "401": GetCommunityPostsStatus401;
+    "403": GetCommunityPostsStatus403;
+    "404": GetCommunityPostsStatus404;
+    "409": GetCommunityPostsStatus409;
+    "413": GetCommunityPostsStatus413;
+    "429": GetCommunityPostsStatus429;
+};
+
+/**
+ * @description Union of all possible responses
+ */
+export type GetCommunityPostsResponse = GetCommunityPostsStatus200;
+
+export type CreateCommunityPostStatus200 = {
+    success: true;
+    data: {
+        id: number;
+    };
+};
+
+export type CreateCommunityPostStatus400 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type CreateCommunityPostStatus401 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type CreateCommunityPostStatus403 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type CreateCommunityPostStatus404 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type CreateCommunityPostStatus409 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type CreateCommunityPostStatus413 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type CreateCommunityPostStatus429 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type CreateCommunityPostBody = {
+    /**
+     * @maxLength 2048
+     */
+    link: string;
+    /**
+     * @minLength 1
+     * @maxLength 100
+     */
+    title: string;
+    /**
+     * @maxLength 4000
+     * @default ''
+     */
+    notesMarkdown?: string;
+    townHall?: number | null;
+    /**
+     * @description Base64-encoded JPEG, PNG or WebP, up to 5 MB
+     * @minLength 4
+     * @maxLength 6990508
+     */
+    screenshot?: string;
+};
+
+export type CreateCommunityPostOptions = {
+    body: CreateCommunityPostBody;
+    path?: never;
+    query?: never;
+    headers?: never;
+};
+
+export type CreateCommunityPostResponses = {
+    "200": CreateCommunityPostStatus200;
+    "400": CreateCommunityPostStatus400;
+    "401": CreateCommunityPostStatus401;
+    "403": CreateCommunityPostStatus403;
+    "404": CreateCommunityPostStatus404;
+    "409": CreateCommunityPostStatus409;
+    "413": CreateCommunityPostStatus413;
+    "429": CreateCommunityPostStatus429;
+};
+
+/**
+ * @description Union of all possible responses
+ */
+export type CreateCommunityPostResponse = CreateCommunityPostStatus200;
+
+export type GetCommunityReviewQuery = {
+    kind?: "army" | "base";
+    /**
+     * @minimum 1
+     * @maximum 99
+     */
+    townHall?: number;
+    mine?: "true" | "false";
+    sort?: "newest" | "liked";
+    /**
+     * @maxLength 100
+     */
+    search?: string;
+    layoutType?: "HV" | "WB";
+    /**
+     * @pattern ^\d{13}:[1-9]\d{0,9}(?::\d{1,10})?$
+     */
+    cursor?: string;
+};
+
+export type GetCommunityReviewStatus200 = {
+    success: true;
+    data: {
+        posts: {
+            kind: "army" | "base";
+            link: string;
+            townHall: number | null;
+            layoutType: ("HV" | "WB") | null;
+            army: {
+                heroes: {
+                    id: number;
+                    name: string;
+                    icon: string | null;
+                    mode: number | null;
+                    pet: {
+                        id: number;
+                        name: string;
+                        icon: string | null;
+                    } | null;
+                    equipment: {
+                        id: number;
+                        name: string;
+                        icon: string | null;
+                    }[];
+                }[];
+                main: {
+                    troops: {
+                        id: number;
+                        name: string;
+                        icon: string | null;
+                        count: number;
+                    }[];
+                    siege: {
+                        id: number;
+                        name: string;
+                        icon: string | null;
+                        count: number;
+                    }[];
+                    spells: {
+                        id: number;
+                        name: string;
+                        icon: string | null;
+                        count: number;
+                    }[];
+                    troopSpace: number | null;
+                    spellSpace: number | null;
+                };
+                castle: {
+                    troops: {
+                        id: number;
+                        name: string;
+                        icon: string | null;
+                        count: number;
+                    }[];
+                    siege: {
+                        id: number;
+                        name: string;
+                        icon: string | null;
+                        count: number;
+                    }[];
+                    spells: {
+                        id: number;
+                        name: string;
+                        icon: string | null;
+                        count: number;
+                    }[];
+                    troopSpace: number | null;
+                    spellSpace: number | null;
+                };
+                unknown: {
+                    section: string;
+                    id: number;
+                }[];
+            } | null;
+            id: number;
+            /**
+             * @maximum 2147483647
+             */
+            revision: number;
+            title: string;
+            notesMarkdown: string;
+            createdAt: string;
+            updatedAt: string;
+            visibility: "published" | "hidden";
+            author: string;
+            mine: boolean;
+            pinnedAt: string | null;
+            likeCount: number;
+            liked: boolean;
+            commentCount: number;
+            reports: {
+                reason: "broken_link" | "mismatched_image" | "abuse";
+                postRevision: number;
+                count: number;
+            }[];
+        }[];
+        cursor: string | null;
+    };
+};
+
+export type GetCommunityReviewStatus400 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type GetCommunityReviewStatus401 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type GetCommunityReviewStatus403 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type GetCommunityReviewStatus404 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type GetCommunityReviewStatus409 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type GetCommunityReviewStatus413 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type GetCommunityReviewStatus429 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type GetCommunityReviewOptions = {
+    body?: never;
+    path?: never;
+    query?: GetCommunityReviewQuery;
+    headers?: never;
+};
+
+export type GetCommunityReviewResponses = {
+    "200": GetCommunityReviewStatus200;
+    "400": GetCommunityReviewStatus400;
+    "401": GetCommunityReviewStatus401;
+    "403": GetCommunityReviewStatus403;
+    "404": GetCommunityReviewStatus404;
+    "409": GetCommunityReviewStatus409;
+    "413": GetCommunityReviewStatus413;
+    "429": GetCommunityReviewStatus429;
+};
+
+/**
+ * @description Union of all possible responses
+ */
+export type GetCommunityReviewResponse = GetCommunityReviewStatus200;
+
+export type GetCommunityPostPath = {
+    /**
+     * @maximum 2147483647
+     */
+    id: number;
+};
+
+export type GetCommunityPostStatus200 = {
+    success: true;
+    data: {
+        kind: "army" | "base";
+        link: string;
+        townHall: number | null;
+        layoutType: ("HV" | "WB") | null;
+        army: {
+            heroes: {
+                id: number;
+                name: string;
+                icon: string | null;
+                mode: number | null;
+                pet: {
+                    id: number;
+                    name: string;
+                    icon: string | null;
+                } | null;
+                equipment: {
+                    id: number;
+                    name: string;
+                    icon: string | null;
+                }[];
+            }[];
+            main: {
+                troops: {
+                    id: number;
+                    name: string;
+                    icon: string | null;
+                    count: number;
+                }[];
+                siege: {
+                    id: number;
+                    name: string;
+                    icon: string | null;
+                    count: number;
+                }[];
+                spells: {
+                    id: number;
+                    name: string;
+                    icon: string | null;
+                    count: number;
+                }[];
+                troopSpace: number | null;
+                spellSpace: number | null;
+            };
+            castle: {
+                troops: {
+                    id: number;
+                    name: string;
+                    icon: string | null;
+                    count: number;
+                }[];
+                siege: {
+                    id: number;
+                    name: string;
+                    icon: string | null;
+                    count: number;
+                }[];
+                spells: {
+                    id: number;
+                    name: string;
+                    icon: string | null;
+                    count: number;
+                }[];
+                troopSpace: number | null;
+                spellSpace: number | null;
+            };
+            unknown: {
+                section: string;
+                id: number;
+            }[];
+        } | null;
+        id: number;
+        /**
+         * @maximum 2147483647
+         */
+        revision: number;
+        title: string;
+        notesMarkdown: string;
+        createdAt: string;
+        updatedAt: string;
+        visibility: "published" | "hidden";
+        author: string;
+        mine: boolean;
+        pinnedAt: string | null;
+        likeCount: number;
+        liked: boolean;
+        commentCount: number;
+        reports: {
+            reason: "broken_link" | "mismatched_image" | "abuse";
+            postRevision: number;
+            count: number;
+        }[];
+    };
+};
+
+export type GetCommunityPostStatus400 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type GetCommunityPostStatus401 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type GetCommunityPostStatus403 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type GetCommunityPostStatus404 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type GetCommunityPostStatus409 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type GetCommunityPostStatus413 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type GetCommunityPostStatus429 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type GetCommunityPostOptions = {
+    body?: never;
+    path: GetCommunityPostPath;
+    query?: never;
+    headers?: never;
+};
+
+export type GetCommunityPostResponses = {
+    "200": GetCommunityPostStatus200;
+    "400": GetCommunityPostStatus400;
+    "401": GetCommunityPostStatus401;
+    "403": GetCommunityPostStatus403;
+    "404": GetCommunityPostStatus404;
+    "409": GetCommunityPostStatus409;
+    "413": GetCommunityPostStatus413;
+    "429": GetCommunityPostStatus429;
+};
+
+/**
+ * @description Union of all possible responses
+ */
+export type GetCommunityPostResponse = GetCommunityPostStatus200;
+
+export type UpdateCommunityPostPath = {
+    /**
+     * @maximum 2147483647
+     */
+    id: number;
+};
+
+export type UpdateCommunityPostStatus200 = {
+    success: true;
+    data: {
+        id: number;
+    };
+};
+
+export type UpdateCommunityPostStatus400 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type UpdateCommunityPostStatus401 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type UpdateCommunityPostStatus403 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type UpdateCommunityPostStatus404 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type UpdateCommunityPostStatus409 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type UpdateCommunityPostStatus413 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type UpdateCommunityPostStatus429 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type UpdateCommunityPostBody = {
+    /**
+     * @maxLength 2048
+     */
+    link: string;
+    /**
+     * @minLength 1
+     * @maxLength 100
+     */
+    title: string;
+    /**
+     * @maxLength 4000
+     * @default ''
+     */
+    notesMarkdown?: string;
+    townHall?: number | null;
+    /**
+     * @description Base64-encoded JPEG, PNG or WebP, up to 5 MB
+     * @minLength 4
+     * @maxLength 6990508
+     */
+    screenshot?: string;
+    /**
+     * @maximum 2147483647
+     */
+    revision: number;
+};
+
+export type UpdateCommunityPostOptions = {
+    body: UpdateCommunityPostBody;
+    path: UpdateCommunityPostPath;
+    query?: never;
+    headers?: never;
+};
+
+export type UpdateCommunityPostResponses = {
+    "200": UpdateCommunityPostStatus200;
+    "400": UpdateCommunityPostStatus400;
+    "401": UpdateCommunityPostStatus401;
+    "403": UpdateCommunityPostStatus403;
+    "404": UpdateCommunityPostStatus404;
+    "409": UpdateCommunityPostStatus409;
+    "413": UpdateCommunityPostStatus413;
+    "429": UpdateCommunityPostStatus429;
+};
+
+/**
+ * @description Union of all possible responses
+ */
+export type UpdateCommunityPostResponse = UpdateCommunityPostStatus200;
+
+export type DeleteCommunityPostPath = {
+    /**
+     * @maximum 2147483647
+     */
+    id: number;
+};
+
+export type DeleteCommunityPostQuery = {
+    /**
+     * @maximum 2147483647
+     */
+    revision: number;
+};
+
+export type DeleteCommunityPostStatus200 = {
+    success: true;
+    data: {
+        id: number;
+    };
+};
+
+export type DeleteCommunityPostStatus400 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type DeleteCommunityPostStatus401 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type DeleteCommunityPostStatus403 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type DeleteCommunityPostStatus404 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type DeleteCommunityPostStatus409 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type DeleteCommunityPostStatus413 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type DeleteCommunityPostStatus429 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type DeleteCommunityPostOptions = {
+    body?: never;
+    path: DeleteCommunityPostPath;
+    query: DeleteCommunityPostQuery;
+    headers?: never;
+};
+
+export type DeleteCommunityPostResponses = {
+    "200": DeleteCommunityPostStatus200;
+    "400": DeleteCommunityPostStatus400;
+    "401": DeleteCommunityPostStatus401;
+    "403": DeleteCommunityPostStatus403;
+    "404": DeleteCommunityPostStatus404;
+    "409": DeleteCommunityPostStatus409;
+    "413": DeleteCommunityPostStatus413;
+    "429": DeleteCommunityPostStatus429;
+};
+
+/**
+ * @description Union of all possible responses
+ */
+export type DeleteCommunityPostResponse = DeleteCommunityPostStatus200;
+
+export type PreviewCommunityLinkStatus200 = {
+    success: true;
+    data: {
+        kind: "army" | "base";
+        link: string;
+        townHall: number | null;
+        layoutType: ("HV" | "WB") | null;
+        army: {
+            heroes: {
+                id: number;
+                name: string;
+                icon: string | null;
+                mode: number | null;
+                pet: {
+                    id: number;
+                    name: string;
+                    icon: string | null;
+                } | null;
+                equipment: {
+                    id: number;
+                    name: string;
+                    icon: string | null;
+                }[];
+            }[];
+            main: {
+                troops: {
+                    id: number;
+                    name: string;
+                    icon: string | null;
+                    count: number;
+                }[];
+                siege: {
+                    id: number;
+                    name: string;
+                    icon: string | null;
+                    count: number;
+                }[];
+                spells: {
+                    id: number;
+                    name: string;
+                    icon: string | null;
+                    count: number;
+                }[];
+                troopSpace: number | null;
+                spellSpace: number | null;
+            };
+            castle: {
+                troops: {
+                    id: number;
+                    name: string;
+                    icon: string | null;
+                    count: number;
+                }[];
+                siege: {
+                    id: number;
+                    name: string;
+                    icon: string | null;
+                    count: number;
+                }[];
+                spells: {
+                    id: number;
+                    name: string;
+                    icon: string | null;
+                    count: number;
+                }[];
+                troopSpace: number | null;
+                spellSpace: number | null;
+            };
+            unknown: {
+                section: string;
+                id: number;
+            }[];
+        } | null;
+        duplicate: boolean;
+    };
+};
+
+export type PreviewCommunityLinkStatus400 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type PreviewCommunityLinkStatus401 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type PreviewCommunityLinkStatus403 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type PreviewCommunityLinkStatus404 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type PreviewCommunityLinkStatus409 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type PreviewCommunityLinkStatus413 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type PreviewCommunityLinkStatus429 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type PreviewCommunityLinkBody = {
+    /**
+     * @maxLength 2048
+     */
+    link: string;
+};
+
+export type PreviewCommunityLinkOptions = {
+    body: PreviewCommunityLinkBody;
+    path?: never;
+    query?: never;
+    headers?: never;
+};
+
+export type PreviewCommunityLinkResponses = {
+    "200": PreviewCommunityLinkStatus200;
+    "400": PreviewCommunityLinkStatus400;
+    "401": PreviewCommunityLinkStatus401;
+    "403": PreviewCommunityLinkStatus403;
+    "404": PreviewCommunityLinkStatus404;
+    "409": PreviewCommunityLinkStatus409;
+    "413": PreviewCommunityLinkStatus413;
+    "429": PreviewCommunityLinkStatus429;
+};
+
+/**
+ * @description Union of all possible responses
+ */
+export type PreviewCommunityLinkResponse = PreviewCommunityLinkStatus200;
+
+export type GetCommunityMediaPath = {
+    /**
+     * @maximum 2147483647
+     */
+    id: number;
+    size: "thumbnail" | "full";
+};
+
+/**
+ * Format: `binary`
+ */
+export type GetCommunityMediaStatus200 = Blob;
+
+export type GetCommunityMediaStatus400 = {
+    success: false;
+    error: unknown[];
+    data: unknown;
+};
+
+export type GetCommunityMediaOptions = {
+    body?: never;
+    path: GetCommunityMediaPath;
+    query?: never;
+    headers?: never;
+};
+
+export type GetCommunityMediaResponses = {
+    "200": GetCommunityMediaStatus200;
+    "400": GetCommunityMediaStatus400;
+};
+
+/**
+ * @description Union of all possible responses
+ */
+export type GetCommunityMediaResponse = GetCommunityMediaStatus200;
+
+export type ReportCommunityPostPath = {
+    /**
+     * @maximum 2147483647
+     */
+    id: number;
+};
+
+export type ReportCommunityPostStatus200 = {
+    success: true;
+    data: {
+        id: number;
+    };
+};
+
+export type ReportCommunityPostStatus400 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type ReportCommunityPostStatus401 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type ReportCommunityPostStatus403 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type ReportCommunityPostStatus404 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type ReportCommunityPostStatus409 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type ReportCommunityPostStatus413 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type ReportCommunityPostStatus429 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type ReportCommunityPostBody = {
+    reason: "broken_link" | "mismatched_image" | "abuse";
+    /**
+     * @maximum 2147483647
+     */
+    revision: number;
+};
+
+export type ReportCommunityPostOptions = {
+    body: ReportCommunityPostBody;
+    path: ReportCommunityPostPath;
+    query?: never;
+    headers?: never;
+};
+
+export type ReportCommunityPostResponses = {
+    "200": ReportCommunityPostStatus200;
+    "400": ReportCommunityPostStatus400;
+    "401": ReportCommunityPostStatus401;
+    "403": ReportCommunityPostStatus403;
+    "404": ReportCommunityPostStatus404;
+    "409": ReportCommunityPostStatus409;
+    "413": ReportCommunityPostStatus413;
+    "429": ReportCommunityPostStatus429;
+};
+
+/**
+ * @description Union of all possible responses
+ */
+export type ReportCommunityPostResponse = ReportCommunityPostStatus200;
+
+export type ModerateCommunityPostPath = {
+    /**
+     * @maximum 2147483647
+     */
+    id: number;
+};
+
+export type ModerateCommunityPostStatus200 = {
+    success: true;
+    data: {
+        id: number;
+    };
+};
+
+export type ModerateCommunityPostStatus400 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type ModerateCommunityPostStatus401 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type ModerateCommunityPostStatus403 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type ModerateCommunityPostStatus404 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type ModerateCommunityPostStatus409 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type ModerateCommunityPostStatus413 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type ModerateCommunityPostStatus429 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type ModerateCommunityPostBody = {
+    action: "hide" | "restore" | "resolve";
+    /**
+     * @maximum 2147483647
+     */
+    revision: number;
+};
+
+export type ModerateCommunityPostOptions = {
+    body: ModerateCommunityPostBody;
+    path: ModerateCommunityPostPath;
+    query?: never;
+    headers?: never;
+};
+
+export type ModerateCommunityPostResponses = {
+    "200": ModerateCommunityPostStatus200;
+    "400": ModerateCommunityPostStatus400;
+    "401": ModerateCommunityPostStatus401;
+    "403": ModerateCommunityPostStatus403;
+    "404": ModerateCommunityPostStatus404;
+    "409": ModerateCommunityPostStatus409;
+    "413": ModerateCommunityPostStatus413;
+    "429": ModerateCommunityPostStatus429;
+};
+
+/**
+ * @description Union of all possible responses
+ */
+export type ModerateCommunityPostResponse = ModerateCommunityPostStatus200;
+
+export type SetCommunityLikePath = {
+    /**
+     * @maximum 2147483647
+     */
+    id: number;
+};
+
+export type SetCommunityLikeStatus200 = {
+    success: true;
+    data: {
+        liked: boolean;
+        likeCount: number;
+    };
+};
+
+export type SetCommunityLikeStatus400 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type SetCommunityLikeStatus401 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type SetCommunityLikeStatus403 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type SetCommunityLikeStatus404 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type SetCommunityLikeStatus409 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type SetCommunityLikeStatus413 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type SetCommunityLikeStatus429 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type SetCommunityLikeBody = {
+    liked: boolean;
+};
+
+export type SetCommunityLikeOptions = {
+    body: SetCommunityLikeBody;
+    path: SetCommunityLikePath;
+    query?: never;
+    headers?: never;
+};
+
+export type SetCommunityLikeResponses = {
+    "200": SetCommunityLikeStatus200;
+    "400": SetCommunityLikeStatus400;
+    "401": SetCommunityLikeStatus401;
+    "403": SetCommunityLikeStatus403;
+    "404": SetCommunityLikeStatus404;
+    "409": SetCommunityLikeStatus409;
+    "413": SetCommunityLikeStatus413;
+    "429": SetCommunityLikeStatus429;
+};
+
+/**
+ * @description Union of all possible responses
+ */
+export type SetCommunityLikeResponse = SetCommunityLikeStatus200;
+
+export type SetCommunityPinPath = {
+    /**
+     * @maximum 2147483647
+     */
+    id: number;
+};
+
+export type SetCommunityPinStatus200 = {
+    success: true;
+    data: {
+        id: number;
+    };
+};
+
+export type SetCommunityPinStatus400 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type SetCommunityPinStatus401 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type SetCommunityPinStatus403 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type SetCommunityPinStatus404 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type SetCommunityPinStatus409 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type SetCommunityPinStatus413 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type SetCommunityPinStatus429 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type SetCommunityPinBody = {
+    pinned: boolean;
+    /**
+     * @maximum 2147483647
+     */
+    revision: number;
+    expectedPinnedAt: string | null;
+};
+
+export type SetCommunityPinOptions = {
+    body: SetCommunityPinBody;
+    path: SetCommunityPinPath;
+    query?: never;
+    headers?: never;
+};
+
+export type SetCommunityPinResponses = {
+    "200": SetCommunityPinStatus200;
+    "400": SetCommunityPinStatus400;
+    "401": SetCommunityPinStatus401;
+    "403": SetCommunityPinStatus403;
+    "404": SetCommunityPinStatus404;
+    "409": SetCommunityPinStatus409;
+    "413": SetCommunityPinStatus413;
+    "429": SetCommunityPinStatus429;
+};
+
+/**
+ * @description Union of all possible responses
+ */
+export type SetCommunityPinResponse = SetCommunityPinStatus200;
+
+export type GetCommunityStorageStatus200 = {
+    success: true;
+    data: {
+        photos: number;
+        bytes: number;
+    };
+};
+
+export type GetCommunityStorageStatus400 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type GetCommunityStorageStatus401 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type GetCommunityStorageStatus403 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type GetCommunityStorageStatus404 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type GetCommunityStorageStatus409 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type GetCommunityStorageStatus413 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type GetCommunityStorageStatus429 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type GetCommunityStorageOptions = {
+    body?: never;
+    path?: never;
+    query?: never;
+    headers?: never;
+};
+
+export type GetCommunityStorageResponses = {
+    "200": GetCommunityStorageStatus200;
+    "400": GetCommunityStorageStatus400;
+    "401": GetCommunityStorageStatus401;
+    "403": GetCommunityStorageStatus403;
+    "404": GetCommunityStorageStatus404;
+    "409": GetCommunityStorageStatus409;
+    "413": GetCommunityStorageStatus413;
+    "429": GetCommunityStorageStatus429;
+};
+
+/**
+ * @description Union of all possible responses
+ */
+export type GetCommunityStorageResponse = GetCommunityStorageStatus200;
+
+export type GetCommunityCommentsPath = {
+    /**
+     * @maximum 2147483647
+     */
+    id: number;
+};
+
+export type GetCommunityCommentsQuery = {
+    /**
+     * @maximum 2147483647
+     */
+    cursor?: number;
+};
+
+export type GetCommunityCommentsStatus200 = {
+    success: true;
+    data: {
+        comments: {
+            id: number;
+            postId: number;
+            postTitle: string;
+            author: string;
+            mine: boolean;
+            /**
+             * @maximum 2147483647
+             */
+            revision: number;
+            visibility: "published" | "hidden";
+            content: string;
+            createdAt: string;
+            updatedAt: string;
+            reportCount: number;
+            changedSinceReport: boolean;
+        }[];
+        cursor: number | null;
+    };
+};
+
+export type GetCommunityCommentsStatus400 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type GetCommunityCommentsStatus401 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type GetCommunityCommentsStatus403 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type GetCommunityCommentsStatus404 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type GetCommunityCommentsStatus409 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type GetCommunityCommentsStatus413 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type GetCommunityCommentsStatus429 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type GetCommunityCommentsOptions = {
+    body?: never;
+    path: GetCommunityCommentsPath;
+    query?: GetCommunityCommentsQuery;
+    headers?: never;
+};
+
+export type GetCommunityCommentsResponses = {
+    "200": GetCommunityCommentsStatus200;
+    "400": GetCommunityCommentsStatus400;
+    "401": GetCommunityCommentsStatus401;
+    "403": GetCommunityCommentsStatus403;
+    "404": GetCommunityCommentsStatus404;
+    "409": GetCommunityCommentsStatus409;
+    "413": GetCommunityCommentsStatus413;
+    "429": GetCommunityCommentsStatus429;
+};
+
+/**
+ * @description Union of all possible responses
+ */
+export type GetCommunityCommentsResponse = GetCommunityCommentsStatus200;
+
+export type CreateCommunityCommentPath = {
+    /**
+     * @maximum 2147483647
+     */
+    id: number;
+};
+
+export type CreateCommunityCommentStatus200 = {
+    success: true;
+    data: {
+        id: number;
+        commentCount: number;
+    };
+};
+
+export type CreateCommunityCommentStatus400 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type CreateCommunityCommentStatus401 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type CreateCommunityCommentStatus403 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type CreateCommunityCommentStatus404 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type CreateCommunityCommentStatus409 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type CreateCommunityCommentStatus413 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type CreateCommunityCommentStatus429 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type CreateCommunityCommentBody = {
+    /**
+     * @minLength 1
+     * @maxLength 1000
+     */
+    content: string;
+};
+
+export type CreateCommunityCommentOptions = {
+    body: CreateCommunityCommentBody;
+    path: CreateCommunityCommentPath;
+    query?: never;
+    headers?: never;
+};
+
+export type CreateCommunityCommentResponses = {
+    "200": CreateCommunityCommentStatus200;
+    "400": CreateCommunityCommentStatus400;
+    "401": CreateCommunityCommentStatus401;
+    "403": CreateCommunityCommentStatus403;
+    "404": CreateCommunityCommentStatus404;
+    "409": CreateCommunityCommentStatus409;
+    "413": CreateCommunityCommentStatus413;
+    "429": CreateCommunityCommentStatus429;
+};
+
+/**
+ * @description Union of all possible responses
+ */
+export type CreateCommunityCommentResponse = CreateCommunityCommentStatus200;
+
+export type GetCommunityCommentReviewQuery = {
+    /**
+     * @maximum 2147483647
+     */
+    cursor?: number;
+};
+
+export type GetCommunityCommentReviewStatus200 = {
+    success: true;
+    data: {
+        comments: {
+            id: number;
+            postId: number;
+            postTitle: string;
+            author: string;
+            mine: boolean;
+            /**
+             * @maximum 2147483647
+             */
+            revision: number;
+            visibility: "published" | "hidden";
+            content: string;
+            createdAt: string;
+            updatedAt: string;
+            reportCount: number;
+            changedSinceReport: boolean;
+        }[];
+        cursor: number | null;
+    };
+};
+
+export type GetCommunityCommentReviewStatus400 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type GetCommunityCommentReviewStatus401 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type GetCommunityCommentReviewStatus403 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type GetCommunityCommentReviewStatus404 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type GetCommunityCommentReviewStatus409 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type GetCommunityCommentReviewStatus413 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type GetCommunityCommentReviewStatus429 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type GetCommunityCommentReviewOptions = {
+    body?: never;
+    path?: never;
+    query?: GetCommunityCommentReviewQuery;
+    headers?: never;
+};
+
+export type GetCommunityCommentReviewResponses = {
+    "200": GetCommunityCommentReviewStatus200;
+    "400": GetCommunityCommentReviewStatus400;
+    "401": GetCommunityCommentReviewStatus401;
+    "403": GetCommunityCommentReviewStatus403;
+    "404": GetCommunityCommentReviewStatus404;
+    "409": GetCommunityCommentReviewStatus409;
+    "413": GetCommunityCommentReviewStatus413;
+    "429": GetCommunityCommentReviewStatus429;
+};
+
+/**
+ * @description Union of all possible responses
+ */
+export type GetCommunityCommentReviewResponse = GetCommunityCommentReviewStatus200;
+
+export type UpdateCommunityCommentPath = {
+    /**
+     * @maximum 2147483647
+     */
+    id: number;
+    /**
+     * @maximum 2147483647
+     */
+    commentId: number;
+};
+
+export type UpdateCommunityCommentStatus200 = {
+    success: true;
+    data: {
+        id: number;
+        commentCount: number;
+    };
+};
+
+export type UpdateCommunityCommentStatus400 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type UpdateCommunityCommentStatus401 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type UpdateCommunityCommentStatus403 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type UpdateCommunityCommentStatus404 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type UpdateCommunityCommentStatus409 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type UpdateCommunityCommentStatus413 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type UpdateCommunityCommentStatus429 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type UpdateCommunityCommentBody = {
+    /**
+     * @minLength 1
+     * @maxLength 1000
+     */
+    content: string;
+    /**
+     * @maximum 2147483647
+     */
+    revision: number;
+};
+
+export type UpdateCommunityCommentOptions = {
+    body: UpdateCommunityCommentBody;
+    path: UpdateCommunityCommentPath;
+    query?: never;
+    headers?: never;
+};
+
+export type UpdateCommunityCommentResponses = {
+    "200": UpdateCommunityCommentStatus200;
+    "400": UpdateCommunityCommentStatus400;
+    "401": UpdateCommunityCommentStatus401;
+    "403": UpdateCommunityCommentStatus403;
+    "404": UpdateCommunityCommentStatus404;
+    "409": UpdateCommunityCommentStatus409;
+    "413": UpdateCommunityCommentStatus413;
+    "429": UpdateCommunityCommentStatus429;
+};
+
+/**
+ * @description Union of all possible responses
+ */
+export type UpdateCommunityCommentResponse = UpdateCommunityCommentStatus200;
+
+export type DeleteCommunityCommentPath = {
+    /**
+     * @maximum 2147483647
+     */
+    id: number;
+    /**
+     * @maximum 2147483647
+     */
+    commentId: number;
+};
+
+export type DeleteCommunityCommentQuery = {
+    /**
+     * @maximum 2147483647
+     */
+    revision: number;
+};
+
+export type DeleteCommunityCommentStatus200 = {
+    success: true;
+    data: {
+        id: number;
+        commentCount: number;
+    };
+};
+
+export type DeleteCommunityCommentStatus400 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type DeleteCommunityCommentStatus401 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type DeleteCommunityCommentStatus403 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type DeleteCommunityCommentStatus404 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type DeleteCommunityCommentStatus409 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type DeleteCommunityCommentStatus413 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type DeleteCommunityCommentStatus429 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type DeleteCommunityCommentOptions = {
+    body?: never;
+    path: DeleteCommunityCommentPath;
+    query: DeleteCommunityCommentQuery;
+    headers?: never;
+};
+
+export type DeleteCommunityCommentResponses = {
+    "200": DeleteCommunityCommentStatus200;
+    "400": DeleteCommunityCommentStatus400;
+    "401": DeleteCommunityCommentStatus401;
+    "403": DeleteCommunityCommentStatus403;
+    "404": DeleteCommunityCommentStatus404;
+    "409": DeleteCommunityCommentStatus409;
+    "413": DeleteCommunityCommentStatus413;
+    "429": DeleteCommunityCommentStatus429;
+};
+
+/**
+ * @description Union of all possible responses
+ */
+export type DeleteCommunityCommentResponse = DeleteCommunityCommentStatus200;
+
+export type ReportCommunityCommentPath = {
+    /**
+     * @maximum 2147483647
+     */
+    id: number;
+    /**
+     * @maximum 2147483647
+     */
+    commentId: number;
+};
+
+export type ReportCommunityCommentStatus200 = {
+    success: true;
+    data: {
+        id: number;
+    };
+};
+
+export type ReportCommunityCommentStatus400 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type ReportCommunityCommentStatus401 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type ReportCommunityCommentStatus403 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type ReportCommunityCommentStatus404 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type ReportCommunityCommentStatus409 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type ReportCommunityCommentStatus413 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type ReportCommunityCommentStatus429 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type ReportCommunityCommentBody = {
+    /**
+     * @maximum 2147483647
+     */
+    revision: number;
+};
+
+export type ReportCommunityCommentOptions = {
+    body: ReportCommunityCommentBody;
+    path: ReportCommunityCommentPath;
+    query?: never;
+    headers?: never;
+};
+
+export type ReportCommunityCommentResponses = {
+    "200": ReportCommunityCommentStatus200;
+    "400": ReportCommunityCommentStatus400;
+    "401": ReportCommunityCommentStatus401;
+    "403": ReportCommunityCommentStatus403;
+    "404": ReportCommunityCommentStatus404;
+    "409": ReportCommunityCommentStatus409;
+    "413": ReportCommunityCommentStatus413;
+    "429": ReportCommunityCommentStatus429;
+};
+
+/**
+ * @description Union of all possible responses
+ */
+export type ReportCommunityCommentResponse = ReportCommunityCommentStatus200;
+
+export type ModerateCommunityCommentPath = {
+    /**
+     * @maximum 2147483647
+     */
+    id: number;
+    /**
+     * @maximum 2147483647
+     */
+    commentId: number;
+};
+
+export type ModerateCommunityCommentStatus200 = {
+    success: true;
+    data: {
+        id: number;
+        commentCount: number;
+    };
+};
+
+export type ModerateCommunityCommentStatus400 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type ModerateCommunityCommentStatus401 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type ModerateCommunityCommentStatus403 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type ModerateCommunityCommentStatus404 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type ModerateCommunityCommentStatus409 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type ModerateCommunityCommentStatus413 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type ModerateCommunityCommentStatus429 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type ModerateCommunityCommentBody = {
+    action: "hide" | "restore" | "resolve";
+    /**
+     * @maximum 2147483647
+     */
+    revision: number;
+};
+
+export type ModerateCommunityCommentOptions = {
+    body: ModerateCommunityCommentBody;
+    path: ModerateCommunityCommentPath;
+    query?: never;
+    headers?: never;
+};
+
+export type ModerateCommunityCommentResponses = {
+    "200": ModerateCommunityCommentStatus200;
+    "400": ModerateCommunityCommentStatus400;
+    "401": ModerateCommunityCommentStatus401;
+    "403": ModerateCommunityCommentStatus403;
+    "404": ModerateCommunityCommentStatus404;
+    "409": ModerateCommunityCommentStatus409;
+    "413": ModerateCommunityCommentStatus413;
+    "429": ModerateCommunityCommentStatus429;
+};
+
+/**
+ * @description Union of all possible responses
+ */
+export type ModerateCommunityCommentResponse = ModerateCommunityCommentStatus200;
+
 export type GetAdminUsersQuery = {
     search?: string;
     role?: string;
@@ -4475,6 +6962,14 @@ export type GetAuditLogQuery = {
     actorId?: string;
     involvingUserId?: string;
     action?:
+        | "community.pin"
+        | "community.unpin"
+        | "community.comment.hide"
+        | "community.comment.restore"
+        | "community.comment.resolve"
+        | "community.hide"
+        | "community.restore"
+        | "community.resolve"
         | "clan_application.create"
         | "clan_application.accepted"
         | "clan_application.rejected"
@@ -4533,6 +7028,8 @@ export type GetAuditLogQuery = {
         | "api_key.update"
         | "api_key.delete";
     targetType?:
+        | "community_post"
+        | "community_comment"
         | "clan_application"
         | "cwl_application"
         | "cwl_bonus"
@@ -4581,6 +7078,14 @@ export type GetAuditLogStatus200 = {
             id: number;
             actorId: string | null;
             action:
+                | "community.pin"
+                | "community.unpin"
+                | "community.comment.hide"
+                | "community.comment.restore"
+                | "community.comment.resolve"
+                | "community.hide"
+                | "community.restore"
+                | "community.resolve"
                 | "clan_application.create"
                 | "clan_application.accepted"
                 | "clan_application.rejected"
@@ -4640,6 +7145,8 @@ export type GetAuditLogStatus200 = {
                 | "api_key.delete";
             targetType:
                 | (
+                      | "community_post"
+                      | "community_comment"
                       | "clan_application"
                       | "cwl_application"
                       | "cwl_bonus"
@@ -4846,6 +7353,14 @@ export type GetAuditLogEntryStatus200 = {
             id: number;
             actorId: string | null;
             action:
+                | "community.pin"
+                | "community.unpin"
+                | "community.comment.hide"
+                | "community.comment.restore"
+                | "community.comment.resolve"
+                | "community.hide"
+                | "community.restore"
+                | "community.resolve"
                 | "clan_application.create"
                 | "clan_application.accepted"
                 | "clan_application.rejected"
@@ -4905,6 +7420,8 @@ export type GetAuditLogEntryStatus200 = {
                 | "api_key.delete";
             targetType:
                 | (
+                      | "community_post"
+                      | "community_comment"
                       | "clan_application"
                       | "cwl_application"
                       | "cwl_bonus"

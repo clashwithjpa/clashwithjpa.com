@@ -1,10 +1,12 @@
 import { createHash } from "crypto";
 import { isApiKeyAllowedPath } from "@/lib/api-access";
 import { apiUsageMiddleware } from "@/lib/api-usage";
+import { pruneScreenshots } from "@/lib/community/media";
 import { config } from "@/lib/config";
 import { startCwlPingScheduler } from "@/lib/cwl-ping";
 import { betterAuthMiddleware } from "@/lib/middlewares";
 import { describeRoute } from "@/lib/openapi";
+import { rateLimitStore } from "@/lib/rate-limit";
 import { getCachedSettings } from "@/lib/settings-cache";
 import { ErrorResponseSchema, SuccessResponseSchema, type AppEnv } from "@/lib/types";
 import { startWarTracker } from "@/lib/war-log";
@@ -15,7 +17,7 @@ import * as Sentry from "@sentry/node";
 import "dotenv/config";
 import { Hono } from "hono";
 import { openAPIRouteHandler, resolver } from "hono-openapi";
-import { rateLimiter, type Store } from "hono-rate-limiter";
+import { rateLimiter } from "hono-rate-limiter";
 import { every } from "hono/combine";
 import { compress } from "hono/compress";
 import { contextStorage } from "hono/context-storage";
@@ -25,20 +27,17 @@ import { createMiddleware } from "hono/factory";
 import { HTTPException } from "hono/http-exception";
 import { logger } from "hono/logger";
 import { requestId } from "hono/request-id";
-import RedisClient from "ioredis";
-import { RedisStore, type RedisReply } from "rate-limit-redis";
 import z4 from "zod/v4";
 import admin from "./routes/admin";
 import analytics from "./routes/analytics";
 import apiKeys from "./routes/api-keys";
 import coc from "./routes/coc";
+import community from "./routes/community";
 import manage from "./routes/manage";
 import meta from "./routes/meta";
 import upload from "./routes/upload";
 import user from "./routes/user";
 import warLog from "./routes/war-log";
-
-const client = new RedisClient(config.JPA_REDIS_URL);
 
 const app = new Hono<AppEnv>();
 
@@ -93,9 +92,7 @@ app.use(
                 if (xff) return xff.split(",")[0]!.trim();
                 return c.req.header("x-real-ip") ?? "unknown";
             },
-            store: new RedisStore({
-                sendCommand: (command: string, ...args: string[]) => client.call(command, ...args) as Promise<RedisReply>,
-            }) as unknown as Store, // Type assertion to fix typescript error (https://honohub.dev/docs/rate-limiter/troubleshooting#solution)
+            store: rateLimitStore(),
         }),
 
         compress(),
@@ -204,6 +201,7 @@ app.get(
 
 app.route("/coc/war-log", warLog);
 app.route("/coc", coc);
+app.route("/community", community);
 app.route("/admin", admin);
 app.route("/analytics", analytics);
 app.route("/manage", manage);
@@ -322,5 +320,6 @@ for (const signal of ["SIGTERM", "SIGINT"] as const) {
 
 startCwlPingScheduler();
 startWarTracker();
+setInterval(() => void pruneScreenshots().catch((error) => Sentry.captureException(error)), 86400000).unref();
 
 export default app;

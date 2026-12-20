@@ -8,11 +8,11 @@
     import ScrollArea from "#lib/components/ui/ScrollArea.svelte";
     import { sidebarStore } from "#lib/components/ui/sidebar/index.js";
     import type { Role } from "#lib/config/roles.js";
-    import { createMobileMediaQuery } from "#lib/utils/mobile.js";
     import { storage } from "#lib/utils/storage.svelte.js";
     import { page } from "$app/state";
     import { Splitter } from "@ark-ui/svelte/splitter";
-    import { onMount } from "svelte";
+    import { MediaQuery } from "svelte/reactivity";
+    import { innerWidth } from "svelte/reactivity/window";
     import TablerX from "~icons/tabler/x";
     import type { LayoutProps } from "./$types";
 
@@ -21,9 +21,10 @@
 
     let links = $derived(page.url.pathname.startsWith("/admin") ? data.adminLinks : data.dashboardLinks);
 
-    let isMobile = $state(false);
+    const desktop = new MediaQuery("(min-width: 64rem)");
+    const isMobile = $derived(!desktop.current);
     let sidebarWidth = $state(0);
-    let windowWidth = $state(1920);
+    const windowWidth = $derived(innerWidth.current ?? 1920);
 
     const SIDEBAR_PX = { min: 88, collapsed: 88, max: 260 };
     const pxToPct = (px: number) => (windowWidth > 0 ? (px / windowWidth) * 100 : px / 19.2);
@@ -69,8 +70,8 @@
     let draggedInfoWidth = $state<number | null>(null);
     let userInfoWidth = $derived(draggedInfoWidth ?? defaultInfoWidth(windowWidth));
 
-    let desktopSize = $derived.by(() => {
-        if (isMobile) return [0, 0, 0];
+    const panelSizes = $derived.by(() => {
+        if (isMobile) return [100];
         if (showInfo) {
             const contentWidth = 100 - userSidebarWidth - userInfoWidth;
             return [userSidebarWidth, contentWidth, userInfoWidth];
@@ -78,15 +79,24 @@
         return [userSidebarWidth, 100 - userSidebarWidth, 0];
     });
 
-    const desktopPanels = $derived.by(() => [
-        { id: "sidebar", minSize: pxToPct(SIDEBAR_PX.min), maxSize: pxToPct(SIDEBAR_PX.max) },
-        { id: "content", minSize: LAYOUT_CONFIG.content.min },
-        {
-            id: "infosidebar",
-            minSize: showInfo ? LAYOUT_CONFIG.infoSidebar.min : 0,
-            maxSize: showInfo ? LAYOUT_CONFIG.infoSidebar.max : 0,
-        },
-    ]);
+    const panels = $derived.by(() => {
+        const content = { id: "content", minSize: LAYOUT_CONFIG.content.min };
+        if (isMobile) return [content];
+        return [
+            {
+                id: "sidebar",
+                minSize: pxToPct(SIDEBAR_PX.min),
+                maxSize: pxToPct(SIDEBAR_PX.max),
+                resizeBehavior: "preserve-pixel-size" as const,
+            },
+            content,
+            {
+                id: "infosidebar",
+                minSize: showInfo ? LAYOUT_CONFIG.infoSidebar.min : 0,
+                maxSize: showInfo ? LAYOUT_CONFIG.infoSidebar.max : 0,
+            },
+        ];
+    });
 
     function handleDragEnd(details: Splitter.ResizeEndDetails) {
         if (isMobile) return;
@@ -99,19 +109,6 @@
             }
         }
     }
-
-    onMount(() => {
-        const updateWidth = () => (windowWidth = window.innerWidth);
-        updateWidth();
-        window.addEventListener("resize", updateWidth);
-        const cleanup = createMobileMediaQuery((m) => {
-            isMobile = m;
-        }, "lg");
-        return () => {
-            window.removeEventListener("resize", updateWidth);
-            cleanup();
-        };
-    });
 
     let permittedLinks = $derived(
         links.filter(
@@ -235,18 +232,6 @@
     {/if}
 {/snippet}
 
-{#snippet ContentPanel()}
-    {#if isMobile}
-        <div class="min-h-0 w-full min-w-0 flex-1 rounded-b-2xl bg-stone-950">
-            {@render ContentBody()}
-        </div>
-    {:else}
-        <Splitter.Panel id="content" class="size-full min-w-0 rounded-b-2xl bg-stone-950 lg:rounded-2xl">
-            {@render ContentBody()}
-        </Splitter.Panel>
-    {/if}
-{/snippet}
-
 {#snippet InfoSidebar()}
     {#if isMobile}
         <Drawer bind:open={sidebarStore.isOpen} onClose={() => sidebarStore.close()} isParent={true}>
@@ -271,34 +256,37 @@
     {/if}
 {/snippet}
 
-{#if isMobile}
-    <div class="flex size-full flex-col overflow-hidden bg-stone-900">
-        {@render ContentPanel()}
-        {@render MobileNav()}
-        {@render InfoSidebar()}
-    </div>
-{:else}
+<div class="flex size-full flex-col overflow-hidden bg-stone-900">
     <Splitter.Root
         orientation="horizontal"
-        class="flex size-full overflow-hidden! bg-stone-900 lg:p-2 {showInfo ? 'lg:pr-0' : ''}"
-        size={desktopSize}
+        class="min-h-0 flex-1 lg:p-2 {showInfo ? 'lg:pr-0' : ''}"
+        size={panelSizes}
         onResizeEnd={handleDragEnd}
-        panels={desktopPanels}
+        {panels}
     >
-        {@render SidebarPanel()}
-        <Splitter.ResizeTrigger id="sidebar:content" class="group relative flex items-center justify-center outline-none">
-            <div class="h-full w-1 rounded-full transition-colors duration-200 group-hover:bg-stone-400"></div>
-        </Splitter.ResizeTrigger>
-        {@render ContentPanel()}
-        <Splitter.ResizeTrigger
-            id="content:infosidebar"
-            disabled={!showInfo}
-            class={!showInfo ? "hidden" : "group relative flex items-center justify-center outline-none"}
-        >
-            {#if showInfo}
+        {#if !isMobile}
+            {@render SidebarPanel()}
+            <Splitter.ResizeTrigger id="sidebar:content" class="group relative flex items-center justify-center outline-none">
                 <div class="h-full w-1 rounded-full transition-colors duration-200 group-hover:bg-stone-400"></div>
-            {/if}
-        </Splitter.ResizeTrigger>
+            </Splitter.ResizeTrigger>
+        {/if}
+        <Splitter.Panel id="content" class="size-full min-w-0 rounded-b-2xl bg-stone-950 lg:rounded-2xl">
+            {@render ContentBody()}
+        </Splitter.Panel>
+        {#if !isMobile}
+            <Splitter.ResizeTrigger
+                id="content:infosidebar"
+                disabled={!showInfo}
+                class={!showInfo ? "hidden" : "group relative flex items-center justify-center outline-none"}
+            >
+                {#if showInfo}
+                    <div class="h-full w-1 rounded-full transition-colors duration-200 group-hover:bg-stone-400"></div>
+                {/if}
+            </Splitter.ResizeTrigger>
+        {/if}
         {@render InfoSidebar()}
     </Splitter.Root>
-{/if}
+    {#if isMobile}
+        {@render MobileNav()}
+    {/if}
+</div>

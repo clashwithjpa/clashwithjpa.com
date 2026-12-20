@@ -260,6 +260,20 @@
             "when": 1797506454213,
             "tag": "0036_session_location",
             "breakpoints": true
+        },
+        {
+            "idx": 37,
+            "version": "7",
+            "when": 1797778146436,
+            "tag": "0037_community",
+            "breakpoints": true
+        },
+        {
+            "idx": 38,
+            "version": "7",
+            "when": 1797790687461,
+            "tag": "0038_community_social",
+            "breakpoints": true
         }
     ]
 }

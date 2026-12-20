@@ -23,6 +23,7 @@
         onclick?: (e: MouseEvent) => void;
         href?: string;
         target?: string;
+        rel?: string;
         class?: string;
         disabled?: boolean;
         tooltip?: string;

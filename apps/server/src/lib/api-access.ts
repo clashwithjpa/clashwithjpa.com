@@ -1,6 +1,6 @@
 /** The boundary for API keys, shared by `betterAuthMiddleware` and the published /openapi.json so the two can't disagree. */
 
-export const API_KEY_ALLOWED_PREFIXES = ["/coc", "/admin", "/analytics", "/manage", "/rules", "/privacy"] as const;
+export const API_KEY_ALLOWED_PREFIXES = ["/community", "/coc", "/admin", "/analytics", "/manage", "/rules", "/privacy"] as const;
 
 /** Denials win over the allowlist. /api/auth must stay here, or a stolen key could mint keys, ban users or revoke sessions. */
 export const API_KEY_DENIED_PREFIXES = ["/api/auth", "/user", "/upload", "/api-keys"] as const;

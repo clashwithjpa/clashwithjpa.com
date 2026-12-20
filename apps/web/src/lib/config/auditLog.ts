@@ -24,6 +24,8 @@ import TablerLogout from "~icons/tabler/logout";
 import TablerLogout2 from "~icons/tabler/logout-2";
 import TablerMask from "~icons/tabler/mask";
 import TablerMaskOff from "~icons/tabler/mask-off";
+import TablerPin from "~icons/tabler/pin";
+import TablerPinnedOff from "~icons/tabler/pinned-off";
 import TablerPlayerPlay from "~icons/tabler/player-play";
 import TablerPlus from "~icons/tabler/plus";
 import TablerRefresh from "~icons/tabler/refresh";
@@ -767,6 +769,44 @@ export const AUDIT_ACTION_CONFIG: Record<AuditAction, AuditActionConfig> = {
         variant: "blue",
         describe: (e) => [`refreshed Discord usernames, ${plural(metaNum(e, "updated"), "user")} changed`],
     },
+    "community.pin": { label: "Community · pinned", icon: TablerPin, variant: "yellow", describe: (e) => [`pinned community post #${e.targetId}`] },
+    "community.unpin": {
+        label: "Community · unpinned",
+        icon: TablerPinnedOff,
+        variant: "ghost",
+        describe: (e) => [`unpinned community post #${e.targetId}`],
+    },
+    "community.comment.hide": {
+        label: "Community · comment hidden",
+        icon: TablerBan,
+        variant: "red",
+        describe: (e) => [`hid community comment #${e.targetId}`],
+    },
+    "community.comment.restore": {
+        label: "Community · comment restored",
+        icon: TablerArrowBackUp,
+        variant: "green",
+        describe: (e) => [`restored community comment #${e.targetId}`],
+    },
+    "community.comment.resolve": {
+        label: "Community · comment reports resolved",
+        icon: TablerCheck,
+        variant: "blue",
+        describe: (e) => [`resolved reports for community comment #${e.targetId}`],
+    },
+    "community.hide": { label: "Community · hidden", icon: TablerBan, variant: "red", describe: (e) => [`hid community post #${e.targetId}`] },
+    "community.restore": {
+        label: "Community · restored",
+        icon: TablerArrowBackUp,
+        variant: "green",
+        describe: (e) => [`restored community post #${e.targetId}`],
+    },
+    "community.resolve": {
+        label: "Community · reports resolved",
+        icon: TablerCheck,
+        variant: "blue",
+        describe: (e) => [`resolved reports for community post #${e.targetId}`],
+    },
     "api_key.create": {
         label: "API key · created",
         icon: TablerPlus,
@@ -856,6 +896,8 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
     coc_account: "COC accounts",
     user: "Users",
     api_key: "API keys",
+    community_post: "Community posts",
+    community_comment: "Community comments",
 };
 
 export const AUDIT_TARGET_ICONS: Record<AuditTargetType, Component> = {
@@ -871,6 +913,8 @@ export const AUDIT_TARGET_ICONS: Record<AuditTargetType, Component> = {
     coc_account: TablerUser,
     user: TablerUsers,
     api_key: TablerKey,
+    community_post: TablerGavel,
+    community_comment: TablerGavel,
 };
 
 export const auditActionOptions: Option[] = [

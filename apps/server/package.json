@@ -16,6 +16,8 @@
         "lint": "oxlint .",
         "lint:fix": "oxlint --fix .",
         "start": "node --import ./dist/lib/instrument.js dist/index.js",
+        "test:community": "node --import tsx --test test/community.test.ts",,
+        "test:community:db": "node --import tsx --test test/community-social.test.ts"
         "typecheck": "tsc --noEmit"
     },
     "prettier": "@repo/prettier-config",
@@ -29,6 +31,7 @@
         "@scalar/hono-api-reference": "^0.12.31",
         "@sentry/node": "^11.27.0",
         "better-auth": "catalog:",
+        "clashofclans.js": "5.1.21",
         "csv-parse": "^7.0.3",
         "diff": "^9.0.0",
         "discord.js": "^14.28.1",
@@ -38,9 +41,11 @@
         "hono-openapi": "^1.6.0",
         "hono-rate-limiter": "^0.5.4",
         "ioredis": "catalog:",
+        "mdast-util-from-markdown": "2.1.0",
         "node-html-parser": "^9.0.20",
         "pg": "^8.23.1",
         "rate-limit-redis": "^6.0.2",
+        "sharp": "0.35.6",
         "zod": "catalog:"
     },
     "devDependencies": {

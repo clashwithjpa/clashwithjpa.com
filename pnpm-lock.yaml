@@ -291,6 +291,9 @@ importers:
       better-auth:
         specifier: 'catalog:'
         version: 1.7.30(@opentelemetry/api@1.10.0)(@sveltejs/kit@3.5.2(@opentelemetry/api@1.10.0)(@sveltejs/vite-plugin-svelte@7.3.3(svelte@5.60.2)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))(svelte@5.60.2)(typescript@7.1.2)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))(drizzle-kit@0.31.11)(drizzle-orm@0.45.4(@opentelemetry/api@1.10.0)(@types/pg@8.23.1)(kysely@0.29.9)(pg@8.23.1))(pg@8.23.1)(svelte@5.60.2)
+      clashofclans.js:
+        specifier: 5.1.21
+        version: 5.1.21
       csv-parse:
         specifier: ^7.0.3
         version: 7.0.3
@@ -318,6 +321,9 @@ importers:
       ioredis:
         specifier: 'catalog:'
         version: 6.1.1
+      mdast-util-from-markdown:
+        specifier: 2.1.0
+        version: 2.1.0
       node-html-parser:
         specifier: ^9.0.20
         version: 9.0.20
@@ -327,6 +333,9 @@ importers:
       rate-limit-redis:
         specifier: ^6.0.2
         version: 6.0.2(express-rate-limit@8.7.6(express@5.3.0))
+      sharp:
+        specifier: 0.35.6
+        version: 0.35.6(@types/node@26.6.12)
       zod:
         specifier: 'catalog:'
         version: 4.6.7
@@ -439,6 +448,9 @@ importers:
       layerchart:
         specifier: ^2.16.0
         version: 2.16.0(svelte@5.60.2)
+      mdast-util-from-markdown:
+        specifier: 2.1.0
+        version: 2.1.0
       ua-parser-js:
         specifier: ^2.0.11
         version: 2.0.11
@@ -3668,6 +3680,10 @@ packages:
     resolution: {integrity: sha512-DdCUGv60+pqzfkIoaZhg1n+tbyRB7BpSoBgcTX0d+rIVjrOqOC0VjBjkqMN207DzuCyzSpKOS4rqNCTS7VMCpA==}
     engines: {node: '>= 20.19.0'}
 
+  clashofclans.js@5.1.21:
+    resolution: {integrity: sha512-n972y7t56F+H+15yHI6pmtpHL7p7e8HXwhZcuSEEvwsOdzVt5VC7Yvw6Utt+M+15akfjqd7bYOmeKy7KKG4oxg==}
+    engines: {bun: '>=1.0.0', node: '>=20.x'}
+
   cliui@9.0.1:
     resolution: {integrity: sha512-k7ndgKhwoQveBL+/1tqGJYNz097I7WOvwbmmU2AR5+magtbjPWQTS1C5vzGkBC8Ym8UWRzfKUzUUqFLypY4Q+w==}
     engines: {node: '>=20'}
@@ -5534,6 +5550,10 @@ packages:
   undici@6.29.2:
     resolution: {integrity: sha512-C+UmjyhIX6k9Mtr3VtxoPU6FmxV44MSEX/y/TSJG67OkAAYdrCUyBf9V9WGGejinKm/x3vj9CYCTmF5NV0cq2w==}
     engines: {node: '>=18.17'}
+
+  undici@7.30.5:
+    resolution: {integrity: sha512-i3Q7zyqV+qOwVSWUtILr0mXTQt0oUevFobbyCKiQ2MZKgYufbel4+RtdTcfvFt89g0kIaLkTzuYsNZNrUNnwHA==}
+    engines: {node: '>=20.18.1'}
 
   undici@8.14.1:
     resolution: {integrity: sha512-mZ8eZekRw1Cv94xAigmXNwZJqvLz8VSt4w61TYkf61twqjTMog818vNzOIbnnuUeyWE5VrKQHG3607WVwRHEGQ==}
@@ -9199,6 +9219,10 @@ snapshots:
     dependencies:
       readdirp: 5.1.1
 
+  clashofclans.js@5.1.21:
+    dependencies:
+      undici: 7.30.5
+
   cliui@9.0.1:
     dependencies:
       string-width: 7.2.0
@@ -11326,6 +11350,8 @@ snapshots:
   undici-types@8.9.0: {}
 
   undici@6.29.2: {}
+
+  undici@7.30.5: {}
 
   undici@8.14.1: {}
 
