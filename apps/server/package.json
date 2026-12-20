@@ -13,8 +13,8 @@
         "db:migrate": "drizzle-kit migrate",
         "db:studio": "drizzle-kit studio",
         "dev": "NODE_ENV=development tsx watch --import ./src/lib/instrument.ts src/index.ts",
-        "lint": "eslint .",
-        "lint:fix": "eslint . --fix",
+        "lint": "oxlint .",
+        "lint:fix": "oxlint --fix .",
         "start": "node --import ./dist/lib/instrument.js dist/index.js",
         "typecheck": "tsc --noEmit"
     },
@@ -44,13 +44,12 @@
         "zod": "catalog:"
     },
     "devDependencies": {
-        "@repo/eslint-config": "workspace:*",
         "@repo/prettier-config": "workspace:*",
         "@repo/typescript-config": "workspace:*",
         "@types/node": "catalog:",
         "@types/pg": "^8.23.1",
         "drizzle-kit": "^0.31.11",
-        "eslint": "catalog:",
+        "oxlint": "catalog:",
         "tsc-alias": "catalog:",
         "tsx": "^4.23.15",
         "typescript": "catalog:"

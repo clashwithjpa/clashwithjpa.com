@@ -11,13 +11,13 @@ catalog:
   "@ianvs/prettier-plugin-sort-imports": ^4.7.1
   "@types/node": ^26.6.12
   better-auth: ^1.7.30
-  eslint: ^10.17.0
   ioredis: ^6.1.1
+  oxlint: ^1.98.0
   prettier: ^3.10.2
   prettier-plugin-svelte: ^4.2.0
   prettier-plugin-tailwindcss: ^0.8.1
   tsc-alias: ^1.9.12
-  typescript: ^6.0.3
+  typescript: ^7.1.2
   zod: ^4.6.7
 allowBuilds:
   "@sentry/cli": true

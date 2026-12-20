@@ -90,7 +90,7 @@
                 fieldErrors = {};
             } else {
                 console.log(data);
-                const errorData = data.error?.error;
+                const errorData = data.error && "error" in data.error ? data.error.error : undefined;
 
                 if (Array.isArray(errorData)) {
                     fieldErrors = parseErrors(errorData);

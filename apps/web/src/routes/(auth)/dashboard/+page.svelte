@@ -12,7 +12,7 @@
     import type { Role } from "#lib/config/roles.js";
     import { jobs } from "#lib/jobs.svelte.js";
     import { toast } from "#lib/toast.js";
-    import { formatDate, formatDateTime } from "#lib/utils.js";
+    import { errorMessage, formatDate, formatDateTime } from "#lib/utils.js";
     import { page } from "$app/state";
     import {
         getCocPlayer,
@@ -82,8 +82,7 @@
                 account.isExternal = resp.data.data.account.isExternal;
                 toast.success(`${account.cocAccountTag} marked as external`);
             } else {
-                const error = resp.error?.error;
-                toast.error(typeof error === "string" ? error : "Failed to convert account to external");
+                toast.error(errorMessage(resp.error) ?? "Failed to convert account to external");
             }
         } catch (err) {
             console.error("Mark external error:", err);
@@ -271,7 +270,7 @@
                             style="--i:{i}"
                         >
                             <div class="flex w-full grow items-center justify-center">
-                                {#await getCocPlayer({ path: { tag: account.cocAccountTag } })}
+                                {#await getCocPlayer( { path: { tag: account.cocAccountTag } } ).catch( (error: unknown) => ({ data: undefined, error }) )}
                                     {@render playerSkeleton()}
                                 {:then acc}
                                     {#if !acc.data}
@@ -279,7 +278,7 @@
                                             <TablerX class="size-16 text-stone-400" />
                                             <div class="flex flex-col items-start justify-center gap-1">
                                                 <span class="text-lg font-semibold">Error fetching player</span>
-                                                <span class="font-mono text-sm text-stone-400">{acc.error?.error}</span>
+                                                <span class="font-mono text-sm text-stone-400">{errorMessage(acc.error)}</span>
                                             </div>
                                         </div>
                                     {:else}
@@ -506,7 +505,9 @@
                 </div>
             {/if}
         {:catch}
-
+            {#if cwlEnabled}
+                <p role="alert" class="text-stone-400">Failed to load CWL applications.</p>
+            {/if}
         {/await}
     {/if}
 {/await}

@@ -1,3 +1,4 @@
+import { isResponseError } from "@repo/clashofclans-client/client";
 import { clsx, type ClassValue } from "clsx";
 import { extendTailwindMerge } from "tailwind-merge";
 
@@ -10,9 +11,9 @@ export function cn(...inputs: ClassValue[]) {
     return twMerge(clsx(inputs));
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 export type WithoutChild<T> = T extends { child?: any } ? Omit<T, "child"> : T;
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 export type WithoutChildren<T> = T extends { children?: any } ? Omit<T, "children"> : T;
 export type WithoutChildrenOrChild<T> = WithoutChildren<WithoutChild<T>>;
 export type WithElementRef<T, U extends HTMLElement = HTMLElement> = T & {
@@ -97,12 +98,12 @@ export function fromArkValue(val: unknown): Date | Date[] | null {
 }
 
 export function errorMessage(error: unknown): string | undefined {
+    if (isResponseError(error)) return errorMessage(error.data) ?? error.message;
     if (error instanceof Error) return error.message;
     if (typeof error === "string") return error;
     if (error && typeof error === "object") {
         const { message, error: apiError } = error as { message?: unknown; error?: unknown };
         if (typeof message === "string") return message;
-        // A failed API call with `throwOnError` rejects with the `{ success: false, error }` body itself.
         if (typeof apiError === "string") return apiError;
     }
     return undefined;

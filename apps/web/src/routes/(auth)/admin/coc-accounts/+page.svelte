@@ -1,5 +1,5 @@
 <script lang="ts">
-    /* eslint-disable @typescript-eslint/no-explicit-any */
+    /* oxlint-disable typescript/no-explicit-any */
     import CocAccountSidebar from "#lib/components/CocAccountSidebar.svelte";
     import CocAccountCell from "#lib/components/grid/CocAccountCell.svelte";
     import CocOwnerCell from "#lib/components/grid/CocOwnerCell.svelte";
@@ -21,6 +21,7 @@
     import UserCombobox, { type ComboboxUser } from "#lib/components/ui/UserCombobox.svelte";
     import { loadGuildNicknames } from "#lib/discordNicknames.js";
     import { toast } from "#lib/toast.js";
+    import { errorMessage } from "#lib/utils.js";
     import {
         createCocAccount,
         deleteCocAccountsBulk,
@@ -131,7 +132,7 @@
                 toast.success(`Linked ${resp.data.data.account.cocAccountTag} to ${addSelectedUser.name}`);
                 list.refresh();
             } else {
-                toast.error(typeof resp.error?.error === "string" ? resp.error.error : "Failed to add account");
+                toast.error(errorMessage(resp.error) ?? "Failed to add account");
                 addOpen = true;
             }
         } catch (error) {
@@ -189,7 +190,7 @@
         const toastId = toast.loading("Syncing from Google Sheet…");
         try {
             const resp = await syncCocAccounts({ body: { sheetUrl: sheetUrl.trim() } });
-            if (!resp.data) throw new Error(typeof resp.error?.error === "string" ? resp.error.error : "Sheet could not be read");
+            if (!resp.data) throw new Error(errorMessage(resp.error) ?? "Sheet could not be read");
             const result = resp.data.data;
             toast.success(`Synced ${result.updated} account${result.updated === 1 ? "" : "s"}`, { id: toastId });
             syncResult = result;
@@ -215,7 +216,7 @@
         const toastId = toast.loading("Syncing war weights from FWA…");
         try {
             const resp = await syncCocAccountWarWeights({ body: {} });
-            if (!resp.data) throw new Error(typeof resp.error?.error === "string" ? resp.error.error : "Failed to sync war weights");
+            if (!resp.data) throw new Error(errorMessage(resp.error) ?? "Failed to sync war weights");
             const result = resp.data.data;
 
             const failed = result.failedClans.length;
@@ -264,7 +265,7 @@
         const toastId = toast.loading("Applying pasted weights…");
         try {
             const resp = await syncCocAccountWarWeights({ body: { members: clean } });
-            if (!resp.data) throw new Error(typeof resp.error?.error === "string" ? resp.error.error : "Failed to apply weights");
+            if (!resp.data) throw new Error(errorMessage(resp.error) ?? "Failed to apply weights");
             const { updated } = resp.data.data;
             toast.success(`Updated ${updated} war weight${updated === 1 ? "" : "s"} from pasted data`, { id: toastId });
             pastedFwa = "";

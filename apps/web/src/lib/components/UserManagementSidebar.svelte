@@ -455,7 +455,7 @@
                         <div class="space-y-2">
                             {#each response.data.data.accounts as account (account.id)}
                                 <div class="rounded-lg bg-stone-800 px-3 py-2">
-                                    {#await getCocPlayer({ path: { tag: account.cocAccountTag } })}
+                                    {#await getCocPlayer({ path: { tag: account.cocAccountTag } }).catch(() => ({ data: undefined }))}
                                         <div class="flex flex-wrap items-center justify-between gap-2">
                                             <div class="flex min-w-28 flex-1 items-center gap-2">
                                                 <div class="size-10 shrink-0 skeleton rounded-lg"></div>

@@ -29,7 +29,6 @@
     const armAt = (x: number, y = 0) => ({ transform: `translate(${x}px, ${y}px)` });
     const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-    // eslint-disable-next-line no-undef -- Keyframe and KeyframeAnimationOptions are DOM lib types
     async function play(el: HTMLElement, keyframes: Keyframe[], options: KeyframeAnimationOptions) {
         const anim = el.animate(keyframes, { fill: "forwards", ...options });
         await anim.finished;

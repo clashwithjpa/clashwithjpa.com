@@ -79,10 +79,6 @@
         savedForm = { ...next };
     }
 
-    function errMsg(error: unknown, fallback: string) {
-        return typeof error === "string" ? error : fallback;
-    }
-
     async function loadLive(tags: string[]) {
         await Promise.all(
             tags.map(async (tag) => {
@@ -273,7 +269,7 @@
                 toast.success(`Added ${resp.data.data.clan.cocClanName ?? resp.data.data.clan.cocClanTag}`);
                 closeSidebar();
             } else {
-                toast.error(errMsg(resp.error?.error, "Failed to add clan"));
+                toast.error(errorMessage(resp.error) ?? "Failed to add clan");
             }
         } catch (e) {
             toast.error("Failed to add clan", { description: errorMessage(e) });
@@ -309,7 +305,7 @@
                 toast.success(`Updated ${resp.data.data.clan.cocClanName ?? resp.data.data.clan.cocClanTag}`);
                 closeSidebar();
             } else {
-                toast.error(errMsg(resp.error?.error, "Failed to update clan"));
+                toast.error(errorMessage(resp.error) ?? "Failed to update clan");
             }
         } catch (e) {
             toast.error("Failed to update clan", { description: errorMessage(e) });
@@ -326,7 +322,7 @@
                 clans = clans.filter((c) => c.id !== clan.id);
                 toast.success("Clan removed");
             } else {
-                toast.error(errMsg(resp.error?.error, "Failed to remove clan"));
+                toast.error(errorMessage(resp.error) ?? "Failed to remove clan");
             }
         } catch (e) {
             toast.error("Failed to remove clan", { description: errorMessage(e) });

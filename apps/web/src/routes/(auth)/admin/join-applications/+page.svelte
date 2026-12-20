@@ -1,5 +1,5 @@
 <script lang="ts">
-    /* eslint-disable @typescript-eslint/no-explicit-any */
+    /* oxlint-disable typescript/no-explicit-any */
     import Avatar from "#lib/components/ui/Avatar.svelte";
     import Badge from "#lib/components/ui/Badge.svelte";
     import Button from "#lib/components/ui/Button.svelte";

@@ -4,7 +4,6 @@
 **/.svelte-kit
 **/.turbo
 **/.cache
-**/.eslintcache
 **/*.tsbuildinfo
 **/coverage
 **/*.log

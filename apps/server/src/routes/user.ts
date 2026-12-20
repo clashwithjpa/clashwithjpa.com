@@ -302,7 +302,7 @@ app.post(
 
 const postApplyAccountBody = z4
     .object({
-        cocAccountTag: z4.string().min(1, "Account tag is required").max(20).startsWith("#", "Account tag must start with #"),
+        cocAccountTag: z4.string().min(1, "Account tag is required").max(20).regex(/^#/, "Account tag must start with #"),
         apiToken: z4.string().min(1, "API token is required").max(500),
         captchaToken: z4.string().max(2048).nullish(),
         isExternal: z4.boolean().optional().default(false),
@@ -677,7 +677,7 @@ app.get(
 
 const postCwlApplyBody = z4.object({
     preferenceNum: z4.int().min(1).max(99),
-    tag: z4.string().min(1, "Account tag is required").max(20).startsWith("#", "Account tag must start with #"),
+    tag: z4.string().min(1, "Account tag is required").max(20).regex(/^#/, "Account tag must start with #"),
     accountClan: z4.string().max(50).nullable().optional(),
 });
 const postCwlApplyData = z4.object({

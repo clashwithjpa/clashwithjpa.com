@@ -148,9 +148,9 @@
     <meta name="twitter:image:alt" content={imageAlt} />
 
     {#if !hidden}
-        <!-- eslint-disable-next-line svelte/no-at-html-tags -- built from our own strings, with < escaped -->
+        <!-- Built from our own strings, with < escaped. -->
         {@html `<script type="application/ld+json">${jsonLd}<` + "/script>"}
     {/if}
-    <!-- eslint-disable-next-line svelte/no-at-html-tags -- componentEmbedJson is server-generated JSON, not user input -->
+    <!-- componentEmbedJson contains server-generated JSON. -->
     {@html `<script id="discord:component-embed" type="application/json">${componentEmbedJson}<` + "/script>"}
 </svelte:head>

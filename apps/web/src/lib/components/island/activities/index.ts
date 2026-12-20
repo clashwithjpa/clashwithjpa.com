@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
+/* oxlint-disable typescript/no-explicit-any */
 import type { Component, ComponentProps } from "svelte";
 import Busy from "./Busy.svelte";
 import Egg from "./Egg.svelte";

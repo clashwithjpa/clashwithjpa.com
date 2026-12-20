@@ -1,5 +1,5 @@
 <script module lang="ts">
-    /* eslint-disable @typescript-eslint/no-explicit-any */
+    /* oxlint-disable typescript/no-explicit-any */
     import * as allThemes from "@uiw/codemirror-themes-all";
 
     export const themesMap = Object.entries(allThemes).reduce(
@@ -31,7 +31,7 @@
 </script>
 
 <script lang="ts">
-    /* eslint-disable @typescript-eslint/no-explicit-any */
+    /* oxlint-disable typescript/no-explicit-any */
     import { carta } from "#lib/carta.js";
     import Button from "#lib/components/ui/Button.svelte";
     import ConfirmationDialog from "#lib/components/ui/ConfirmationDialog.svelte";

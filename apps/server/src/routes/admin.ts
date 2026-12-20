@@ -517,7 +517,7 @@ app.get(
 
 const createCwlApplicationBodySchema = z4.object({
     userId: z4.string().min(1, "userId is required"),
-    tag: z4.string().min(1, "Account tag is required").max(20).startsWith("#", "Account tag must start with #"),
+    tag: z4.string().min(1, "Account tag is required").max(20).regex(/^#/, "Account tag must start with #"),
     preferenceNum: z4.coerce.number().int().min(1).max(99).default(1),
     seasonId: z4.coerce.number().int().min(1).optional(),
 });
@@ -1557,7 +1557,7 @@ const clanInputSchema = z4.object({
     cocClanCode: z4.string().min(1),
     cocClanName: z4.string().nullable().optional(),
     cocClanLevel: z4.number().int().nullable().optional(),
-    cocClanTag: z4.string().min(1).startsWith("#"),
+    cocClanTag: z4.string().min(1).regex(/^#/, 'Invalid string: must start with "#"'),
     discordClanRoleId: z4.string().min(1),
     discordClanChannelId: z4.string().min(1),
     discordMemberRoleId: z4.string().min(1),
@@ -1904,7 +1904,7 @@ app.get(
 );
 
 const createCwlClanSchema = z4.object({
-    cocClanTag: z4.string().min(1).startsWith("#"),
+    cocClanTag: z4.string().min(1).regex(/^#/, 'Invalid string: must start with "#"'),
 });
 const upsertCwlClanData = z4.object({
     clan: cwlClanSchema,
@@ -2311,7 +2311,7 @@ app.get(
 
 const createCocAccountBodySchema = z4.object({
     userId: z4.string().min(1, "userId is required"),
-    tag: z4.string().min(1, "Account tag is required").max(20).startsWith("#", "Account tag must start with #"),
+    tag: z4.string().min(1, "Account tag is required").max(20).regex(/^#/, "Account tag must start with #"),
     warWeight: z4.coerce.number().int().min(0).default(0),
     isExternal: z4.boolean().default(false),
 });

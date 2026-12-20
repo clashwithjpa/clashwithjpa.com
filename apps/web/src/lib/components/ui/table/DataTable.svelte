@@ -1,5 +1,5 @@
 <script lang="ts" generics="T extends RowData">
-    /* eslint-disable @typescript-eslint/no-explicit-any */
+    /* oxlint-disable typescript/no-explicit-any */
     import Input from "#lib/components/ui/Input.svelte";
     import OverlayScrollbar from "#lib/components/ui/OverlayScrollbar.svelte";
     import Select from "#lib/components/ui/Select.svelte";

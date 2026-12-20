@@ -66,10 +66,6 @@
     let clanSidebar: Sidebar | null = $state(null);
     let form = $state({ cocClanTag: "" });
 
-    function errMsg(error: unknown, fallback: string) {
-        return typeof error === "string" ? error : fallback;
-    }
-
     let filteredClans = $derived(
         clans.filter((clan) => {
             if (leagueFilter && leagueTier(clan.cocClanLeague).key !== leagueFilter) return false;
@@ -203,7 +199,7 @@
             try {
                 const resp = await syncAdminCwlClanLeagues({});
                 if (!resp.data) {
-                    toast.error(errMsg(resp.error?.error, "Failed to sync leagues"));
+                    toast.error(errorMessage(resp.error) ?? "Failed to sync leagues");
                     return;
                 }
                 const { updated, unchanged, failed } = resp.data.data;
@@ -246,7 +242,7 @@
                 toast.success(`Added ${resp.data.data.clan.cocClanName}`);
                 closeSidebar();
             } else {
-                toast.error(errMsg(resp.error?.error, "Failed to add CWL clan"));
+                toast.error(errorMessage(resp.error) ?? "Failed to add CWL clan");
             }
         } catch (e) {
             toast.error("Failed to add CWL clan", { description: errorMessage(e) });
@@ -263,7 +259,7 @@
                 clans = clans.filter((c) => c.cocClanTag !== tag);
                 toast.success("CWL clan removed");
             } else {
-                toast.error(errMsg(resp.error?.error, "Failed to remove CWL clan"));
+                toast.error(errorMessage(resp.error) ?? "Failed to remove CWL clan");
             }
         } catch (e) {
             toast.error("Failed to remove CWL clan", { description: errorMessage(e) });

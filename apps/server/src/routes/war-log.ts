@@ -132,7 +132,7 @@ const errorResponses = {
 };
 
 const tagParamSchema = z4.object({
-    tag: z4.string().min(1, "Clan tag is required").max(20).startsWith("#", "Clan tag must start with #"),
+    tag: z4.string().min(1, "Clan tag is required").max(20).regex(/^#/, "Clan tag must start with #"),
 });
 
 const notFamily = { success: false as const, error: "Not a family clan" };

@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
+/* oxlint-disable typescript/no-explicit-any */
 import type { Option } from "#lib/components/ui/Select.svelte";
 import {
     columnFilteringFeature,

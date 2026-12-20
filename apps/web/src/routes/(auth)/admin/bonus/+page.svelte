@@ -1,5 +1,5 @@
 <script lang="ts">
-    /* eslint-disable @typescript-eslint/no-explicit-any */
+    /* oxlint-disable typescript/no-explicit-any */
     import CocAccountSidebar from "#lib/components/CocAccountSidebar.svelte";
     import BonusSeasonsCell from "#lib/components/grid/BonusSeasonsCell.svelte";
     import ClanCell from "#lib/components/grid/ClanCell.svelte";

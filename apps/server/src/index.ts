@@ -254,7 +254,7 @@ app.get("/openapi.json", async (c) => {
 
     // Scalar offers every declared scheme as a login option, even one no operation uses, so `session_token` is dev-only.
     doc.components = {
-        ...(doc.components ?? {}),
+        ...doc.components,
         securitySchemes: {
             "x-api-key": { type: "apiKey", in: "header", name: "x-api-key" },
             ...(config.NODE_ENV !== "production" ? { session_token: { type: "apiKey", in: "cookie", name: "jpa.session_token" } } : {}),

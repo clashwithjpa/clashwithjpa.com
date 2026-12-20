@@ -23,6 +23,7 @@
         "@types/node": "catalog:",
         "husky": "^9.1.7",
         "lint-staged": "^17.7.0",
+        "oxlint": "catalog:",
         "prettier": "catalog:",
         "prettier-plugin-svelte": "catalog:",
         "prettier-plugin-tailwindcss": "catalog:",

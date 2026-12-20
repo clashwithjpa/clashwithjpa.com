@@ -1,0 +1,19 @@
+{
+    "$schema": "./node_modules/oxlint/configuration_schema.json",
+    "plugins": ["eslint", "typescript", "unicorn", "oxc"],
+    "categories": { "correctness": "error" },
+    "ignorePatterns": ["**/dist/**", "**/build/**", "**/.svelte-kit/**", "**/.turbo/**", "**/drizzle/**", "**/src/gen/**"],
+    "rules": {
+        "no-unused-vars": [
+            "error",
+            { "ignoreRestSiblings": true, "varsIgnorePattern": "^_", "argsIgnorePattern": "^_", "caughtErrorsIgnorePattern": "^_" }
+        ],
+        "typescript/no-explicit-any": "error"
+    },
+    "overrides": [
+        {
+            "files": ["**/*.svelte", "**/*.svelte.ts", "**/*.svelte.js"],
+            "rules": { "no-unused-expressions": "off" }
+        }
+    ]
+}

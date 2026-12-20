@@ -258,7 +258,7 @@ async function insertAuditLog(actor: AuditActor, input: LogActionInput, apiKey: 
     }));
     const resolvedSubjects = resolved.slice(0, subjects.length);
 
-    const metadata = { ...(input.metadata ?? {}), ...(items.length > MAX_ITEMS ? { itemsTotal: items.length } : {}) };
+    const metadata = { ...input.metadata, ...(items.length > MAX_ITEMS ? { itemsTotal: items.length } : {}) };
 
     await db.insert(auditLogTable).values({
         actorId: actor?.id ?? null,

@@ -11,7 +11,7 @@
     import Tooltip from "#lib/components/ui/Tooltip.svelte";
     import { SELECTABLE_SCOPES, type ApiKeyRow } from "#lib/config/apiKeys.js";
     import { toast } from "#lib/toast.js";
-    import { formatRelativeTime } from "#lib/utils.js";
+    import { errorMessage, formatRelativeTime } from "#lib/utils.js";
     import { PUBLIC_SERVER_URL } from "$app/env/public";
     import { type JpaPermission } from "@repo/auth-shared";
     import { createApiKey } from "@repo/clashofclans-client";
@@ -81,7 +81,7 @@
             const resp = await createApiKey({ body: { name, scope, ...(expiresIn ? { expiresIn } : {}) } });
 
             if (!resp.data) {
-                toast.error("Failed to create API key", { description: typeof resp.error?.error === "string" ? resp.error.error : undefined });
+                toast.error("Failed to create API key", { description: errorMessage(resp.error) });
                 return;
             }
 
