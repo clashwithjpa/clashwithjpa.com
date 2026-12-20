@@ -1,5 +1,4 @@
 <script lang="ts">
-    import { clearIdentifiedUser } from "#lib/analytics.js";
     import hudButton from "#lib/assets/icons/hud-button.avif";
     import { authClient, hasPermission, signInWithDiscord } from "#lib/auth.js";
     import { ROLE_CONFIG, type Role } from "#lib/config/roles.js";
@@ -50,7 +49,6 @@
     const showBar = $derived(!isHomePage || isScrolled);
     const login = () => signInWithDiscord();
     function logout() {
-        clearIdentifiedUser();
         authClient.signOut();
         menuOpen = accountOpen = false;
     }
