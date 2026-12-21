@@ -3,12 +3,12 @@
     import Input from "#lib/components/ui/Input.svelte";
     import Seo from "#lib/components/ui/Seo.svelte";
     import Spinner from "#lib/components/ui/Spinner.svelte";
+    import Turnstile from "#lib/components/ui/Turnstile.svelte";
     import { toast } from "#lib/toast.js";
     import { errorMessage } from "#lib/utils.js";
     import { PUBLIC_TURNSTILE_SITE_KEY } from "$app/env/public";
     import { Field } from "@ark-ui/svelte/field";
     import { applyUserAccount } from "@repo/clashofclans-client";
-    import { Turnstile } from "svelte-turnstile";
     import TablerArrowRight from "~icons/tabler/arrow-right";
 
     let { data } = $props();
@@ -18,7 +18,7 @@
     let captchaToken = $state<string | null>(null);
     let isExternal = $state(false);
     let warWeight = $state<number | "">("");
-    let reset = $state<() => void>();
+    let turnstile = $state<Turnstile>();
     let isLoading = $state(false);
     let fieldErrors = $state<Record<string, string>>({});
 
@@ -105,8 +105,7 @@
             toast.error(errorMessage(err) || "Failed to submit application");
             console.error("Submit error:", err);
         } finally {
-            captchaToken = null;
-            reset?.();
+            turnstile?.reset();
             isLoading = false;
         }
     };
@@ -204,14 +203,7 @@
             {/if}
 
             <div class="flex justify-center">
-                <Turnstile
-                    on:callback={(e) => {
-                        captchaToken = e.detail.token;
-                    }}
-                    siteKey={PUBLIC_TURNSTILE_SITE_KEY}
-                    class="flex justify-center"
-                    bind:reset
-                />
+                <Turnstile bind:this={turnstile} bind:token={captchaToken} siteKey={PUBLIC_TURNSTILE_SITE_KEY} class="flex justify-center" />
             </div>
 
             <Button
