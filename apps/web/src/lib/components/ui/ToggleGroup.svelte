@@ -62,7 +62,7 @@
         )}
     >
         {#if option.icon}
-            {@const IconComponent = option.icon}
+            {const IconComponent = $derived(option.icon)}
             <IconComponent class={cn("size-4", contentClass)} />
         {/if}
         {#if option.label}

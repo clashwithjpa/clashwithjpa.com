@@ -372,7 +372,7 @@
                 </div>
             </div>
         {:then [resp, jpaClansResp, jpaCwlClansResp]}
-            {@const currentApplications = resp.data.applications.filter((application) => application.seasonId === resp.data.currentSeasonId)}
+            {const currentApplications = $derived(resp.data.applications.filter((application) => application.seasonId === resp.data.currentSeasonId))}
             {#if cwlEnabled || currentApplications.length > 0}
                 <div>
                     {#snippet applicationCard(application: CwlApplication, i: number)}
@@ -464,7 +464,7 @@
                     </div>
 
                     {#if currentApplications.length === 0}
-                        {@const hasActiveSeason = resp.data.currentSeasonId != null}
+                        {const hasActiveSeason = $derived(resp.data.currentSeasonId != null)}
                         <div
                             class="stagger-card flex flex-col items-center justify-center gap-4 rounded-lg border-2 border-dashed border-stone-700/50 bg-stone-900/50 px-6 py-10 text-center"
                         >

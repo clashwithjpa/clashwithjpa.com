@@ -270,7 +270,7 @@
                             {user.discordId || "N/A"}
                         </code>
                         {#if user.discordId}
-                            {@const discordId = user.discordId}
+                            {const discordId = $derived(user.discordId)}
                             <Button
                                 size="icon"
                                 variant={copied.discordId ? "success" : "base"}

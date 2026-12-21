@@ -408,7 +408,7 @@
                 style="scrollbar-width: none;"
             >
                 {#each roleBars as r (r.value)}
-                    {@const isActive = roleFilter === r.value}
+                    {const isActive = $derived(roleFilter === r.value)}
                     <Badge
                         icon={r.icon}
                         content="{r.label} • {r.count}"

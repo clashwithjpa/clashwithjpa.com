@@ -147,7 +147,7 @@
                 </svg>
 
                 {#if hoverT !== null}
-                    {@const left = Math.min(Math.max(x(hoverT), 70), width - 70)}
+                    {const left = $derived(Math.min(Math.max(x(hoverT), 70), width - 70))}
                     <div
                         class="pointer-events-none absolute top-1 z-10 flex -translate-x-1/2 flex-col gap-0.5 rounded-lg border border-black bg-[#1d0f06]/95 px-2.5 py-1.5 font-coc text-xs whitespace-nowrap text-parchment shadow-lg"
                         style="left: {left}px"

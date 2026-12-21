@@ -163,7 +163,7 @@
 
 {#snippet activity()}
     {#if current}
-        {@const Activity = (ACTIVITIES[current.kind] as ActivityDef).component}
+        {const Activity = $derived((ACTIVITIES[current.kind] as ActivityDef).component)}
         <Activity {...current.props} />
     {/if}
 {/snippet}
@@ -235,7 +235,7 @@
                                 </div>
                             </div>
                             {#key pageIndex}
-                                {@const Page = PAGES[pageIndex]!.component}
+                                {const Page = $derived(PAGES[pageIndex]!.component)}
                                 <div in:fly={{ x: 16 * pageDir, duration: 200 }}>
                                     <Page />
                                 </div>

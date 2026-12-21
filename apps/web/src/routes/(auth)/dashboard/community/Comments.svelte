@@ -195,7 +195,7 @@
                 ? "flex min-w-0 flex-col gap-3 rounded-lg border-2 border-stone-700/50 bg-stone-900 p-4"
                 : "flex min-w-0 flex-col gap-3 border-t border-stone-700/50 pt-4"}
         >
-            {#if review}<h3 class="font-semibold [overflow-wrap:anywhere]">{comment.postTitle}</h3>{/if}
+            {#if review}<h3 class="font-semibold wrap-anywhere">{comment.postTitle}</h3>{/if}
             <div class="flex flex-wrap items-center gap-2">
                 <div class="min-w-0 flex-1">
                     <p class="truncate text-sm font-medium">{comment.mine ? "You" : comment.author}</p>
@@ -267,7 +267,7 @@
                 {/if}
             {/if}
             {#if confirm?.id === comment.id}
-                {@const action = confirm.action}
+                {const action = $derived(confirm.action)}
                 <div class="flex flex-col gap-2 rounded-lg bg-stone-800 p-3 text-sm">
                     <p>
                         {{
@@ -304,7 +304,7 @@
                     <h2 class="text-2xl font-bold">Comments</h2>
                     <Button size="icon" variant="ghost" aria-label="Refresh comments" {disabled} onclick={() => load()}><TablerRefresh /></Button>
                 </div>
-                <p class="mt-1 text-sm [overflow-wrap:anywhere] text-stone-400">{post?.title}</p>
+                <p class="mt-1 text-sm wrap-anywhere text-stone-400">{post?.title}</p>
             </header>
             {@render composer()}
             {@render list()}

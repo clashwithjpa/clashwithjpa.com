@@ -55,7 +55,7 @@
     import emojilib from "emojilib";
     import * as prettierPluginMarkdown from "prettier/plugins/markdown";
     import * as prettier from "prettier/standalone";
-    import { onMount } from "svelte";
+    import { onMount, untrack } from "svelte";
     import TablerDeviceFloppy from "~icons/tabler/device-floppy";
     import TablerUpload from "~icons/tabler/upload";
     import Toolbar from "../Toolbar.svelte";
@@ -174,11 +174,9 @@
             if (editor) syncScroll(node, editor.scrollDOM, "preview");
         };
         node.addEventListener("scroll", onScroll, { passive: true });
-        return {
-            destroy() {
-                node.removeEventListener("scroll", onScroll);
-                previewScroller = null;
-            },
+        return () => {
+            node.removeEventListener("scroll", onScroll);
+            previewScroller = null;
         };
     }
 
@@ -272,7 +270,8 @@
             editorRef = node;
 
             editor = new EditorView({
-                state: createEditorState(),
+                // Attachments re-run when state they read changes, so tracking `value` here would rebuild the editor on every keystroke.
+                state: untrack(createEditorState),
                 parent: editorRef,
             });
 
@@ -284,13 +283,11 @@
             scroller.addEventListener("scroll", onScroll, { passive: true });
             detachScroll = () => scroller.removeEventListener("scroll", onScroll);
         }
-        return {
-            destroy() {
-                detachScroll?.();
-                editor?.destroy();
-                editorRef = undefined as any;
-                editorScroller = null;
-            },
+        return () => {
+            detachScroll?.();
+            editor?.destroy();
+            editorRef = undefined as any;
+            editorScroller = null;
         };
     }
 
@@ -433,7 +430,7 @@
                 </Tabs.Trigger>
             </Tabs.List>
             <Tabs.Content value="editor" class="relative w-full flex-1 overflow-hidden">
-                <div use:attachEditor class="size-full"></div>
+                <div {@attach attachEditor} class="size-full"></div>
                 <OverlayScrollbar viewport={editorScroller} />
             </Tabs.Content>
             <Tabs.Content value="preview" class="min-h-0 flex-1 bg-stone-950">
@@ -447,7 +444,7 @@
     {:else}
         <Splitter.Root panels={[{ id: "editor" }, { id: "preview" }]} defaultSize={[50, 50]} class="flex size-full">
             <Splitter.Panel id="editor" class="relative flex size-full overflow-hidden bg-stone-950">
-                <div use:attachEditor class="size-full"></div>
+                <div {@attach attachEditor} class="size-full"></div>
                 <OverlayScrollbar viewport={editorScroller} />
             </Splitter.Panel>
 
@@ -459,7 +456,7 @@
             </Splitter.ResizeTrigger>
 
             <Splitter.Panel id="preview" class="relative flex size-full overflow-hidden bg-stone-950">
-                <div use:attachPreviewScroll bind:this={previewViewport} class="size-full overflow-y-auto p-4">
+                <div {@attach attachPreviewScroll} bind:this={previewViewport} class="size-full overflow-y-auto p-4">
                     <div class="typography rules max-w-none!">
                         <PreRendered html={previewHtml} />
                     </div>

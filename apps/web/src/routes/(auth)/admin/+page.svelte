@@ -217,9 +217,9 @@
 {/snippet}
 
 {#snippet sparkline(points: DailyPoint[])}
-    {@const max = Math.max(1, ...points.map((p) => p.count))}
-    {@const step = 96 / Math.max(1, points.length - 1)}
-    {@const line = points.map((p, i) => `${(i * step).toFixed(1)},${(30 - (p.count / max) * 28).toFixed(1)}`).join(" ")}
+    {const max = $derived(Math.max(1, ...points.map((p) => p.count)))}
+    {const step = $derived(96 / Math.max(1, points.length - 1))}
+    {const line = $derived(points.map((p, i) => `${(i * step).toFixed(1)},${(30 - (p.count / max) * 28).toFixed(1)}`).join(" "))}
     <svg viewBox="0 0 96 32" preserveAspectRatio="none" class="h-8 max-w-24 min-w-0 flex-1 overflow-visible" aria-hidden="true">
         <polygon points="0,32 {line} 96,32" class="fill-green-500/15" />
         <polyline points={line} fill="none" class="stroke-green-500" stroke-width="1.5" stroke-linejoin="round" vector-effect="non-scaling-stroke" />
@@ -548,8 +548,8 @@
                 {:else}
                     <ul class="flex flex-col divide-y divide-stone-800">
                         {#each recent as entry (entry.id)}
-                            {@const cfg = actionConfig(entry.action)}
-                            {@const text = recentResolver ? describeText(entry, recentResolver) : cfg.label}
+                            {const cfg = $derived(actionConfig(entry.action))}
+                            {const text = $derived(recentResolver ? describeText(entry, recentResolver) : cfg.label)}
                             <li class="flex items-start gap-2.5 py-2 first:pt-0 last:pb-0">
                                 <cfg.icon class={cn("mt-0.5 size-4 shrink-0", ICON_ACCENT[cfg.variant] ?? ICON_ACCENT.ghost)} />
                                 <div class="flex min-w-0 flex-1 flex-col">

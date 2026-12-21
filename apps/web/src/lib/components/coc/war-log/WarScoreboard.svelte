@@ -56,7 +56,7 @@
 </script>
 
 {#snippet side(s: Side)}
-    {@const info = war[s]}
+    {const info = $derived(war[s])}
     <div class="flex min-w-0 flex-col items-center gap-1 rounded-xl p-2 text-center coc-slot">
         {#if info.badge}
             <img src={info.badge} alt="" class="size-12 object-contain drop-shadow-[0_3px_3px_rgba(0,0,0,0.6)] md:size-14" />

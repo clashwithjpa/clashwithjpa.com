@@ -93,7 +93,7 @@
     {:else}
         <ol class="flex flex-col gap-1.5">
             {#each filtered.slice(0, limit) as a (a.order)}
-                {@const thDiff = a.defenderTh - a.attackerTh}
+                {const thDiff = $derived(a.defenderTh - a.attackerTh)}
                 <li
                     class="grid grid-cols-[3.5rem_minmax(0,1fr)_auto] items-center gap-2 rounded-lg border-l-4 py-1.5 pr-2.5 pl-2 font-coc coc-slot"
                     style="border-left-color: {SIDE_COLOR[a.side]}"

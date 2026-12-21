@@ -10,7 +10,7 @@
     {#each hunks as hunk, h (h)}
         <div class="bg-stone-800 px-3 py-1 text-stone-500">@@ −{hunk.oldStart},{hunk.oldLines} +{hunk.newStart},{hunk.newLines} @@</div>
         {#each hunk.lines as line, i (i)}
-            {@const sign = line[0]}
+            {const sign = $derived(line[0])}
             <div
                 class={cn(
                     "flex gap-2 px-3 py-px whitespace-pre-wrap",

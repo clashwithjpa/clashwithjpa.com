@@ -368,7 +368,7 @@
 
 {#snippet membersCell(info: LiveClan | null | undefined)}
     {#if info}
-        {@const full = info.members >= MAX_MEMBERS}
+        {const full = $derived(info.members >= MAX_MEMBERS)}
         <div class="flex w-full min-w-0 flex-col gap-1.5">
             <div class="flex items-baseline justify-between gap-2 text-xs">
                 <span class="text-stone-200 tabular-nums">

@@ -76,7 +76,7 @@
         </div>
 
         {#if points.matchup}
-            {@const m = points.matchup}
+            {const m = $derived(points.matchup)}
             <div class="flex flex-col gap-2">
                 {@render label(`Win calculator${m.sync ? ` · Sync #${m.sync}` : ""}`)}
                 <div class="flex flex-col gap-2 rounded-xl p-3 coc-slot">

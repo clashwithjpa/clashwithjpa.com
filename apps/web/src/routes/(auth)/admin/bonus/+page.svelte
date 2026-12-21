@@ -747,7 +747,7 @@
                 style="scrollbar-width: none;"
             >
                 {#each clanBadges as c (c.tag)}
-                    {@const isActive = clanFilter === c.tag}
+                    {const isActive = $derived(clanFilter === c.tag)}
                     <Badge
                         icon={TablerShield}
                         content="{c.name} • {c.count}"

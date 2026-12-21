@@ -429,8 +429,8 @@
                 {#each table.getHeaderGroups() as group (group.id)}
                     <tr>
                         {#each group.headers as header (header.id)}
-                            {@const column = header.column}
-                            {@const sorted = column.getIsSorted()}
+                            {const column = $derived(header.column)}
+                            {const sorted = $derived(column.getIsSorted())}
                             <th
                                 class={cn(
                                     "sticky top-0 z-10 border-r border-b-2 border-stone-700/50 bg-stone-900 p-0 text-left font-semibold text-stone-200 last:border-r-0",
@@ -490,8 +490,8 @@
                     <tr aria-hidden="true"><td style:height="{paddingTop}px" colspan={allColumns.length}></td></tr>
                 {/if}
                 {#each virtualItems as item (item.key)}
-                    {@const row = rows[item.index]}
-                    {@const mark = groupMarks?.[item.index]}
+                    {const row = $derived(rows[item.index])}
+                    {const mark = $derived(groupMarks?.[item.index])}
                     {#if row}
                         <tr
                             class={cn(
@@ -503,9 +503,9 @@
                             style:height="{rowHeight}px"
                         >
                             {#each row.getAllCells() as cell (cell.id)}
-                                {@const meta = cell.column.columnDef.meta}
-                                {@const editable = canEditCell(cell)}
-                                {@const cellEditing = isEditing(cell) && !!editing}
+                                {const meta = $derived(cell.column.columnDef.meta)}
+                                {const editable = $derived(canEditCell(cell))}
+                                {const cellEditing = $derived(isEditing(cell) && !!editing)}
                                 <td
                                     data-cell="{row.id}:{cell.column.id}"
                                     class={cn(
@@ -552,7 +552,7 @@
                                     {:else}
                                         <FlexRender {cell} />
                                         {#if editable}
-                                            {@const Hint = meta?.edit?.type === "select" ? TablerChevronDown : TablerPencil}
+                                            {const Hint = $derived(meta?.edit?.type === "select" ? TablerChevronDown : TablerPencil)}
                                             <Hint
                                                 class={cn(
                                                     "pointer-events-none absolute top-1/2 right-2 size-3.5 -translate-y-1/2 text-stone-500 opacity-0 transition-opacity group-hover/cell:opacity-100",

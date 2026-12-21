@@ -194,7 +194,7 @@
 <Seo title="Join Applications" description="Review pending clan join applications" />
 
 {#snippet statTile(icon: typeof TablerTrophy, label: string, value: string, spanClass = "")}
-    {@const Cmp = icon}
+    {const Cmp = $derived(icon)}
     <div class="flex min-w-0 flex-col gap-0.5 rounded-lg bg-stone-800 px-3 py-2 {spanClass}">
         <div class="flex items-center gap-1 text-xs text-stone-400">
             <Cmp class="size-3.5 shrink-0" />
@@ -291,13 +291,13 @@
         {:else}
             <div class="card-grid [--card-min:22rem]">
                 {#each shownApplications as app, i (app.id)}
-                    {@const p = getPlayer(app)}
-                    {@const stats = [
+                    {const p = $derived(getPlayer(app))}
+                    {const stats = $derived([
                         { icon: TablerTrophy, label: "Trophies", value: p.trophies != null ? p.trophies.toLocaleString() : "—" },
                         { icon: TablerStar, label: "War stars", value: p.warStars != null ? p.warStars.toLocaleString() : "—" },
                         { icon: TablerBolt, label: "Level", value: p.expLevel != null ? String(p.expLevel) : "—" },
                         { icon: TablerMoneybag, label: "FN (Donations)", value: p.donations != null ? p.donations.toLocaleString() : "—" },
-                    ]}
+                    ])}
                     <div
                         class="stagger-card flex h-full min-w-0 flex-col gap-4 rounded-lg border-2 border-stone-700/50 bg-stone-900 p-4 [contain-intrinsic-size:auto_360px] [content-visibility:auto]"
                         style="--i:{i}"

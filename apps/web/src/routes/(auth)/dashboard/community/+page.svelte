@@ -361,7 +361,7 @@
                                         {post.layoutType === "WB" ? "War Base" : "Home Village"}
                                     </span>{/if}
                             </div>
-                            <h2 class="font-semibold [overflow-wrap:anywhere] text-stone-50">{post.title}</h2>
+                            <h2 class="font-semibold wrap-anywhere text-stone-50">{post.title}</h2>
                             <p class="truncate text-xs text-stone-400">{post.mine ? "You" : post.author} · {formatRelativeTime(post.createdAt)}</p>
                         </div>
                         {#if post.visibility === "published"}

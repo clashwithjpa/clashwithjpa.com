@@ -18,8 +18,10 @@
             : 'size-10 @[420px]:size-11'}"
     >
         <span
-            class="absolute inset-0 flex items-center justify-center overflow-hidden text-center text-[9px] leading-tight text-stone-300"
-            class:invisible={!!unit.icon}
+            class={[
+                "absolute inset-0 flex items-center justify-center overflow-hidden text-center text-[9px] leading-tight text-stone-300",
+                unit.icon && "invisible",
+            ]}
         >
             {unit.name}
         </span>

@@ -808,7 +808,7 @@
                     />
                 {/if}
                 {#if wrongClanCount > 0}
-                    {@const isWrongClanActive = clanFilter === "wrong-clan"}
+                    {const isWrongClanActive = $derived(clanFilter === "wrong-clan")}
                     <Badge
                         icon={TablerArrowsExchange}
                         content="{wrongClanCount} in different clan"
@@ -821,11 +821,12 @@
                 {/if}
                 <div class="h-4 w-px shrink-0 bg-stone-700"></div>
                 {#each clanStats as stat (stat.clanTag)}
-                    {@const isActive = clanFilter === stat.clanTag}
-                    {@const isMaxed = stat.joined === stat.total}
-                    {@const variant = stat.state === "ok" ? (isMaxed ? "green" : "yellow") : stat.state === "loading" ? "blue" : "red"}
-                    {@const statusText =
-                        stat.state === "ok" ? `${stat.joined}/${stat.total}` : stat.state === "loading" ? `…/${stat.total}` : "failed"}
+                    {const isActive = $derived(clanFilter === stat.clanTag)}
+                    {const isMaxed = $derived(stat.joined === stat.total)}
+                    {const variant = $derived(stat.state === "ok" ? (isMaxed ? "green" : "yellow") : stat.state === "loading" ? "blue" : "red")}
+                    {const statusText = $derived(
+                        stat.state === "ok" ? `${stat.joined}/${stat.total}` : stat.state === "loading" ? `…/${stat.total}` : "failed",
+                    )}
 
                     <div class="flex shrink-0 items-center gap-2">
                         <Badge

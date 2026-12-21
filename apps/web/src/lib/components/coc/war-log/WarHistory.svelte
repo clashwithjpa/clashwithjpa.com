@@ -49,8 +49,8 @@
 
     <ul class="flex flex-col gap-1.5">
         {#each wars as w (w.id)}
-            {@const missed = w.result ? missedAttacks(w) : null}
-            {@const open = selectedId === w.id}
+            {const missed = $derived(w.result ? missedAttacks(w) : null)}
+            {const open = $derived(selectedId === w.id)}
             <li>
                 <button
                     type="button"

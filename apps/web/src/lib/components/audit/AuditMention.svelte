@@ -110,7 +110,7 @@
 
     <div class="flex flex-col gap-3">
         {#if resolved.user}
-            {@const u = resolved.user}
+            {const u = $derived(resolved.user)}
             <div class="flex items-center gap-3">
                 <Avatar src={u.image} discordId={u.discordId} role={u.role} ghost={u.ghost} size="sm" />
                 <div class="flex min-w-0 flex-col gap-0.5">
@@ -127,7 +127,7 @@
                 {@render linkButton(`https://discord.com/users/${u.discordId}`, "Open in Discord", TablerBrandDiscord)}
             {/if}
         {:else if resolved.type === "coc_account"}
-            {@const a = resolved.account}
+            {const a = $derived(resolved.account)}
             <div class="flex items-center gap-3">
                 {#if a?.townHall}
                     <TownHall level={a.townHall} class="size-10 shrink-0" />

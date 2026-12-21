@@ -19,6 +19,6 @@
         {:else}<span class="text-amber-300">Unsupported formatting</span>{/if}
     {/each}
 {/snippet}
-<div class="space-y-2 text-sm [overflow-wrap:anywhere] whitespace-pre-wrap text-stone-300 [&_strong]:text-stone-100">
+<div class="space-y-2 text-sm wrap-anywhere whitespace-pre-wrap text-stone-300 [&_strong]:text-stone-100">
     {@render render(tree.children, 1)}
 </div>

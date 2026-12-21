@@ -114,7 +114,7 @@
 </script>
 
 {#snippet sectionHeader(icon: Component, title: string)}
-    {@const SectionIcon = icon}
+    {const SectionIcon = $derived(icon)}
     <div class="flex items-center gap-2 text-stone-400">
         <SectionIcon class="size-5 shrink-0" />
         <h4 class="text-xs font-semibold tracking-wide uppercase">{title}</h4>

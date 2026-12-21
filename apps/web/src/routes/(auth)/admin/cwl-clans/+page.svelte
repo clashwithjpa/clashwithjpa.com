@@ -326,7 +326,7 @@
             style="scrollbar-width: none;"
         >
             {#each tierCounts as tier (tier.key)}
-                {@const isActive = leagueFilter === tier.key}
+                {const isActive = $derived(leagueFilter === tier.key)}
                 <Badge
                     icon={TablerShield}
                     content="{tier.label} • {tier.count}"

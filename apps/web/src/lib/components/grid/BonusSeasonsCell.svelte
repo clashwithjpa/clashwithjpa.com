@@ -17,7 +17,7 @@
 </script>
 
 {#snippet seasonBadge(s: Season)}
-    {@const checked = awarded.includes(s.id)}
+    {const checked = $derived(awarded.includes(s.id))}
     <Badge variant="checkbox" size="button" {checked} content={s.name} onclick={() => onToggle(s.id, !checked)} />
 {/snippet}
 

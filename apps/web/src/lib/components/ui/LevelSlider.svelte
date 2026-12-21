@@ -42,7 +42,7 @@
 
 {#snippet rows()}
     {#each levels as level, i (level.value)}
-        {@const reached = i <= index}
+        {const reached = $derived(i <= index)}
         <button
             type="button"
             {disabled}

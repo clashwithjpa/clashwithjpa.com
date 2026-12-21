@@ -84,8 +84,8 @@
                 {#each table.getHeaderGroups() as group (group.id)}
                     <tr>
                         {#each group.headers as header (header.id)}
-                            {@const column = header.column}
-                            {@const sorted = column.getIsSorted()}
+                            {const column = $derived(header.column)}
+                            {const sorted = $derived(column.getIsSorted())}
                             <th
                                 class="sticky top-0 z-10 border-b border-black/50 bg-[#3a251c] p-0 text-[0.65rem] font-bold tracking-wider text-parchment/60 uppercase shadow-[0_1px_0_rgba(255,220,190,0.06)] first:pl-1.5 last:pr-1.5"
                                 style:height="{HEADER_HEIGHT}px"

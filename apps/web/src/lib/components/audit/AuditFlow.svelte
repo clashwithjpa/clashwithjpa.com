@@ -155,9 +155,9 @@
 </script>
 
 {#snippet entityBody(n: FlowNode)}
-    {@const r = n.resolved}
+    {const r = $derived(n.resolved)}
     {#if r?.user}
-        {@const u = r.user}
+        {const u = $derived(r.user)}
         <Avatar src={u.image} discordId={u.discordId} role={u.role} ghost={u.ghost} size="xs" />
         <div class="flex min-w-0 flex-1 flex-col">
             <span class={cn("truncate text-sm font-medium", u.ghost ? "text-stone-400 italic" : "text-stone-100")}>{u.name}</span>
@@ -167,7 +167,7 @@
             <RoleBadge role={u.role} class="hidden shrink-0 @xs:flex" />
         {/if}
     {:else if r}
-        {@const Icon = ENTITY_ICONS[r.type]}
+        {const Icon = $derived(ENTITY_ICONS[r.type])}
         {#if r.type === "coc_account" && r.account?.townHall}
             <TownHall level={r.account.townHall} class="size-8 shrink-0" />
         {:else}

@@ -106,7 +106,7 @@
 </script>
 
 {#snippet tile(icon: Component, label: string, value: string)}
-    {@const Cmp = icon}
+    {const Cmp = $derived(icon)}
     <div class="flex flex-col gap-1 rounded-lg bg-stone-800 px-3 py-2">
         <div class="flex items-center gap-1 text-xs font-medium text-stone-400">
             <Cmp class="size-3.5 shrink-0" />
@@ -117,7 +117,7 @@
 {/snippet}
 
 {#snippet tileSkeleton(icon: Component, label: string)}
-    {@const Cmp = icon}
+    {const Cmp = $derived(icon)}
     <div class="flex flex-col gap-1 rounded-lg bg-stone-800 px-3 py-2">
         <div class="flex items-center gap-1 text-xs font-medium text-stone-400">
             <Cmp class="size-3.5 shrink-0" />
@@ -128,7 +128,7 @@
 {/snippet}
 
 {#snippet sectionTitle(icon: Component, title: string)}
-    {@const Cmp = icon}
+    {const Cmp = $derived(icon)}
     <div class="flex items-center gap-1.5 text-xs font-medium tracking-wide text-stone-400 uppercase">
         <Cmp class="size-4 shrink-0" />
         <span>{title}</span>
@@ -187,7 +187,7 @@
 {/snippet}
 
 {#snippet stateBox(icon: Component, text: string)}
-    {@const Cmp = icon}
+    {const Cmp = $derived(icon)}
     <div class="flex items-center justify-center gap-2 rounded-2xl bg-stone-800 px-2 py-8 text-stone-400">
         <Cmp class="size-6 shrink-0" />
         <span>{text}</span>
@@ -327,7 +327,7 @@
                 {@render profileSkeleton()}
             {:then res}
                 {#if res.data}
-                    {@const player = res.data.data.player}
+                    {const player = $derived(res.data.data.player)}
                     <div class="space-y-4">
                         <div class="space-y-2">
                             {@render sectionTitle(TablerStar, "Profile")}
@@ -442,7 +442,7 @@
                 </div>
             {:then res}
                 {#if res.data && res.data.data.player.heroes?.filter((h) => h.village === "home").length}
-                    {@const heroes = res.data.data.player.heroes.filter((h) => h.village === "home")}
+                    {const heroes = $derived(res.data.data.player.heroes.filter((h) => h.village === "home"))}
                     <div class="space-y-2">
                         {@render sectionTitle(TablerSparkles, "Heroes")}
                         {#each heroes as hero (hero.name)}
