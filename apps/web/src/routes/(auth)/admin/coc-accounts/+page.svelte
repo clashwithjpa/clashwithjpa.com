@@ -384,7 +384,13 @@
     const formatNumber = (value: unknown) => (value != null ? Number(value).toLocaleString() : "");
 
     type StatField =
-        "currentClan" | "totalDonated" | "totalReceived" | "clanGames" | "capitalGoldLooted" | "capitalGoldContributed" | "activityScore";
+        | "currentClan"
+        | "totalDonated"
+        | "totalReceived"
+        | "clanGames"
+        | "capitalGoldLooted"
+        | "capitalGoldContributed"
+        | "activityScore";
 
     async function saveWarWeight(account: Account, warWeight: number) {
         if (!Number.isInteger(warWeight) || warWeight < 0) {

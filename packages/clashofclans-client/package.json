@@ -11,7 +11,7 @@
     "main": "src/index.ts",
     "types": "src/index.ts",
     "scripts": {
-        "generate": "kubb generate --no-lockfile && prettier --write src/gen",
+        "generate": "kubb generate --no-lockfile && oxfmt src/gen",
         "test": "node --test test/client.test.ts",
         "typecheck": "tsc --noEmit"
     },
@@ -26,7 +26,7 @@
         "@kubb/plugin-zod": "^5.14.2",
         "@types/node": "catalog:",
         "kubb": "^5.42.0",
-        "prettier": "catalog:",
+        "oxfmt": "catalog:",
         "typescript": "catalog:"
     }
 }

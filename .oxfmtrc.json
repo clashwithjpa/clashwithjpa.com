@@ -1,0 +1,23 @@
+{
+    "$schema": "./node_modules/oxfmt/configuration_schema.json",
+    "printWidth": 150,
+    "tabWidth": 4,
+    "sortPackageJson": false,
+    "sortImports": {
+        "newlinesBetween": false,
+        "customGroups": [
+            { "groupName": "alias", "elementNamePattern": ["#**", "$**"] },
+            { "groupName": "scoped", "elementNamePattern": ["@**"] },
+            { "groupName": "virtual", "elementNamePattern": ["~**"] }
+        ],
+        "groups": ["builtin", "alias", "scoped", "unknown", "virtual", ["parent", "sibling", "index"]]
+    },
+    "overrides": [
+        { "files": ["**/*.yml", "**/*.yaml"], "options": { "tabWidth": 2 } },
+        {
+            "files": ["apps/web/**"],
+            "options": { "svelte": true, "sortTailwindcss": { "stylesheet": "./apps/web/src/routes/layout.css", "functions": ["cn"] } }
+        }
+    ],
+    "ignorePatterns": ["*.md", "pnpm-lock.yaml"]
+}

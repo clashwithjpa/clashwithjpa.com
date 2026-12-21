@@ -22,7 +22,7 @@
         },
         {
             "description": "Svelte, SvelteKit and the Svelte tooling only cross a major together.",
-            "matchPackageNames": ["svelte", "@sveltejs/**", "svelte-check", "prettier-plugin-svelte"],
+            "matchPackageNames": ["svelte", "@sveltejs/**", "svelte-check"],
             "matchUpdateTypes": ["major"],
             "groupName": "svelte"
         },

@@ -74,7 +74,7 @@
     }: Props = $props();
 
     const HEADER_HEIGHT = 48;
-    const resolve = <S,>(updater: Updater<S>, prev: S): S => (typeof updater === "function" ? (updater as (p: S) => S)(prev) : updater);
+    const resolve = <S>(updater: Updater<S>, prev: S): S => (typeof updater === "function" ? (updater as (p: S) => S)(prev) : updater);
 
     let filteredData = $derived.by(() => {
         const tokens = search.trim().toLowerCase().split(/\s+/).filter(Boolean);

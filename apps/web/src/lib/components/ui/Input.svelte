@@ -223,7 +223,7 @@
                 className,
             )}
         >
-            <DatePicker.RootProvider value={datePicker} class="w-full ">
+            <DatePicker.RootProvider value={datePicker} class="w-full">
                 <DatePicker.Control class="flex w-full items-center justify-between">
                     <DateInput.SegmentGroup class="flex items-center">
                         <DateInput.SegmentContext>

@@ -455,7 +455,7 @@
                 id="editor:preview"
                 class="group flex w-1.5 cursor-col-resize items-center justify-center bg-stone-900 transition-colors duration-200 hover:bg-stone-800"
             >
-                <div class=" h-10 w-1 rounded-full bg-stone-800 transition-colors duration-200 group-hover:bg-stone-400"></div>
+                <div class="h-10 w-1 rounded-full bg-stone-800 transition-colors duration-200 group-hover:bg-stone-400"></div>
             </Splitter.ResizeTrigger>
 
             <Splitter.Panel id="preview" class="relative flex size-full overflow-hidden bg-stone-950">
@@ -471,7 +471,7 @@
 
     <Toolbar onDragStart={() => (selectOpen = false)}>
         <input type="file" accept="image/*" class="hidden" bind:this={fileInputRef} onchange={handleFileInputChange} />
-        <Select options={themeOptions} bind:value={currentTheme} bind:open={selectOpen} placeholder="Select theme" class="w-52 shrink-0 " />
+        <Select options={themeOptions} bind:value={currentTheme} bind:open={selectOpen} placeholder="Select theme" class="w-52 shrink-0" />
         <Button onclick={handleManualUploadClick} class="shrink-0" disabled={isSaving} tooltip="Upload Image" tooltipPlacement="top">
             <TablerUpload class="size-5" />
         </Button>
