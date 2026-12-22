@@ -120,7 +120,7 @@ just down   # stop the stack
 - Visitor statistics go to a self-hosted [Rybbit](https://rybbit.com) at `mtx.clashwithjpa.com`, which has its own compose
   project on the server. The privacy policy depends on its site settings: keep user ID salting on, and IP tracking and
   outbound link tracking off. Never call its `identify()`.
-- Audit logs older than 30 days, expired verifications and the details of expired sessions are deleted every day by `apps/server/src/lib/retention.ts`.
+- Audit logs older than 30 days, expired sessions and expired verifications are deleted every day by `apps/server/src/lib/retention.ts`.
 - Session locations come from Cloudflare. Turn on **Rules > Settings > Managed Transforms > Add visitor location headers**
   for the zone, otherwise sessions show at most the country.
 - Docker reads env files when a container is created. After editing a `.env`, recreate the container.

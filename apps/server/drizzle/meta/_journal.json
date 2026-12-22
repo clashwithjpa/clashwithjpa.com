@@ -281,6 +281,13 @@
             "when": 1797953300766,
             "tag": "0039_privacy_retention",
             "breakpoints": true
+        },
+        {
+            "idx": 40,
+            "version": "7",
+            "when": 1797956165404,
+            "tag": "0040_user_last_active",
+            "breakpoints": true
         }
     ]
 }

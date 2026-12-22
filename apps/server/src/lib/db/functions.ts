@@ -1074,9 +1074,10 @@ export async function getAdminUsers(
     const roleExpr = sql<string>`coalesce(${user.role}, 'unverified')`;
 
     // Not `user.updatedAt`, which any write to the row bumps. Without `.mapWith` the timestamp parses as local instead of UTC.
-    const lastActiveAt = sql<Date | null>`(select max(${session.updatedAt}) from ${session} where ${session.userId} = ${user.id})`.mapWith(
-        session.updatedAt,
-    );
+    const lastActiveAt =
+        sql<Date | null>`greatest(${user.lastActiveAt}, (select max(${session.updatedAt}) from ${session} where ${session.userId} = ${user.id}))`.mapWith(
+            session.updatedAt,
+        );
 
     const { email: emailColumn, emailVerified: emailVerifiedColumn, ...userColumns } = getTableColumns(user);
     const selection = { ...userColumns, discordId: account.accountId, lastActiveAt };

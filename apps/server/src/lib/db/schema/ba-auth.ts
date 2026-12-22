@@ -18,6 +18,8 @@ export const user = pgTable("user", {
     banExpires: timestamp("ban_expires"),
     discordUsername: text("discord_username"),
     apiAccess: boolean("api_access").default(false),
+    // Only filled when an expired session is purged, active users are read from their sessions.
+    lastActiveAt: timestamp("last_active_at"),
 });
 
 export const session = pgTable(
