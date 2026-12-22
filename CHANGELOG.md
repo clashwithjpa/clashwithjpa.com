@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented in this file.
 
+## [2.10.1] - 2026-12-22
+
+### Bug Fixes
+
+- **web:** Drop the "Last 30 days" audit log filter ([cb88118](https://git.bymini.dev/clashwithjpa/clashwithjpa.com/commit/cb88118742b441ebf31e215632b6d9c4400b7227))
+- **server:** Delete expired sessions completely ([8bd32ec](https://git.bymini.dev/clashwithjpa/clashwithjpa.com/commit/8bd32ec801286499d3646638eb13c8d792fa1c18))
 ## [2.10.0] - 2026-12-22
 
 ### Features
