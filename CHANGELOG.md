@@ -2,6 +2,29 @@
 
 All notable changes to this project are documented in this file.
 
+## [2.10.0] - 2026-12-22
+
+### Features
+
+- Tighten privacy and data retention ([c83b681](https://git.bymini.dev/clashwithjpa/clashwithjpa.com/commit/c83b681e3e24838c1828a5753b3198a03c88c898))
+
+### Bug Fixes
+
+- **server:** Keep postgres and redis ports on all interfaces ([b0aef0b](https://git.bymini.dev/clashwithjpa/clashwithjpa.com/commit/b0aef0ba24c02c7290c05b8e985b4cd6b2fb6655))
+- **server:** Bind postgres and redis ports to localhost ([272a0f0](https://git.bymini.dev/clashwithjpa/clashwithjpa.com/commit/272a0f016c163738ef1998961bfc9bcb8694cb6d))
+- **web:** Stop sending identity to rybbit ([bb947c6](https://git.bymini.dev/clashwithjpa/clashwithjpa.com/commit/bb947c6d5c7941686b800b7b77cb76e9e5ca845b))
+- **deps:** Update all non-major dependencies (#118) ([25bce45](https://git.bymini.dev/clashwithjpa/clashwithjpa.com/commit/25bce45317ac78955cc38980e9254790c9d44e5f))
+
+### Refactor
+
+- Replace `svelte-turnstile` with own component ([8966591](https://git.bymini.dev/clashwithjpa/clashwithjpa.com/commit/8966591607f57591befe169b74d4723e8509c1d9))
+- Move off deprecated svelte syntax ([ea272c6](https://git.bymini.dev/clashwithjpa/clashwithjpa.com/commit/ea272c6d3ec2bc7f8478452be8d178697f1ca6d6))
+
+### Dependencies
+
+- **deps:** Lock file maintenance ([1a833f6](https://git.bymini.dev/clashwithjpa/clashwithjpa.com/commit/1a833f6cffc748618c0bf9f54fa25db19e6303f7))
+- **deps:** Lock file maintenance ([a823e28](https://git.bymini.dev/clashwithjpa/clashwithjpa.com/commit/a823e288f712bc16b5678dec36cc661f40f624ca))
+- **deps:** Update digests ([319c184](https://git.bymini.dev/clashwithjpa/clashwithjpa.com/commit/319c184429c25f5478494671eca43fadc5abae4a))
 ## [2.9.0] - 2026-12-20
 
 ### Features
