@@ -7235,7 +7235,6 @@ export type GetAuditLogStatus200 = {
                   }[]
                 | null;
             context: {
-                userAgent: string | null;
                 requestId: string | null;
                 method: string | null;
                 path: string | null;
@@ -7510,7 +7509,6 @@ export type GetAuditLogEntryStatus200 = {
                   }[]
                 | null;
             context: {
-                userAgent: string | null;
                 requestId: string | null;
                 method: string | null;
                 path: string | null;

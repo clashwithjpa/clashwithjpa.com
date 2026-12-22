@@ -946,5 +946,4 @@ export const auditRangeOptions: Option[] = [
     { label: "Last 24 hours", value: "1", icon: TablerClock },
     { label: "Last 7 days", value: "7", icon: TablerClock },
     { label: "Last 30 days", value: "30", icon: TablerClock },
-    { label: "Last 90 days", value: "90", icon: TablerClock },
 ];

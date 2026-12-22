@@ -1,6 +1,6 @@
 import { diffFields, entity, logActionForActor, userEntity, type LogActionInput } from "@/lib/audit";
 import { config } from "@/lib/config";
-import { countApiKeysForUser } from "@/lib/db/functions";
+import { countApiKeysForUser, deleteUserRecords } from "@/lib/db/functions";
 import { apikey } from "@/lib/db/schema";
 import type { AppEnv } from "@/lib/types";
 import { visitorLocation } from "@/lib/utils/location";
@@ -239,6 +239,13 @@ function redactUserEmail(value: unknown): unknown {
     return value;
 }
 
+function redactSessionOrigin(value: unknown): unknown {
+    if (Array.isArray(value)) return value.map(redactSessionOrigin);
+    if (!value || typeof value !== "object") return value;
+    const { ipAddress: _ipAddress, location: _location, ...rest } = value as Record<string, unknown>;
+    return rest;
+}
+
 function extractRoleChange(path: string, body: unknown): { targetUserId?: string; newRole?: string | string[] } | null {
     if (!body || typeof body !== "object") return null;
     const b = body as Record<string, unknown>;
@@ -341,6 +348,14 @@ export const auth = betterAuth({
         session: {
             create: {
                 before: async (session, ctx) => ({ data: { ...session, location: visitorLocation(ctx?.headers ?? ctx?.request?.headers) } }),
+            },
+        },
+        user: {
+            delete: {
+                // Not `after`: the rows are keyed by Discord id, which is gone once the user is deleted.
+                before: async (user) => {
+                    await deleteUserRecords(user.id);
+                },
             },
         },
     },
@@ -460,6 +475,13 @@ export const auth = betterAuth({
                 if (roleLevel(caller?.user.role) < ROLE_LEVELS.superadmin) {
                     ctx.context.returned = redactUserEmail(returned);
                 }
+            }
+
+            if (ctx.path === "/admin/list-user-sessions") {
+                const { sessions } = asRecord(returned);
+                ctx.context.returned = { ...asRecord(returned), sessions: redactSessionOrigin(sessions) };
+            } else if (ctx.path === "/list-sessions" && (await getSessionFromCtx(ctx))?.session.impersonatedBy) {
+                ctx.context.returned = redactSessionOrigin(returned);
             }
 
             const before = tryGetContext<AppEnv>()?.get("auditBefore");

@@ -7,6 +7,7 @@ import { startCwlPingScheduler } from "@/lib/cwl-ping";
 import { betterAuthMiddleware } from "@/lib/middlewares";
 import { describeRoute } from "@/lib/openapi";
 import { rateLimitStore } from "@/lib/rate-limit";
+import { startRetention } from "@/lib/retention";
 import { getCachedSettings } from "@/lib/settings-cache";
 import { ErrorResponseSchema, SuccessResponseSchema, type AppEnv } from "@/lib/types";
 import { startWarTracker } from "@/lib/war-log";
@@ -320,6 +321,7 @@ for (const signal of ["SIGTERM", "SIGINT"] as const) {
 
 startCwlPingScheduler();
 startWarTracker();
+startRetention();
 setInterval(() => void pruneScreenshots().catch((error) => Sentry.captureException(error)), 86400000).unref();
 
 export default app;

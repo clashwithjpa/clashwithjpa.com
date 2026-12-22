@@ -305,6 +305,18 @@ export async function deleteClanApplication(id: number) {
     return deleted ?? null;
 }
 
+export async function deleteUserRecords(userId: string) {
+    const [discord] = await db
+        .select({ id: account.accountId })
+        .from(account)
+        .where(and(eq(account.userId, userId), eq(account.providerId, "discord")));
+    if (!discord) return;
+    await db.transaction(async (tx) => {
+        await tx.delete(clanApplicationTable).where(eq(clanApplicationTable.discordUserId, discord.id));
+        await tx.delete(cwlBonusTable).where(eq(cwlBonusTable.discordUserId, discord.id));
+    });
+}
+
 export async function deleteAcceptedClanApplications() {
     const deleted = await db.delete(clanApplicationTable).where(eq(clanApplicationTable.status, "accepted")).returning({
         id: clanApplicationTable.id,

@@ -121,7 +121,6 @@ export type AuditChange = { field: string; before?: AuditValue; after?: AuditVal
 export type AuditItem = { entity: AuditEntity; owner?: AuditEntity; changes?: AuditChange[] };
 
 export type AuditContext = {
-    userAgent: string | null;
     requestId: string | null;
     method: string | null;
     path: string | null;
@@ -229,7 +228,6 @@ export function textDiff(before: string | null, after: string): { changes: Audit
 function requestContext(c: Context<AppEnv> | undefined): AuditContext | null {
     if (!c) return null;
     return {
-        userAgent: c.req.header("user-agent")?.slice(0, 512) ?? null,
         requestId: c.get("requestId") ?? null,
         method: c.req.method,
         path: c.req.path,

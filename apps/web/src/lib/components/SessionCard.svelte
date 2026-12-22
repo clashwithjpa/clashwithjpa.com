@@ -67,10 +67,12 @@
 </script>
 
 {#snippet place()}
-    <Tooltip title={location} placement="top" class="flex max-w-full items-center gap-1 text-xs text-stone-400">
-        <TablerMapPin class="size-3.5 shrink-0" />
-        <span class="truncate">{location}</span>
-    </Tooltip>
+    {#if session.location !== undefined}
+        <Tooltip title={location} placement="top" class="flex max-w-full items-center gap-1 text-xs text-stone-400">
+            <TablerMapPin class="size-3.5 shrink-0" />
+            <span class="truncate">{location}</span>
+        </Tooltip>
+    {/if}
 {/snippet}
 
 {#snippet rows()}

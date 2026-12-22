@@ -274,6 +274,13 @@
             "when": 1797790687461,
             "tag": "0038_community_social",
             "breakpoints": true
+        },
+        {
+            "idx": 39,
+            "version": "7",
+            "when": 1797953300766,
+            "tag": "0039_privacy_retention",
+            "breakpoints": true
         }
     ]
 }

@@ -5292,7 +5292,6 @@ export const getAuditLogStatus200Schema = z.strictObject({
                 ]),
                 context: z.union([
                     z.strictObject({
-                        userAgent: z.string().nullable(),
                         requestId: z.string().nullable(),
                         method: z.string().nullable(),
                         path: z.string().nullable(),
@@ -5594,7 +5593,6 @@ export const getAuditLogEntryStatus200Schema = z.strictObject({
             ]),
             context: z.union([
                 z.strictObject({
-                    userAgent: z.string().nullable(),
                     requestId: z.string().nullable(),
                     method: z.string().nullable(),
                     path: z.string().nullable(),

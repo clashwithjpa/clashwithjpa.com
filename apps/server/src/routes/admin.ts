@@ -2117,7 +2117,6 @@ const auditLogEntrySchema = z4.object({
         .nullable(),
     context: z4
         .object({
-            userAgent: z4.string().nullable(),
             requestId: z4.string().nullable(),
             method: z4.string().nullable(),
             path: z4.string().nullable(),
