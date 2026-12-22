@@ -8,9 +8,8 @@ declare global {
     }
 
     interface Window {
-        rybbit?: {
-            clearUserId(): void;
-            getUserId(): string | null;
+        jpa?: {
+            trackOutbound(url: string): void;
         };
         turnstile?: {
             render(

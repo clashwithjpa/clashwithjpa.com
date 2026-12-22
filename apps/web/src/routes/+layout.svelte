@@ -20,22 +20,22 @@
     beforeNavigate(({ willUnload, shallow, to }) => {
         if (updated.current && !willUnload && !shallow && to?.url) location.href = to.url.href;
     });
+
+    // Host only, full links carry Discord ids and player tags.
+    function trackOutbound(event: MouseEvent) {
+        const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>("a[href]") : null;
+        if (link?.protocol.startsWith("http") && link.host !== location.host) window.jpa?.trackOutbound(`https://${link.host}/`);
+    }
 </script>
 
 <svelte:head>
     {#if !dev}
-        <script
-            src="https://mtx.clashwithjpa.com/api/script.js"
-            data-site-id="42a142b5a609"
-            defer
-            onload={() => {
-                if (window.rybbit?.getUserId()) window.rybbit.clearUserId();
-            }}
-        ></script>
+        <script src="https://mtx.clashwithjpa.com/api/script.js" data-site-id="42a142b5a609" data-namespace="jpa" defer></script>
     {/if}
 </svelte:head>
 
 <svelte:window
+    onclickcapture={trackOutbound}
     onpagehide={() => (history.scrollRestoration = "auto")}
     onpageshow={(event) => event.persisted && (history.scrollRestoration = "manual")}
 />
