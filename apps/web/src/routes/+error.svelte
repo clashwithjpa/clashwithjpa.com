@@ -1,5 +1,7 @@
 <script lang="ts">
-    import goblinFacepalm from "#lib/assets/art/goblin-facepalm.avif";
+    import frozenVillager from "#lib/assets/art/frozen-villager.avif?w=256;512;768&format=avif&enhanced";
+    import grumpyVillager from "#lib/assets/art/grumpy-villager.avif?w=256;512;693&format=avif&enhanced";
+    import sneakyGoblin from "#lib/assets/art/sneaky-goblin.avif?w=256;512;768&format=avif&enhanced";
     import { signInWithDiscord } from "#lib/auth.js";
     import CocBtn from "#lib/components/ui/coc/CocBtn.svelte";
     import CocCard from "#lib/components/ui/coc/CocCard.svelte";
@@ -8,11 +10,12 @@
     import { page } from "$app/state";
     import SimpleIconsDiscord from "~icons/simple-icons/discord";
 
-    type Scene = { art: "goblin-sign" | "goblin-facepalm" | "fallen-king"; title: string; quips: string[] };
+    type Scene = { art: typeof sneakyGoblin; alt: string; title: string; quips: string[] };
 
     const SCENES: Record<"missing" | "denied" | "broken" | "other", Scene> = {
         missing: {
-            art: "goblin-sign",
+            art: sneakyGoblin,
+            alt: "A goblin tiptoeing away",
             title: "This page got looted",
             quips: [
                 "A goblin got here first. Every last byte, gone.",
@@ -21,7 +24,8 @@
             ],
         },
         denied: {
-            art: "goblin-facepalm",
+            art: grumpyVillager,
+            alt: "A grumpy villager, chin in hands",
             title: "Domain Expansion: Restricted Area",
             quips: [
                 "Throughout heaven and earth, only the right roles may pass. Yours isn't one of them. Yet.",
@@ -29,15 +33,17 @@
             ],
         },
         broken: {
-            art: "fallen-king",
-            title: "The server fell in battle",
+            art: frozenVillager,
+            alt: "A villager frozen solid in ice",
+            title: "The server froze solid",
             quips: [
-                "The Warden's holding the umbrella while our builders revive it. Give it a moment.",
+                "Someone left it out in the snow. Our builders are thawing it, so give it a moment.",
                 "Two stars, zero percent. Something broke on our side, not yours.",
             ],
         },
         other: {
-            art: "goblin-sign",
+            art: sneakyGoblin,
+            alt: "A goblin tiptoeing away",
             title: "That attack didn't land",
             quips: ["Something about this request made the goblins nervous. Try again from the village."],
         },
@@ -60,42 +66,15 @@
 
 <main class="relative isolate flex size-full items-center justify-center overflow-y-auto bg-taupe-950 px-4 py-10 font-coc">
     <enhanced:img
-        src="#lib/assets/bg.avif?w=640;1280&format=avif"
-        sizes="100vw"
+        src="#lib/assets/winter-hunt.avif?w=960;1920;2880&format=avif"
+        sizes="max(100vw, 174vh)"
         alt=""
-        class="fixed inset-0 -z-20 size-full object-cover opacity-25 blur-sm"
+        class="fixed inset-0 -z-20 size-full object-cover"
     />
-    <div class="fixed inset-0 -z-10 bg-[radial-gradient(circle_at_center,transparent_0%,var(--color-taupe-950)_75%)]"></div>
+    <div class="fixed inset-0 -z-10 bg-taupe-950/40"></div>
 
     <CocCard class="w-full max-w-3xl" contentClass="grid items-center gap-6 p-6 md:grid-cols-[minmax(0,16rem)_1fr] md:gap-8 md:p-8">
-        <div class="@container relative mx-auto w-48 md:w-full">
-            {#if scene.art === "goblin-sign"}
-                <enhanced:img
-                    src="#lib/assets/art/goblin-sign.avif?w=256;512;768&format=avif"
-                    sizes="16rem"
-                    alt="A goblin holding up a sign"
-                    class="w-full select-none"
-                />
-                <span
-                    class="absolute top-[0.7%] left-[24%] grid h-[31.2%] w-[52%] place-items-center font-coc text-[19cqw] leading-none font-black text-[#3b2416]"
-                >
-                    {status}
-                </span>
-            {:else if scene.art === "goblin-facepalm"}
-                <img
-                    src={goblinFacepalm}
-                    alt="A goblin facepalming next to a hog"
-                    class="w-full rounded-xl border border-black shadow-[0_0_0_1px_#000]"
-                />
-            {:else}
-                <enhanced:img
-                    src="#lib/assets/art/fallen-king.avif?w=256;512;768&format=avif"
-                    sizes="16rem"
-                    alt="The Grand Warden holding an umbrella over a fallen Barbarian King"
-                    class="w-full rounded-xl border border-black shadow-[0_0_0_1px_#000]"
-                />
-            {/if}
-        </div>
+        <enhanced:img src={scene.art} sizes="16rem" alt={scene.alt} class="mx-auto w-40 select-none md:w-full" />
 
         <div class="flex flex-col items-center gap-4 text-center md:items-start md:text-left">
             <span class="rounded-md bg-[#3b2416] px-2 py-0.5 text-xs font-bold tracking-widest text-[#ffcd6a] uppercase">Error {status}</span>

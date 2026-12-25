@@ -221,6 +221,7 @@ const postApplyAccountBody = z4
         message: "War weight is required for external accounts",
         path: ["warWeight"],
     });
+const LINKED_ELSEWHERE = "This account is linked to another Discord account. If that was your old one, ask staff to unlink it and apply again.";
 const postApplyAccountData = z4.object({
     application: z4
         .object({
@@ -336,11 +337,14 @@ app.post(
             try {
                 const verifyResult = await cocClient.verifyPlayerToken(cocAccountTag, apiToken);
                 if (verifyResult.status !== "ok") {
-                    return c.json({ success: false, error: "API token verification failed. This account does not belong to you." }, 400);
+                    return c.json(
+                        { success: false, error: "That token doesn't match this account. Copy a new one from the game and try again." },
+                        400,
+                    );
                 }
             } catch (error) {
                 Sentry.captureException(error);
-                return c.json({ success: false, error: "Failed to verify API token." }, 500);
+                return c.json({ success: false, error: "Couldn't check your token with the game. Try again in a minute." }, 500);
             }
         }
 
@@ -350,7 +354,8 @@ app.post(
         }
 
         if (await isCocAccountLinked(cocAccountTag)) {
-            return c.json({ success: false, error: "This account is already linked." }, 409);
+            const own = findAccount(await getUserCocAccounts(discordId), cocAccountTag);
+            return c.json({ success: false, error: own ? "This account is already linked to you." : LINKED_ELSEWHERE }, 409);
         }
 
         // External accounts skip the admin approval flow and are linked directly, so this stays verified-only.
@@ -375,7 +380,7 @@ app.post(
             } catch (error) {
                 const { message, constraint, code } = getDbErrorMessage(error);
                 if (code === "23505") {
-                    return c.json({ success: false, error: "This account is already linked." }, 409);
+                    return c.json({ success: false, error: LINKED_ELSEWHERE }, 409);
                 }
 
                 Sentry.captureException(error, { extra: { message, constraint, code } });
@@ -399,7 +404,10 @@ app.post(
         } catch (error) {
             const { message, constraint, code } = getDbErrorMessage(error);
             if (code === "23505") {
-                return c.json({ success: false, error: "Application already exists for this account." }, 409);
+                return c.json(
+                    { success: false, error: "There's already an application for this account. Ask staff on Discord if you want to try again." },
+                    409,
+                );
             }
 
             Sentry.captureException(error, { extra: { message, constraint, code } });

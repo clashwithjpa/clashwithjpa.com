@@ -46,7 +46,7 @@ export const GET: RequestHandler = async () => {
     );
 
     const jpeg = await sharp(bg)
-        .resize(W, H, { fit: "cover" })
+        .resize(W, H, { fit: "cover", position: "left" })
         .composite([{ input: Buffer.from(overlay) }])
         .jpeg({ quality: 86, progressive: true, mozjpeg: true })
         .toBuffer();

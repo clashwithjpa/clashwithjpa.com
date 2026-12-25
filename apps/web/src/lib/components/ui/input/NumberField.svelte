@@ -44,6 +44,7 @@
     {max}
     {step}
     {disabled}
+    invalid={text === "" ? false : undefined}
     ids={rest.id ? { input: rest.id } : undefined}
     formatOptions={{ useGrouping: false, maximumFractionDigits: 6 }}
     class={cn("relative w-full", className)}

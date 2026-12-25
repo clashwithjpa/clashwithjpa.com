@@ -7,6 +7,16 @@ export const CLAN_ROLES: Record<string, string> = { member: "Member", admin: "El
 /** For comparing tags. The game reads the letter O as a zero, and some saved tags have it. */
 export const normalizeTag = (tag: string | null | undefined) => (tag ?? "").trim().toUpperCase().replaceAll("O", "0");
 
+const TAG_LETTERS = "0289PYLQGRJCUV";
+export const isTag = (tag: string) => new RegExp(`^#[${TAG_LETTERS}]{3,14}$`).test(tag);
+
+/** Also takes a pasted profile link. */
+export function cleanTag(text: string) {
+    const fromLink = /[?&]tag=(?:%23|#)?(\w+)/i.exec(text)?.[1];
+    const letters = normalizeTag(fromLink ?? text).replace(/[^A-Z0-9]/g, "");
+    return letters && `#${letters}`;
+}
+
 const slug = (name: string) => name.toLowerCase().replaceAll(" ", "_");
 export const heroUrl = (name: string) => `https://assets.clashk.ing/heroes/${slug(name)}/icon.webp`;
 export const equipmentUrl = (name: string) => `https://assets.clashk.ing/equipment/${slug(name)}.webp`;

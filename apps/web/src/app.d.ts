@@ -6,8 +6,8 @@ declare global {
             errorId?: string;
         }
         interface PageData {
-            /** `flush` drops the padding, `fill` also stops scrolling. */
-            layout?: "flush" | "fill";
+            /** The page does its own padding and scrolling. */
+            layout?: "fill";
         }
     }
 
@@ -20,6 +20,8 @@ declare global {
                 container: HTMLElement,
                 options: {
                     sitekey: string;
+                    size?: "normal" | "compact";
+                    theme?: "auto" | "light" | "dark";
                     callback?: (token: string) => void;
                     "expired-callback"?: () => void;
                     "error-callback"?: () => void;

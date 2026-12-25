@@ -1,8 +1,8 @@
 <script lang="ts">
-    import archerQueen from "#lib/assets/art/archer-queen.avif?w=192;384;576&format=avif&enhanced";
-    import barbarianKing from "#lib/assets/art/barbarian-king.avif?w=192;384;576&format=avif&enhanced";
-    import goldStorage from "#lib/assets/art/gold-storage.avif?w=192;384;576&format=avif&enhanced";
-    import grandWarden from "#lib/assets/art/grand-warden.avif?w=192;384;576&format=avif&enhanced";
+    import frostYeti from "#lib/assets/art/frost-yeti.avif?w=192;384;576&format=avif&enhanced";
+    import iceKing from "#lib/assets/art/ice-king.avif?w=192;384;576&format=avif&enhanced";
+    import iceQueen from "#lib/assets/art/ice-queen.avif?w=192;384;576&format=avif&enhanced";
+    import iceWarden from "#lib/assets/art/ice-warden.avif?w=192;384;576&format=avif&enhanced";
     import ClanRoster from "#lib/components/coc/ClanRoster.svelte";
     import FamilyChart, { type FamilyClan } from "#lib/components/coc/FamilyChart.svelte";
     import CocBtn from "#lib/components/ui/coc/CocBtn.svelte";
@@ -67,22 +67,22 @@
 
     const features = [
         {
-            art: barbarianKing,
+            art: iceKing,
             title: "Guaranteed wars",
             body: "Synchronized 50v50 FWA wars back-to-back. There's always a base waiting for your attacks.",
         },
         {
-            art: archerQueen,
+            art: iceQueen,
             title: "CWL every season",
             body: "Clans spread across the leagues, with a Clan War League roster for every town hall level.",
         },
         {
-            art: goldStorage,
+            art: frostYeti,
             title: "Loot, not drama",
             body: "War-farming keeps storages full and builders busy. No forced pushes, no rushed-base shaming.",
         },
         {
-            art: grandWarden,
+            art: iceWarden,
             title: "A real community",
             body: "An active Discord, hands-on leaders, and players clashing from every corner of the map.",
         },
@@ -107,11 +107,11 @@
 <div class="-mx-2 p-0! md:-mx-4 lg:-mx-8">
     <section class="relative -mt-20 flex min-h-dvh flex-col justify-center overflow-hidden pt-20">
         <enhanced:img
-            src="#lib/assets/bg.avif?w=960;1440;1920;2560;3840;5128&format=avif"
-            sizes="(max-width: 48rem) 100vh, max(100vw, 174vh)"
+            src="#lib/assets/bg.avif?w=960;1440;1920;2560;4096&format=avif"
+            sizes="max(100vw, 217vh)"
             alt=""
             fetchpriority="high"
-            class="hero-art absolute inset-0 -z-20 size-full object-cover object-[65%_center]"
+            class="hero-art absolute inset-0 -z-20 size-full object-cover object-[46%_center] md:object-left"
         />
         <div class="absolute inset-0 -z-10 bg-linear-to-r from-taupe-950/95 via-taupe-950/60 to-taupe-950/10"></div>
         <div class="absolute inset-x-0 bottom-0 -z-10 h-48 bg-linear-to-b from-transparent to-taupe-950"></div>
@@ -136,7 +136,7 @@
                 style="--i:3"
             >
                 {#each live as stat (stat.label)}
-                    <div class="flex items-center gap-3 bg-taupe-950/60 px-4 py-3">
+                    <div class="flex items-center gap-2 bg-taupe-950/60 px-3 py-3 sm:gap-3 sm:px-4">
                         <Icon name={stat.icon} class="size-9 drop-shadow-[0_2px_2px_rgba(0,0,0,0.6)]" />
                         <div class="flex min-w-0 flex-col">
                             {#key stat.value}
@@ -200,20 +200,13 @@
                         <CocBtn variant="blurple" href={LINKS.discord} target="_blank"><SimpleIconsDiscord /> Join Discord</CocBtn>
                     </div>
                 </div>
-                <div class="@container relative mx-auto w-48 md:w-full" aria-hidden="true">
-                    <enhanced:img
-                        src="#lib/assets/art/barbarian-sign.avif?w=288;576;864&format=avif"
-                        sizes="18rem"
-                        alt=""
-                        loading="lazy"
-                        class="w-full select-none"
-                    />
-                    <span
-                        class="absolute top-[52.7%] left-[20%] grid h-[42.3%] w-[62%] place-items-center text-center font-coc text-[15cqw] leading-none font-black text-[#3b2416]"
-                    >
-                        JOIN<br />JPA
-                    </span>
-                </div>
+                <enhanced:img
+                    src="#lib/assets/art/clashmas-choir.avif?w=288;576;806&format=avif"
+                    sizes="18rem"
+                    alt=""
+                    loading="lazy"
+                    class="mx-auto w-48 select-none md:w-full"
+                />
             </CocCard>
         </div>
     </section>
