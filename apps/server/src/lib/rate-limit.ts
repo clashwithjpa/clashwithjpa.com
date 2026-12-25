@@ -59,7 +59,7 @@ const COSTLY = [
     /^POST \/admin\/cwl-clans\/sync-leagues$/,
     /^POST \/admin\/refresh-discord-usernames$/,
     /^POST \/admin\/settings\/cwl-ping\/(run|test)$/,
-    /^POST \/user\/accounts\/(apply|import)$/,
+    /^POST \/user\/accounts\/apply$/,
     /^POST \/coc\/player\/[^/]+\/verifytoken$/,
     /^POST \/upload(\/|$)/,
     /^(POST|PUT) \/community\/posts(\/\d+)?$/,

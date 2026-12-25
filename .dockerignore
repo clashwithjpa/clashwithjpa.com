@@ -20,7 +20,3 @@
 .idea
 .vscode
 **/.DS_Store
-
-# Only the generated lookup is read at runtime, by the account-import endpoint.
-apps/server/scripts/migrations/datasets/*
-!apps/server/scripts/migrations/datasets/import_lookup.json

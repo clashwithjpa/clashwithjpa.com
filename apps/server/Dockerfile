@@ -25,8 +25,6 @@ ENV NODE_ENV=production \
     PORT=3000
 WORKDIR /app
 COPY --from=build /out ./
-# Optional and untracked. The bracket glob lets the COPY match nothing instead of failing when the lookup hasn't been generated.
-COPY apps/server/scripts/migrations/datasets/import_lookup.jso[n] ./scripts/migrations/datasets/
 USER node
 EXPOSE 3000
 HEALTHCHECK --interval=15s --timeout=5s --start-period=60s --retries=3 \

@@ -6457,7 +6457,6 @@ export const getAuditLogQueryActionSchema = z
         "cwl_clan.delete",
         "cwl_clan.sync_leagues",
         "coc_account.create",
-        "coc_account.import",
         "coc_account.stats_update",
         "coc_account.weight_update",
         "coc_account.mark_main",
@@ -6575,7 +6574,6 @@ export const getAuditLogStatus200Schema = z.strictObject({
                     "cwl_clan.delete",
                     "cwl_clan.sync_leagues",
                     "coc_account.create",
-                    "coc_account.import",
                     "coc_account.stats_update",
                     "coc_account.weight_update",
                     "coc_account.mark_main",
@@ -6901,7 +6899,6 @@ export const getAuditLogEntryStatus200Schema = z.strictObject({
                 "cwl_clan.delete",
                 "cwl_clan.sync_leagues",
                 "coc_account.create",
-                "coc_account.import",
                 "coc_account.stats_update",
                 "coc_account.weight_update",
                 "coc_account.mark_main",
@@ -8248,33 +8245,6 @@ export const getUserAccountsStatus500Schema = z.strictObject({
 export const getUserAccountsResponseSchema = getUserAccountsStatus200Schema;
 
 export const getUserAccountsErrorSchema = z.union([getUserAccountsStatus401Schema, getUserAccountsStatus500Schema]);
-
-export const importUserAccountsStatus200Schema = z.strictObject({
-    success: z.literal(true),
-    data: z.strictObject({
-        imported: z.array(
-            z.strictObject({
-                cocAccountTag: z.string(),
-                warWeight: z.number(),
-            }),
-        ),
-        available: z.number(),
-    }),
-});
-
-export const importUserAccountsStatus401Schema = z.strictObject({
-    success: z.literal(false),
-    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
-});
-
-export const importUserAccountsStatus500Schema = z.strictObject({
-    success: z.literal(false),
-    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
-});
-
-export const importUserAccountsResponseSchema = importUserAccountsStatus200Schema;
-
-export const importUserAccountsErrorSchema = z.union([importUserAccountsStatus401Schema, importUserAccountsStatus500Schema]);
 
 export const applyUserAccountStatus200Schema = z.strictObject({
     success: z.literal(true),

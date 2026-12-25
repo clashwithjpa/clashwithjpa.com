@@ -7,20 +7,16 @@
     import EmptyState from "#lib/components/ui/EmptyState.svelte";
     import Panel from "#lib/components/ui/Panel.svelte";
     import Seo from "#lib/components/ui/Seo.svelte";
-    import Spinner from "#lib/components/ui/Spinner.svelte";
     import Tooltip from "#lib/components/ui/Tooltip.svelte";
     import TownHall from "#lib/components/ui/TownHall.svelte";
-    import { jobs } from "#lib/jobs.svelte.js";
     import { toast } from "#lib/toast.js";
     import { errorMessage, formatDate, formatDateTime } from "#lib/utils.js";
-    import { listNames, lookupName } from "#lib/utils/names.js";
     import {
         getJpaClans,
         getJpaCwlClans,
         getUserAccounts,
         getUserApplications,
         getUserCwlApplications,
-        importUserAccounts,
         withdrawCwl,
         type GetJPAClansResponse,
         type GetJPACwlClansResponse,
@@ -32,7 +28,6 @@
     import SolarAdd from "~icons/solar/add-linear";
     import SolarCupStar from "~icons/solar/cup-star-bold-duotone";
     import SolarDocumentAdd from "~icons/solar/document-add-bold-duotone";
-    import SolarDownloadMinimalistic from "~icons/solar/download-minimalistic-bold-duotone";
     import SolarRefresh from "~icons/solar/refresh-linear";
     import SolarSquareArrowRightUp from "~icons/solar/square-arrow-right-up-linear";
     import type { PageProps } from "./$types";
@@ -45,7 +40,9 @@
         clans: GetJPAClansResponse["data"]["clans"];
         cwlClans: GetJPACwlClansResponse["data"]["clans"];
     };
-    type NextStep = { icon: Component; title: string; text: string; action?: { label: string; href: string }; canImport?: boolean };
+    type NextStep = { icon: Component; title: string; text: string; action?: { label: string; href: string } };
+
+    const CLOSED = "Applications are closed right now. Check back later.";
 
     const verified = $derived(data.permissions.cwl);
 
@@ -53,11 +50,9 @@
     let accountsFailed = $state(false);
     let cwl = $state.raw<Cwl | null>(null);
     let cwlFailed = $state(false);
-    let nothingToImport = $state(false);
     let clanApplications = $state.raw<GetUserApplicationsResponse["data"]["applications"] | null>(null);
     let withdrawing = $state.raw<Cwl["applications"][number]>();
     let confirmWithdraw = $state(false);
-    const importing = $derived(jobs.running("dashboard:import"));
 
     const applications = $derived(cwl?.applications.filter((application) => application.seasonId === cwl?.currentSeasonId) ?? []);
     const cwlOpen = $derived(data.features.cwlEnabled && cwl?.currentSeasonId != null);
@@ -76,28 +71,23 @@
             return {
                 icon: SolarDocumentAdd,
                 title: "Your application is in review",
-                text: "Staff will get to it soon. Been in JPA before? You can import your old accounts right away.",
-                canImport: true,
+                text: "Staff will get to it soon.",
             };
         }
         if (!verified) {
             return {
                 icon: SolarDocumentAdd,
                 title: "Join a JPA clan",
-                text: apply
-                    ? "Apply with your Clash account and staff will review it. Been here before? Import your old accounts instead."
-                    : "Applications are closed right now. If you were in JPA before, you can still import your old accounts.",
+                text: apply ? "Apply with your Clash account and staff will review it." : CLOSED,
                 action: apply,
-                canImport: true,
             };
         }
         if (accounts?.length === 0) {
             return {
                 icon: SolarDocumentAdd,
                 title: "Link your first account",
-                text: "If you were in JPA before, we can find your accounts by your Discord ID. Otherwise apply with a new one.",
+                text: apply ? "Apply with your Clash account to get it linked." : CLOSED,
                 action: apply,
-                canImport: true,
             };
         }
         if (cwlOpen && notSignedUp > 0) {
@@ -161,54 +151,7 @@
         return false;
     }
 
-    const IMPORTED_KEY = "imported-accounts";
-    type Imported = { title: string; description: string };
-
-    jobs.onResult<Imported | "nothing" | undefined>("dashboard:import", (outcome) => {
-        if (outcome === "nothing") nothingToImport = true;
-        else if (outcome) {
-            // An import can verify the user, which changes their role. The reload would wipe a notice shown now.
-            sessionStorage.setItem(IMPORTED_KEY, JSON.stringify(outcome));
-            location.reload();
-        }
-    });
-
-    function importAccounts() {
-        jobs.start("dashboard:import", "Importing accounts", async () => {
-            try {
-                const resp = await importUserAccounts({});
-                if (!resp.data) {
-                    toast.error("Failed to import accounts", { description: errorMessage(resp.error) });
-                    return;
-                }
-                const { imported, available } = resp.data.data;
-                if (available === 0) {
-                    toast.info("No old accounts found for your Discord ID", { description: "Apply with your account instead." });
-                    return "nothing";
-                }
-                if (imported.length === 0) {
-                    toast.info("All your accounts are already linked");
-                    return "nothing";
-                }
-                const names = await Promise.all(imported.slice(0, 3).map((account) => lookupName(account.cocAccountTag)));
-                return {
-                    title: `Imported ${imported.length} account${imported.length === 1 ? "" : "s"}`,
-                    description: listNames(names, imported.length),
-                };
-            } catch (e) {
-                console.error("Import error:", e);
-                toast.error("Failed to import accounts", { description: errorMessage(e) });
-            }
-        });
-    }
-
     onMount(() => {
-        const imported = sessionStorage.getItem(IMPORTED_KEY);
-        if (imported) {
-            sessionStorage.removeItem(IMPORTED_KEY);
-            const { title, description } = JSON.parse(imported) as Imported;
-            toast.success(title, { description });
-        }
         void loadApplications();
         if (!verified) return;
         void loadAccounts();
@@ -256,7 +199,6 @@
         </div>
     {:else if nextStep}
         {const NextIcon = $derived(nextStep.icon)}
-        {const showImport = $derived(!!nextStep.canImport && !nothingToImport)}
         <section class="stagger-card flex flex-col gap-4 rounded-3xl bg-taupe-900 p-5 @2xl:flex-row @2xl:items-center">
             <div class="flex min-w-0 flex-1 items-center gap-4">
                 <div class="grid size-11 shrink-0 place-items-center rounded-2xl bg-taupe-800 text-taupe-200"><NextIcon class="size-6" /></div>
@@ -265,17 +207,9 @@
                     <p class="text-sm text-taupe-400">{nextStep.text}</p>
                 </div>
             </div>
-            <div class="flex shrink-0 gap-2 *:flex-1 @2xl:*:flex-none">
-                {#if showImport}
-                    <Button variant={nextStep.action || inReview ? "base" : "primary"} disabled={importing} onclick={importAccounts}>
-                        {#if importing}<Spinner class="size-4.5" />{:else}<SolarDownloadMinimalistic class="size-4.5" />{/if}
-                        Import accounts
-                    </Button>
-                {/if}
-                {#if nextStep.action}
-                    <Button variant="success" href={nextStep.action.href}>{nextStep.action.label}</Button>
-                {/if}
-            </div>
+            {#if nextStep.action}
+                <Button variant="success" href={nextStep.action.href}>{nextStep.action.label}</Button>
+            {/if}
         </section>
     {/if}
 

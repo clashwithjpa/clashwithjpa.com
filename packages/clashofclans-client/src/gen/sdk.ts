@@ -190,8 +190,6 @@ import type {
     GetWarLogWarResponses,
     GetWarLogWarsOptions,
     GetWarLogWarsResponses,
-    ImportUserAccountsOptions,
-    ImportUserAccountsResponses,
     ModerateCommunityCommentOptions,
     ModerateCommunityCommentResponses,
     ModerateCommunityPostOptions,
@@ -2695,26 +2693,6 @@ export function getUserAccounts<ThrowOnError extends boolean = false>(
         apiClient<GetUserAccountsResponses, ThrowOnError>({
             method: "GET",
             url: "/user/accounts",
-            security: [securitySchemes.session_token],
-            ...config,
-            throwOnError: resolveThrowOnError(config.throwOnError, false),
-        }),
-    );
-}
-
-/**
- * `POST /user/accounts/import`
- * @description Imports any pre-existing Clash of Clans accounts linked to the user's Discord ID from the migration dataset. Skips accounts already linked. Upgrades the user to 'verified' if at least one account was imported.
- */
-export function importUserAccounts<ThrowOnError extends boolean = false>(
-    options: Options<ImportUserAccountsOptions, ThrowOnError> = {},
-): Unwrappable<RequestResult<ImportUserAccountsResponses, ThrowOnError>> {
-    const { client: apiClient = client, ...config } = options;
-
-    return withUnwrap<RequestResult<ImportUserAccountsResponses, ThrowOnError>>(
-        apiClient<ImportUserAccountsResponses, ThrowOnError>({
-            method: "POST",
-            url: "/user/accounts/import",
             security: [securitySchemes.session_token],
             ...config,
             throwOnError: resolveThrowOnError(config.throwOnError, false),

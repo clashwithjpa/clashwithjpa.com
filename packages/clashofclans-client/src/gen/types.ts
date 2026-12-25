@@ -8859,7 +8859,6 @@ export type GetAuditLogQuery = {
         | "cwl_clan.delete"
         | "cwl_clan.sync_leagues"
         | "coc_account.create"
-        | "coc_account.import"
         | "coc_account.stats_update"
         | "coc_account.weight_update"
         | "coc_account.mark_main"
@@ -8984,7 +8983,6 @@ export type GetAuditLogStatus200 = {
                 | "cwl_clan.delete"
                 | "cwl_clan.sync_leagues"
                 | "coc_account.create"
-                | "coc_account.import"
                 | "coc_account.stats_update"
                 | "coc_account.weight_update"
                 | "coc_account.mark_main"
@@ -9267,7 +9265,6 @@ export type GetAuditLogEntryStatus200 = {
                 | "cwl_clan.delete"
                 | "cwl_clan.sync_leagues"
                 | "coc_account.create"
-                | "coc_account.import"
                 | "coc_account.stats_update"
                 | "coc_account.weight_update"
                 | "coc_account.mark_main"
@@ -11180,53 +11177,6 @@ export type GetUserAccountsResponses = {
  * @description Union of all possible responses
  */
 export type GetUserAccountsResponse = GetUserAccountsStatus200;
-
-export type ImportUserAccountsStatus200 = {
-    success: true;
-    data: {
-        imported: {
-            cocAccountTag: string;
-            warWeight: number;
-        }[];
-        available: number;
-    };
-};
-
-export type ImportUserAccountsStatus401 = {
-    success: false;
-    error:
-        | string
-        | {
-              [key: string]: unknown;
-          };
-};
-
-export type ImportUserAccountsStatus500 = {
-    success: false;
-    error:
-        | string
-        | {
-              [key: string]: unknown;
-          };
-};
-
-export type ImportUserAccountsOptions = {
-    body?: never;
-    path?: never;
-    query?: never;
-    headers?: never;
-};
-
-export type ImportUserAccountsResponses = {
-    "200": ImportUserAccountsStatus200;
-    "401": ImportUserAccountsStatus401;
-    "500": ImportUserAccountsStatus500;
-};
-
-/**
- * @description Union of all possible responses
- */
-export type ImportUserAccountsResponse = ImportUserAccountsStatus200;
 
 export type ApplyUserAccountStatus200 = {
     success: true;

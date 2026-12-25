@@ -17,7 +17,6 @@ import SolarDangerTriangle from "~icons/solar/danger-triangle-bold-duotone";
 import SolarDollarMinimalistic from "~icons/solar/dollar-minimalistic-bold-duotone";
 import SolarDoubleAltArrowLeft from "~icons/solar/double-alt-arrow-left-linear";
 import SolarDoubleAltArrowRight from "~icons/solar/double-alt-arrow-right-linear";
-import SolarDownloadMinimalistic from "~icons/solar/download-minimalistic-bold-duotone";
 import SolarDumbbell from "~icons/solar/dumbbell-bold-duotone";
 import SolarForbiddenCircle from "~icons/solar/forbidden-circle-bold-duotone";
 import SolarGlobal from "~icons/solar/global-bold-duotone";
@@ -651,12 +650,6 @@ export const AUDIT_ACTION_CONFIG: Record<AuditAction, AuditActionConfig> = {
             subject(e, "owner")?.id === e.actorId
                 ? ["linked their account ", ...ent(e, "target")]
                 : ["linked ", ...ent(e, "target"), " to ", ...ent(e, "owner")],
-    },
-    "coc_account.import": {
-        label: "COC account · imported",
-        icon: SolarDownloadMinimalistic,
-        variant: "blue",
-        describe: (e) => [`imported ${plural(metaNum(e, "count") || itemCount(e), "account")}`],
     },
     "coc_account.stats_update": {
         label: "COC account · stats edited",
