@@ -5,12 +5,10 @@
     import Badge from "#lib/components/ui/Badge.svelte";
     import Button from "#lib/components/ui/Button.svelte";
     import EmptyState from "#lib/components/ui/EmptyState.svelte";
-    import Icon from "#lib/components/ui/Icon.svelte";
     import PageHeader from "#lib/components/ui/PageHeader.svelte";
     import Panel from "#lib/components/ui/Panel.svelte";
     import Select, { type Option } from "#lib/components/ui/Select.svelte";
     import Seo from "#lib/components/ui/Seo.svelte";
-    import { townHallUrl } from "#lib/components/ui/TownHall.svelte";
     import { VARIANT_TEXT, actionConfig, actorOf, createResolver, describeText, type AuditEntry, type AuditResolver } from "#lib/config/auditLog.js";
     import type { Role } from "#lib/config/roles.js";
     import { cn, formatDateTime, formatRelativeTime } from "#lib/utils.js";
@@ -134,7 +132,7 @@
     const seasonUnassigned = $derived(season ? season.applications - season.assigned : 0);
     const placedClans = $derived(season?.byClan.filter((c) => c.count > 0) ?? []);
     const emptyClans = $derived((season?.byClan.length ?? 0) - placedClans.length);
-    const PLACEMENT_ROW = "grid h-6 grid-cols-[1.5rem_minmax(0,8rem)_1fr_3rem] items-center gap-x-2.5";
+    const PLACEMENT_ROW = "grid h-6 grid-cols-[1.5rem_minmax(0,8rem)_1fr_4rem] items-center gap-x-2.5";
     const MIN_TOWN_HALLS = 7;
     const townHalls = $derived.by(() => {
         const counts = new Map(season?.byTownHall.map((t) => [t.townHall, t.count]));
@@ -170,7 +168,6 @@
 
     type Stat = {
         label: string;
-        icon: string;
         href: string;
         value: number | null | undefined;
         of?: number;
@@ -184,7 +181,6 @@
     const stats = $derived<Stat[]>([
         {
             label: "Applications",
-            icon: "labels/friendly",
             href: "/admin/join-applications",
             value: overview?.pendingJoinApplications,
             valueClass: overview?.pendingJoinApplications ? "text-amber-400" : undefined,
@@ -192,7 +188,6 @@
         },
         {
             label: "CWL placed",
-            icon: "labels/clan-war-league",
             href: "/admin/cwl-applications",
             value: noSeason ? null : currentSeason?.assigned,
             of: noSignUps ? undefined : currentSeason?.applications,
@@ -206,7 +201,6 @@
         },
         {
             label: "CWL applicants",
-            icon: "labels/competitive",
             href: "/admin/cwl-applications",
             value: noSeason ? null : currentSeason?.applicants,
             meter:
@@ -219,14 +213,12 @@
         },
         {
             label: "Bonuses",
-            icon: "star",
             href: "/admin/bonus",
             value: noSeason ? null : currentSeason?.bonuses,
             note: noSeason ? cwlNote : (currentSeason?.seasonName ?? ""),
         },
         {
             label: "Users",
-            icon: "labels/talkative",
             href: "/admin/users",
             value: overview?.users.total,
             spark: joins,
@@ -236,7 +228,6 @@
         },
         {
             label: "CoC accounts",
-            icon: townHallUrl(18),
             href: "/admin/coc-accounts",
             value: overview?.cocAccounts.total,
             noteStrong: overview ? fmt(overview.cocAccounts.external) : undefined,
@@ -367,14 +358,7 @@
                 href={stat.href}
                 class="tap flex min-w-0 flex-col gap-3 rounded-3xl bg-taupe-900 p-4 outline-none hover:bg-taupe-800 focus-visible:ring-2 focus-visible:ring-taupe-400/70 lg:p-5"
             >
-                <span class="flex items-center justify-between gap-2">
-                    <span class="truncate text-xs font-medium text-taupe-400">{stat.label}</span>
-                    {#if stat.icon.startsWith("http")}
-                        <img src={stat.icon} alt="" class="size-7 shrink-0 object-contain" />
-                    {:else}
-                        <Icon name={stat.icon} class="size-7 bg-contain bg-center" />
-                    {/if}
-                </span>
+                <span class="truncate text-xs/5 font-medium text-taupe-400">{stat.label}</span>
                 <div class="flex items-end justify-between gap-3">
                     {#if !loaded}
                         <span class="flex h-8 items-center"><span class="block h-7 w-16 skeleton"></span></span>
@@ -504,7 +488,7 @@
                                         <ClanBadge src={clan.badge} class="size-6" />
                                         <span class="truncate text-taupe-200">{clan.name}</span>
                                         {@render bar(clan.count, warSize, clan.count >= warSize ? "bg-emerald-500" : "bg-sky-500")}
-                                        <span class="text-right font-medium text-taupe-100 tabular-nums">
+                                        <span class="text-right font-medium whitespace-nowrap text-taupe-100 tabular-nums">
                                             {clan.count} <span class="font-normal text-taupe-500">/ {warSize}</span>
                                         </span>
                                     </li>
