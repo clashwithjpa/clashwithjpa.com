@@ -1,100 +1,176 @@
 <script lang="ts">
-    import { authClient, hasPermission } from "#lib/auth.js";
+    import AccountType from "#lib/components/AccountType.svelte";
     import Avatar from "#lib/components/ui/Avatar.svelte";
     import Badge from "#lib/components/ui/Badge.svelte";
     import Button from "#lib/components/ui/Button.svelte";
     import ConfirmationDialog from "#lib/components/ui/ConfirmationDialog.svelte";
-    import RoleBadge from "#lib/components/ui/RoleBadge.svelte";
+    import EmptyState from "#lib/components/ui/EmptyState.svelte";
+    import Panel from "#lib/components/ui/Panel.svelte";
     import Seo from "#lib/components/ui/Seo.svelte";
     import Spinner from "#lib/components/ui/Spinner.svelte";
     import Tooltip from "#lib/components/ui/Tooltip.svelte";
     import TownHall from "#lib/components/ui/TownHall.svelte";
-    import type { Role } from "#lib/config/roles.js";
     import { jobs } from "#lib/jobs.svelte.js";
     import { toast } from "#lib/toast.js";
     import { errorMessage, formatDate, formatDateTime } from "#lib/utils.js";
-    import { page } from "$app/state";
+    import { listNames, lookupName } from "#lib/utils/names.js";
     import {
-        getCocPlayer,
         getJpaClans,
         getJpaCwlClans,
         getUserAccounts,
+        getUserApplications,
         getUserCwlApplications,
         importUserAccounts,
-        setUserAccountExternal,
+        withdrawCwl,
+        type GetJPAClansResponse,
+        type GetJPACwlClansResponse,
+        type GetUserAccountsResponse,
+        type GetUserApplicationsResponse,
         type GetUserCwlApplicationsResponse,
     } from "@repo/clashofclans-client";
-    import TablerBuildingCastle from "~icons/tabler/building-castle";
-    import TablerCalendarClock from "~icons/tabler/calendar-clock";
-    import TablerDownload from "~icons/tabler/download";
-    import TablerExternalLink from "~icons/tabler/external-link";
-    import TablerFilePlus from "~icons/tabler/file-plus";
-    import TablerHammer from "~icons/tabler/hammer";
-    import TablerListNumbers from "~icons/tabler/list-numbers";
-    import TablerMapPin from "~icons/tabler/map-pin";
-    import TablerScale from "~icons/tabler/scale";
-    import TablerSwords from "~icons/tabler/swords";
-    import TablerWorld from "~icons/tabler/world";
-    import TablerX from "~icons/tabler/x";
+    import { onMount, type Component } from "svelte";
+    import SolarAdd from "~icons/solar/add-linear";
+    import SolarCupStar from "~icons/solar/cup-star-bold-duotone";
+    import SolarDocumentAdd from "~icons/solar/document-add-bold-duotone";
+    import SolarDownloadMinimalistic from "~icons/solar/download-minimalistic-bold-duotone";
+    import SolarRefresh from "~icons/solar/refresh-linear";
+    import SolarSquareArrowRightUp from "~icons/solar/square-arrow-right-up-linear";
+    import type { PageProps } from "./$types";
+    import AccountCard from "./AccountCard.svelte";
+    import AccountCardSkeleton from "./AccountCardSkeleton.svelte";
 
-    const session = authClient.useSession();
+    let { data }: PageProps = $props();
 
-    let importDismissed = $state(false);
-    let isImporting = $derived(jobs.running("dashboard:import"));
-
-    type LinkedAccount = {
-        id: number;
-        discordUserId: string;
-        cocAccountTag: string;
-        warWeight: number;
-        isExternal: boolean;
+    type Cwl = GetUserCwlApplicationsResponse["data"] & {
+        clans: GetJPAClansResponse["data"]["clans"];
+        cwlClans: GetJPACwlClansResponse["data"]["clans"];
     };
+    type NextStep = { icon: Component; title: string; text: string; action?: { label: string; href: string }; canImport?: boolean };
 
-    const canManageAccounts = $derived(!!$session.data && $session.data.user.role !== "unverified");
-    const applicationsEnabled = $derived(page.data.features?.applicationsEnabled ?? false);
-    const cwlEnabled = $derived(page.data.features?.cwlEnabled ?? false);
+    const verified = $derived(data.permissions.cwl);
 
-    let accounts = $state<LinkedAccount[] | null>(null);
-    let markingId = $state<number | null>(null);
+    let accounts = $state<GetUserAccountsResponse["data"]["accounts"] | null>(null);
+    let accountsFailed = $state(false);
+    let cwl = $state.raw<Cwl | null>(null);
+    let cwlFailed = $state(false);
+    let nothingToImport = $state(false);
+    let clanApplications = $state.raw<GetUserApplicationsResponse["data"]["applications"] | null>(null);
+    let withdrawing = $state.raw<Cwl["applications"][number]>();
+    let confirmWithdraw = $state(false);
+    const importing = $derived(jobs.running("dashboard:import"));
 
-    async function loadAccounts() {
-        try {
-            const resp = await getUserAccounts({});
-            accounts = resp.data ? resp.data.data.accounts : [];
-        } catch (err) {
-            console.error("Failed to load accounts:", err);
-            accounts = [];
+    const applications = $derived(cwl?.applications.filter((application) => application.seasonId === cwl?.currentSeasonId) ?? []);
+    const cwlOpen = $derived(data.features.cwlEnabled && cwl?.currentSeasonId != null);
+    const notSignedUp = $derived.by(() => {
+        const signedUp = new Set(applications.map((application) => application.cocAccountTag));
+        return (accounts ?? []).filter((account) => !signedUp.has(account.cocAccountTag)).length;
+    });
+    const showCwl = $derived(verified && (data.features.cwlEnabled || applications.length > 0));
+    const inReview = $derived(clanApplications?.some((application) => application.status === "pending") ?? false);
+    const settled = $derived(clanApplications !== null && (!verified || ((accounts !== null || accountsFailed) && (cwl !== null || cwlFailed))));
+
+    const nextStep = $derived.by((): NextStep | null => {
+        if (!settled) return null;
+        const apply = data.features.applicationsEnabled ? { label: "Apply", href: "/dashboard/apply" } : undefined;
+        if (!verified && inReview) {
+            return {
+                icon: SolarDocumentAdd,
+                title: "Your application is in review",
+                text: "Staff will get to it soon. Been in JPA before? You can import your old accounts right away.",
+                canImport: true,
+            };
         }
-    }
-
-    $effect(() => {
-        if (canManageAccounts && accounts === null) {
-            loadAccounts();
+        if (!verified) {
+            return {
+                icon: SolarDocumentAdd,
+                title: "Join a JPA clan",
+                text: apply
+                    ? "Apply with your Clash account and staff will review it. Been here before? Import your old accounts instead."
+                    : "Applications are closed right now. If you were in JPA before, you can still import your old accounts.",
+                action: apply,
+                canImport: true,
+            };
         }
+        if (accounts?.length === 0) {
+            return {
+                icon: SolarDocumentAdd,
+                title: "Link your first account",
+                text: "If you were in JPA before, we can find your accounts by your Discord ID. Otherwise apply with a new one.",
+                action: apply,
+                canImport: true,
+            };
+        }
+        if (cwlOpen && notSignedUp > 0) {
+            return {
+                icon: SolarCupStar,
+                title: "CWL sign-ups are open",
+                text: applications.length
+                    ? `${notSignedUp} of your ${accounts!.length} accounts ${notSignedUp === 1 ? "isn't" : "aren't"} signed up yet.`
+                    : "Sign up to get your account assigned to a clan this season.",
+                action: { label: "Sign up", href: "/dashboard/cwl" },
+            };
+        }
+        return null;
     });
 
-    async function markExternal(account: LinkedAccount) {
-        markingId = account.id;
+    async function loadAccounts() {
+        accountsFailed = false;
         try {
-            const resp = await setUserAccountExternal({ path: { id: account.id } });
-
-            if (resp.data) {
-                account.isExternal = resp.data.data.account.isExternal;
-                toast.success(`${account.cocAccountTag} marked as external`);
-            } else {
-                toast.error(errorMessage(resp.error) ?? "Failed to convert account to external");
-            }
-        } catch (err) {
-            console.error("Mark external error:", err);
-            toast.error("Failed to convert account to external");
-        } finally {
-            markingId = null;
+            accounts = (await getUserAccounts({ throwOnError: true })).data.data.accounts;
+        } catch (e) {
+            console.error("Failed to load accounts:", e);
+            accountsFailed = true;
         }
     }
 
-    jobs.onResult<"reload" | "dismiss" | undefined>("dashboard:import", (outcome) => {
-        if (outcome === "reload") location.reload();
-        else if (outcome === "dismiss") importDismissed = true;
+    async function loadCwl() {
+        cwlFailed = false;
+        try {
+            const [own, clans, cwlClans] = await Promise.all([
+                getUserCwlApplications({ throwOnError: true }),
+                getJpaClans({ throwOnError: true }),
+                getJpaCwlClans({ throwOnError: true }),
+            ]);
+            cwl = { ...own.data.data, clans: clans.data.data.clans, cwlClans: cwlClans.data.data.clans };
+        } catch (e) {
+            console.error("Failed to load CWL applications:", e);
+            cwlFailed = true;
+        }
+    }
+
+    async function loadApplications() {
+        const resp = await getUserApplications({}).catch(() => null);
+        clanApplications = resp?.data?.data.applications ?? [];
+    }
+
+    async function withdraw() {
+        const application = withdrawing;
+        if (!application) return;
+        try {
+            const resp = await withdrawCwl({ path: { id: application.id } });
+            if (resp.data) {
+                if (cwl) cwl = { ...cwl, applications: cwl.applications.filter((other) => other.id !== application.id) };
+                toast.success(`${application.cocAccountName} is out of CWL`);
+                return;
+            }
+            toast.error(`Couldn't withdraw ${application.cocAccountName} from CWL`, { description: errorMessage(resp.error) });
+            void loadCwl();
+        } catch (e) {
+            toast.error(`Couldn't withdraw ${application.cocAccountName} from CWL`, { description: errorMessage(e) });
+        }
+        return false;
+    }
+
+    const IMPORTED_KEY = "imported-accounts";
+    type Imported = { title: string; description: string };
+
+    jobs.onResult<Imported | "nothing" | undefined>("dashboard:import", (outcome) => {
+        if (outcome === "nothing") nothingToImport = true;
+        else if (outcome) {
+            // An import can verify the user, which changes their role. The reload would wipe a notice shown now.
+            sessionStorage.setItem(IMPORTED_KEY, JSON.stringify(outcome));
+            location.reload();
+        }
     });
 
     function importAccounts() {
@@ -102,412 +178,240 @@
             try {
                 const resp = await importUserAccounts({});
                 if (!resp.data) {
-                    toast.error("Failed to import accounts");
+                    toast.error("Failed to import accounts", { description: errorMessage(resp.error) });
                     return;
                 }
-
                 const { imported, available } = resp.data.data;
                 if (available === 0) {
-                    toast.info("No pre-existing accounts found for your Discord ID. Please apply manually.");
-                    return "dismiss";
+                    toast.info("No old accounts found for your Discord ID", { description: "Apply with your account instead." });
+                    return "nothing";
                 }
                 if (imported.length === 0) {
-                    toast.info("All your accounts are already linked.");
-                    return "dismiss";
+                    toast.info("All your accounts are already linked");
+                    return "nothing";
                 }
-                toast.success(`Imported ${imported.length} account${imported.length === 1 ? "" : "s"}.`);
-                return "reload";
-            } catch (err) {
-                console.error("Import error:", err);
-                toast.error("Failed to import accounts");
+                const names = await Promise.all(imported.slice(0, 3).map((account) => lookupName(account.cocAccountTag)));
+                return {
+                    title: `Imported ${imported.length} account${imported.length === 1 ? "" : "s"}`,
+                    description: listNames(names, imported.length),
+                };
+            } catch (e) {
+                console.error("Import error:", e);
+                toast.error("Failed to import accounts", { description: errorMessage(e) });
             }
         });
     }
 
-    type CwlApplication = GetUserCwlApplicationsResponse["data"]["applications"][number];
+    onMount(() => {
+        const imported = sessionStorage.getItem(IMPORTED_KEY);
+        if (imported) {
+            sessionStorage.removeItem(IMPORTED_KEY);
+            const { title, description } = JSON.parse(imported) as Imported;
+            toast.success(title, { description });
+        }
+        void loadApplications();
+        if (!verified) return;
+        void loadAccounts();
+        void loadCwl();
+    });
 </script>
 
 <Seo title="Dashboard" />
 
-<div class="flex w-full items-center justify-start">
-    <div class="flex items-center justify-start gap-4">
-        <Avatar src={$session.data?.user.image} role={($session.data?.user.role as Role) || "unverified"} size="2xl" />
-        <div class="flex flex-col gap-2">
-            <h1 class="text-4xl font-bold">{$session.data?.user.name?.split(" ")[0]}</h1>
-            <div class="flex items-start justify-center gap-2">
-                <RoleBadge role={$session.data?.user.role ?? "unverified"} />
-                <div class="flex flex-wrap gap-1">
-                    <Tooltip title="Joined {formatDateTime($session.data?.user.createdAt)}" placement="bottom">
-                        <Badge variant="green" content={formatDate($session.data?.user.createdAt)} icon={TablerCalendarClock} />
-                    </Tooltip>
-                </div>
-            </div>
+{#snippet failed(what: string, retry: () => void)}
+    <div class="flex flex-wrap items-center justify-between gap-3 text-sm text-taupe-400" role="alert">
+        Couldn't load {what}.
+        <Button size="sm" onclick={retry}><SolarRefresh class="size-4" />Try again</Button>
+    </div>
+{/snippet}
+
+{#snippet rowSkeleton()}
+    <div class="flex min-h-14 items-center gap-3" aria-hidden="true">
+        <div class="size-11 shrink-0 skeleton rounded-xl"></div>
+        <div class="flex min-w-0 flex-1 flex-col">
+            <div class="flex h-6 items-center"><div class="h-4 w-32 skeleton"></div></div>
+            <div class="flex h-4 items-center"><div class="h-3 w-44 max-w-full skeleton"></div></div>
         </div>
     </div>
-</div>
+{/snippet}
 
-<hr class="my-6 border-stone-700/50" />
+<div class="@container flex flex-col gap-6">
+    <header class="flex items-center gap-4" data-avatar-host>
+        <Avatar src={data.user.image} role={data.user.role as never} size="lg" />
+        <div class="flex min-w-0 flex-col items-start gap-0.5">
+            <h1 class="max-w-full truncate text-2xl font-semibold tracking-tight">Hi, {data.user.name.split(" ")[0]}</h1>
+            <Tooltip title={formatDateTime(data.user.createdAt)} placement="bottom">
+                <span class="text-sm text-taupe-400">Joined {formatDate(data.user.createdAt)}</span>
+            </Tooltip>
+        </div>
+    </header>
 
-{#snippet importBanner()}
-    {#if !importDismissed}
-        <div
-            class="mb-6 flex flex-col items-start justify-between gap-3 rounded-lg border-2 border-stone-700/50 bg-stone-900 p-4 md:flex-row md:items-center"
-        >
-            <div class="flex items-start gap-3">
-                <TablerDownload class="mt-0.5 size-5 shrink-0 text-stone-300" />
-                <div class="flex flex-col gap-1">
-                    <span class="font-semibold text-stone-100">Import your existing accounts</span>
-                    <span class="text-sm text-stone-400">
-                        If you were previously a JPA member, we can link your Clash accounts automatically using your Discord ID.
-                    </span>
+    {#if !settled}
+        <div class="flex min-h-22 items-center gap-4 rounded-3xl bg-taupe-900 p-5" aria-hidden="true">
+            <div class="size-11 shrink-0 skeleton rounded-2xl"></div>
+            <div class="flex flex-1 flex-col gap-2">
+                <div class="h-4 w-40 skeleton"></div>
+                <div class="h-3 w-3/5 skeleton"></div>
+            </div>
+        </div>
+    {:else if nextStep}
+        {const NextIcon = $derived(nextStep.icon)}
+        {const showImport = $derived(!!nextStep.canImport && !nothingToImport)}
+        <section class="stagger-card flex flex-col gap-4 rounded-3xl bg-taupe-900 p-5 @2xl:flex-row @2xl:items-center">
+            <div class="flex min-w-0 flex-1 items-center gap-4">
+                <div class="grid size-11 shrink-0 place-items-center rounded-2xl bg-taupe-800 text-taupe-200"><NextIcon class="size-6" /></div>
+                <div class="min-w-0">
+                    <h2 class="font-semibold text-taupe-50">{nextStep.title}</h2>
+                    <p class="text-sm text-taupe-400">{nextStep.text}</p>
                 </div>
             </div>
-            <div class="flex shrink-0 items-center gap-2 self-end md:self-center">
-                <Button variant="ghost" size="sm" disabled={isImporting} onclick={() => (importDismissed = true)}>Dismiss</Button>
-                <Button size="sm" disabled={isImporting} onclick={importAccounts}>
-                    {#if isImporting}
-                        <span class="flex items-center justify-center gap-2">
-                            <Spinner class="size-4" /> Importing...
-                        </span>
-                    {:else}
+            <div class="flex shrink-0 gap-2 *:flex-1 @2xl:*:flex-none">
+                {#if showImport}
+                    <Button variant={nextStep.action || inReview ? "base" : "primary"} disabled={importing} onclick={importAccounts}>
+                        {#if importing}<Spinner class="size-4.5" />{:else}<SolarDownloadMinimalistic class="size-4.5" />{/if}
                         Import accounts
-                    {/if}
-                </Button>
+                    </Button>
+                {/if}
+                {#if nextStep.action}
+                    <Button variant="success" href={nextStep.action.href}>{nextStep.action.label}</Button>
+                {/if}
             </div>
-        </div>
+        </section>
     {/if}
-{/snippet}
 
-{#snippet playerSkeleton()}
-    <div class="flex w-full flex-col items-start gap-2" aria-hidden="true">
-        <div class="size-16 skeleton rounded-lg"></div>
-        <div class="flex w-full flex-col gap-1.5">
-            <div class="h-5 w-3/4 skeleton"></div>
-            <div class="h-3.5 w-1/2 skeleton"></div>
-        </div>
-        <div class="flex gap-1">
-            <div class="h-5 w-16 skeleton rounded-full"></div>
-            <div class="h-5 w-12 skeleton rounded-full"></div>
-        </div>
-    </div>
-{/snippet}
-
-{#if $session.data?.user.role === "unverified"}
-    {@render importBanner()}
-{/if}
-
-{#if canManageAccounts}
-    {#if accounts === null}
-        <div aria-busy="true">
-            <h1 class="text-2xl font-bold">Linked Accounts</h1>
-            <br />
-            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
-                {#each { length: 3 }, i (i)}
-                    <div class="flex min-h-20 flex-col gap-2 rounded-lg border-2 border-stone-700/50 bg-stone-900 p-2">
-                        {@render playerSkeleton()}
-                        <div class="h-8 skeleton rounded-lg"></div>
+    {#if clanApplications?.length}
+        <Panel title="Your applications">
+            <div class="flex flex-col gap-2">
+                {#each clanApplications as application (application.id)}
+                    {const pending = $derived(application.status === "pending")}
+                    <div class="flex min-h-14 items-center gap-3">
+                        {#if application.townHall}<TownHall level={application.townHall} class="size-11" />{/if}
+                        <div class="min-w-0 flex-1">
+                            <h3 class="truncate font-medium text-taupe-50">{application.name ?? application.cocAccountTag}</h3>
+                            <p class="text-xs text-taupe-400">
+                                <span class="font-mono">{application.cocAccountTag}</span> · Sent {formatDate(application.createdAt)}
+                            </p>
+                            {#if !pending}<p class="text-xs text-taupe-400">Ask staff on Discord if you want to try again.</p>{/if}
+                        </div>
+                        <Badge variant={pending ? "amber" : "red"} content={pending ? "In review" : "Rejected"} />
                     </div>
                 {/each}
             </div>
-        </div>
-    {:else}
-        <div>
-            <h1 class="text-2xl font-bold">Linked Accounts</h1>
-            <br />
-            {#if accounts.length === 0}
-                <div
-                    class="stagger-card flex flex-col items-center justify-center gap-4 rounded-lg border-2 border-dashed border-stone-700/50 bg-stone-900/50 px-6 py-10 text-center"
-                >
-                    {#if importDismissed}
-                        <div class="rounded-full bg-stone-800 p-3">
-                            <TablerX class="size-7 text-stone-400" />
-                        </div>
-                        <div class="flex flex-col gap-1">
-                            <span class="text-lg font-semibold text-stone-100">No linked accounts</span>
-                            <span class="max-w-sm text-sm text-stone-400">
-                                You don't have any Clash accounts linked yet. Apply to link your accounts with JPA.
-                            </span>
-                        </div>
-                        <Button
-                            href="/dashboard/apply"
-                            variant="success"
-                            disabled={!applicationsEnabled}
-                            tooltip={applicationsEnabled ? "" : "Applications are currently disabled"}
-                            tooltipPlacement="top"
-                        >
-                            <span class="flex items-center justify-center gap-2">
-                                <TablerFilePlus class="size-4" /> Apply
-                            </span>
-                        </Button>
-                    {:else}
-                        <div class="rounded-full bg-stone-800 p-3">
-                            <TablerDownload class="size-7 text-stone-300" />
-                        </div>
-                        <div class="flex flex-col gap-1">
-                            <span class="text-lg font-semibold text-stone-100">Import your existing accounts</span>
-                            <span class="max-w-md text-sm text-stone-400">
-                                If you were previously a JPA member, we can link your Clash accounts automatically using your Discord ID.
-                            </span>
-                        </div>
-                        <Button disabled={isImporting} onclick={importAccounts}>
-                            {#if isImporting}
-                                <span class="flex items-center justify-center gap-2">
-                                    <Spinner class="size-4" /> Importing...
-                                </span>
-                            {:else}
-                                <span class="flex items-center justify-center gap-2">
-                                    <TablerDownload class="size-4" /> Import accounts
-                                </span>
-                            {/if}
-                        </Button>
-                    {/if}
-                </div>
-            {:else}
-                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
-                    {#each accounts as account, i (account.id)}
-                        <div
-                            class="stagger-card flex min-h-20 w-full flex-col items-stretch justify-between gap-2 overflow-hidden rounded-lg border-2 border-stone-700/50 bg-stone-900 p-2"
-                            style="--i:{i}"
-                        >
-                            <div class="flex w-full grow items-center justify-center">
-                                {#await getCocPlayer( { path: { tag: account.cocAccountTag } } ).catch( (error: unknown) => ({ data: undefined, error }) )}
-                                    {@render playerSkeleton()}
-                                {:then acc}
-                                    {#if !acc.data}
-                                        <div class="flex size-full min-w-0 flex-col items-start justify-start gap-2">
-                                            <TablerX class="size-16 text-stone-400" />
-                                            <div class="flex flex-col items-start justify-center gap-1">
-                                                <span class="text-lg font-semibold">Error fetching player</span>
-                                                <span class="font-mono text-sm text-stone-400">{errorMessage(acc.error)}</span>
-                                            </div>
-                                        </div>
-                                    {:else}
-                                        <div class="flex size-full min-w-0 flex-col items-start justify-start gap-2">
-                                            <div class="flex w-full min-w-0 flex-col items-start justify-center gap-2">
-                                                <Tooltip title="Townhall {acc.data.data.player.townHallLevel}" placement="right">
-                                                    <TownHall level={acc.data.data.player.townHallLevel} class="size-16 shrink-0" />
-                                                </Tooltip>
-                                                <div class="w-full min-w-0">
-                                                    <Tooltip title={acc.data.data.player.name} placement="top" class="w-full text-left">
-                                                        <span class="block w-full truncate text-lg font-semibold">
-                                                            {acc.data.data.player.name}
-                                                        </span>
-                                                    </Tooltip>
-                                                    <span class="block w-full truncate font-mono text-sm text-stone-400">
-                                                        {acc.data.data.player.tag}
-                                                    </span>
-                                                </div>
-                                            </div>
-                                            <div class="flex shrink-0 flex-wrap gap-1">
-                                                {#if account.isExternal}
-                                                    <Badge variant="red" content="External" icon={TablerWorld} />
-                                                {/if}
-                                                {#if acc.data.data.player.clan}
-                                                    <Badge
-                                                        variant="blue"
-                                                        content={acc.data.data.player.clan?.name}
-                                                        icon={acc.data.data.player.clan?.badgeUrls.small}
-                                                        iconSize="size-4"
-                                                    />
-                                                {/if}
-                                                <Badge variant="yellow" content="BH {acc.data.data.player.builderHallLevel}" icon={TablerHammer} />
-                                            </div>
-                                        </div>
-                                    {/if}
-                                {/await}
-                            </div>
-                            {#if !account.isExternal}
-                                <ConfirmationDialog
-                                    title="Mark as external?"
-                                    class="w-full"
-                                    description="Convert {account.cocAccountTag} to an external account (e.g. one you only bring for CWL). This is one-way, only staff can change it back to a main account."
-                                    confirmText="Mark as external"
-                                    onConfirm={() => markExternal(account)}
-                                >
-                                    <Button variant="ghost" size="sm" class="w-full gap-1 text-xs" disabled={markingId === account.id}>
-                                        {#if markingId === account.id}
-                                            <Spinner class="size-3.5" />
-                                        {:else}
-                                            <TablerWorld class="size-3.5" />
-                                        {/if}
-                                        Mark as external
-                                    </Button>
-                                </ConfirmationDialog>
-                            {/if}
-                        </div>
-                    {/each}
-                </div>
-            {/if}
-        </div>
+        </Panel>
     {/if}
-{/if}
 
-<br />
-
-{#await hasPermission($session.data?.user.id, "cwl") then canApplyCWL}
-    {#if canApplyCWL}
-        {#await Promise.all( [getUserCwlApplications( { throwOnError: true } ).then((r) => r.data), getJpaClans( { throwOnError: true } ).then((r) => r.data), getJpaCwlClans( { throwOnError: true } ).then((r) => r.data)] )}
-            <div aria-busy="true" class={cwlEnabled ? "" : "hidden"}>
-                <h1 class="pb-4 text-2xl font-bold">CWL Applications</h1>
-                <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-                    {#each { length: 3 }, i (i)}
-                        <div class="flex min-h-40 flex-col gap-4 rounded-lg border-2 border-stone-700/50 bg-stone-900 p-4">
-                            <div class="flex items-start justify-between gap-4">
-                                <div class="flex flex-1 flex-col gap-2 pt-1">
-                                    <div class="h-6 w-2/5 skeleton"></div>
-                                    <div class="h-3 w-1/4 skeleton"></div>
-                                </div>
-                                <div class="h-4 w-20 skeleton"></div>
-                            </div>
-                            <hr class="border-stone-700/50" />
-                            {#each { length: 3 }, j (j)}
-                                <div class="flex items-center justify-between">
-                                    <div class="h-3.5 w-24 skeleton"></div>
-                                    <div class="h-3.5 w-16 skeleton"></div>
+    {#if verified}
+        <div class="grid grid-cols-1 items-start gap-4 {showCwl ? '@4xl:grid-cols-2' : ''}">
+            <Panel title="Your accounts" subtitle={accounts?.length ? `${accounts.length} linked` : null}>
+                {#snippet actions()}
+                    {#if data.features.applicationsEnabled && accounts?.length}
+                        <Button variant="ghost" size="sm" href="/dashboard/apply"><SolarAdd class="size-4" />Add account</Button>
+                    {/if}
+                {/snippet}
+                {#if accountsFailed}
+                    {@render failed("your accounts", loadAccounts)}
+                {:else if accounts?.length === 0}
+                    <EmptyState compact icon={SolarDocumentAdd} title="No accounts linked yet" />
+                {:else}
+                    <div class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,21rem),1fr))] gap-3" aria-busy={accounts === null}>
+                        {#each accounts as account (account.id)}
+                            <AccountCard {account} onExternal={() => (account.isExternal = true)} />
+                        {:else}
+                            {#each { length: 2 }, i (i)}
+                                <div class="@container rounded-2xl bg-taupe-800 p-4">
+                                    <div class="flex flex-wrap items-center gap-4"><AccountCardSkeleton /></div>
                                 </div>
                             {/each}
-                            <div class="h-10 skeleton rounded-lg"></div>
-                        </div>
-                    {/each}
-                </div>
-            </div>
-        {:then [resp, jpaClansResp, jpaCwlClansResp]}
-            {const currentApplications = $derived(resp.data.applications.filter((application) => application.seasonId === resp.data.currentSeasonId))}
-            {#if cwlEnabled || currentApplications.length > 0}
-                <div>
-                    {#snippet applicationCard(application: CwlApplication, i: number)}
-                        <div
-                            class="stagger-card flex min-h-40 min-w-0 flex-col gap-4 rounded-lg border-2 border-stone-700/50 bg-stone-900 p-4"
-                            style="--i:{i}"
-                        >
-                            <div class="flex items-start justify-between gap-4">
-                                <div class="flex min-w-0 flex-col items-start justify-center gap-1">
-                                    <Tooltip title={application.cocAccountName} placement="top" class="w-full text-left">
-                                        <span class="block w-full truncate text-xl font-bold text-stone-50">
-                                            {application.cocAccountName}
-                                        </span>
-                                    </Tooltip>
-                                    <span class="block w-full truncate font-mono text-xs text-stone-400">
-                                        {application.cocAccountTag}
-                                    </span>
-                                </div>
-                                <div class="flex shrink-0 flex-col items-end gap-1">
-                                    <Tooltip title={formatDateTime(application.appliedAt)} placement="top">
-                                        <span class="cursor-default text-sm text-stone-400">
-                                            {formatDate(application.appliedAt)}
-                                        </span>
-                                    </Tooltip>
-                                    {#if application.isExternal}
-                                        <Badge variant="red" content="External" class="mt-2" icon={TablerWorld} />
-                                    {/if}
-                                </div>
-                            </div>
+                        {/each}
+                    </div>
+                {/if}
+            </Panel>
 
-                            <hr class="border-stone-700/50" />
-
-                            <div class="flex flex-col gap-2">
-                                {#if application.cocAccountClan}
-                                    <div class="flex items-center justify-between gap-2 text-sm">
-                                        <span class="flex items-center gap-1 font-medium text-stone-400">
-                                            <TablerBuildingCastle class="size-4" />
-                                            Clan
-                                        </span>
-                                        <span class="text-stone-200">{jpaClansResp.data.clans[application.cocAccountClan]?.clanName}</span>
-                                    </div>
-                                {/if}
-                                <div class="flex items-center justify-between gap-2 text-sm">
-                                    <span class="flex items-center gap-1 font-medium text-stone-400">
-                                        <TablerListNumbers class="size-4" />
-                                        Pref. Number
-                                    </span>
-                                    <span class="font-mono text-stone-200">{application.preferenceNum.toString()}</span>
-                                </div>
-                                <div class="flex items-center justify-between gap-2 text-sm">
-                                    <span class="flex items-center gap-1 font-medium text-stone-400">
-                                        <TablerScale class="size-4" />
-                                        Weight
-                                    </span>
-                                    <span class="font-mono text-stone-200">{application.cocAccountWeight.toLocaleString()}</span>
-                                </div>
-                            </div>
-
-                            <div class="flex flex-col items-start justify-between gap-2">
-                                <span class="flex items-center gap-1 font-medium text-stone-400">
-                                    <TablerMapPin class="size-4" />
-                                    Assigned Clan
-                                </span>
-                                <Button
-                                    href="https://link.clashofclans.com/en/?action=OpenClanProfile&tag={encodeURIComponent(
-                                        application.assignedTo || '',
-                                    )}"
-                                    target="_blank"
-                                    class="w-full gap-2"
-                                    variant={application.assignedTo ? "success" : "base"}
-                                    disabled={!application.assignedTo}
-                                >
-                                    {#if application.assignedTo}
-                                        {jpaCwlClansResp.data.clans[application.assignedTo]?.clanName || "View Assigned Clan"}
-                                        <TablerExternalLink class="size-5" />
-                                    {:else}
-                                        Clan Not Assigned
-                                    {/if}
-                                </Button>
-                            </div>
-                        </div>
+            {#if showCwl}
+                <Panel title="CWL" subtitle={applications[0]?.seasonName}>
+                    {#snippet actions()}
+                        {#if cwlOpen && applications.length > 0 && notSignedUp > 0}
+                            <Button variant="ghost" size="sm" href="/dashboard/cwl"><SolarAdd class="size-4" />Sign up</Button>
+                        {/if}
                     {/snippet}
-
-                    <div class="flex items-center gap-3 pb-4">
-                        <h1 class="text-2xl font-bold">CWL Applications</h1>
-                        {#if currentApplications.length > 0}
-                            <Badge variant="green" content={currentApplications[0].seasonName} icon={TablerCalendarClock} />
+                    <div class="flex flex-col gap-2" aria-busy={!cwl && !cwlFailed}>
+                        {#if cwlFailed}
+                            {@render failed("your CWL sign-ups", loadCwl)}
+                        {:else if !cwl}
+                            {#each { length: 3 }, i (i)}{@render rowSkeleton()}{/each}
+                        {:else}
+                            {#each applications as application (application.id)}
+                                {const homeClan = $derived(application.cocAccountClan && cwl.clans[application.cocAccountClan]?.clanName)}
+                                <div class="flex min-h-14 items-center gap-3">
+                                    <div class="min-w-0 flex-1">
+                                        <div class="flex items-center gap-2">
+                                            <h3 class="truncate font-medium text-taupe-50">{application.cocAccountName}</h3>
+                                            {#if application.isExternal}<AccountType external />{/if}
+                                        </div>
+                                        <p class="text-xs text-taupe-400">
+                                            <span class="font-mono">{application.cocAccountTag}</span>{homeClan ? ` · ${homeClan}` : ""}
+                                        </p>
+                                        <p class="text-xs text-taupe-400">
+                                            Preference {application.preferenceNum} · {application.cocAccountWeight.toLocaleString()} weight ·
+                                            <Tooltip title={formatDateTime(application.appliedAt)} placement="top">
+                                                <span>{formatDate(application.appliedAt)}</span>
+                                            </Tooltip>
+                                        </p>
+                                    </div>
+                                    {#if application.assignedTo}
+                                        <Button
+                                            variant="success"
+                                            size="sm"
+                                            class="max-w-40 shrink"
+                                            target="_blank"
+                                            href="https://link.clashofclans.com/en/?action=OpenClanProfile&tag={encodeURIComponent(
+                                                application.assignedTo,
+                                            )}"
+                                        >
+                                            <span class="truncate">{cwl.cwlClans[application.assignedTo]?.clanName ?? "View clan"}</span>
+                                            <SolarSquareArrowRightUp class="size-4 shrink-0" />
+                                        </Button>
+                                    {:else}
+                                        <span class="shrink-0 text-xs text-taupe-500">No clan yet</span>
+                                        {#if cwlOpen}
+                                            <Button
+                                                variant="ghost-danger"
+                                                size="sm"
+                                                aria-label="Withdraw {application.cocAccountName} from CWL"
+                                                onclick={() => {
+                                                    withdrawing = application;
+                                                    confirmWithdraw = true;
+                                                }}
+                                            >
+                                                Withdraw
+                                            </Button>
+                                        {/if}
+                                    {/if}
+                                </div>
+                            {:else}
+                                <EmptyState
+                                    compact
+                                    icon={SolarCupStar}
+                                    tone={cwlOpen ? "amber" : "ghost"}
+                                    title={cwl.currentSeasonId == null ? "No CWL right now" : "You're not signed up"}
+                                    text={cwlOpen && cwl.currentSeasonId != null
+                                        ? "None of your accounts are in this season yet."
+                                        : "Sign-ups are closed. Check back when the next season opens."}
+                                />
+                            {/each}
                         {/if}
                     </div>
-
-                    {#if currentApplications.length === 0}
-                        {const hasActiveSeason = $derived(resp.data.currentSeasonId != null)}
-                        <div
-                            class="stagger-card flex flex-col items-center justify-center gap-4 rounded-lg border-2 border-dashed border-stone-700/50 bg-stone-900/50 px-6 py-10 text-center"
-                        >
-                            <div class="rounded-full bg-stone-800 p-3">
-                                <TablerSwords class="size-7 text-stone-300" />
-                            </div>
-                            <div class="flex flex-col gap-1">
-                                <span class="text-lg font-semibold text-stone-100">
-                                    {hasActiveSeason ? "No CWL applications yet" : "No active CWL season"}
-                                </span>
-                                <span class="max-w-md text-sm text-stone-400">
-                                    {hasActiveSeason
-                                        ? "You haven't applied for Clan War League this season. Apply to get an account assigned to a clan."
-                                        : "There's no active CWL season right now. Check back when applications open."}
-                                </span>
-                            </div>
-                            {#if hasActiveSeason}
-                                <Button
-                                    href="/dashboard/cwl"
-                                    variant="success"
-                                    disabled={!cwlEnabled}
-                                    tooltip={cwlEnabled ? "" : "CWL is currently disabled"}
-                                    tooltipPlacement="top"
-                                >
-                                    <span class="flex items-center justify-center gap-2">
-                                        <TablerSwords class="size-4" /> Apply for CWL
-                                    </span>
-                                </Button>
-                            {/if}
-                        </div>
-                    {:else}
-                        <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-                            {#each currentApplications as application, i (application.id)}
-                                {@render applicationCard(application, i)}
-                            {/each}
-                        </div>
-                    {/if}
-                </div>
+                </Panel>
             {/if}
-        {:catch}
-            {#if cwlEnabled}
-                <p role="alert" class="text-stone-400">Failed to load CWL applications.</p>
-            {/if}
-        {/await}
+        </div>
     {/if}
-{/await}
+</div>
+
+<ConfirmationDialog
+    bind:open={confirmWithdraw}
+    title="Withdraw from CWL?"
+    description="{withdrawing?.cocAccountName ?? 'This account'} comes off this season's list. You can sign up again while sign-ups are open."
+    confirmText="Withdraw"
+    tone="danger"
+    onConfirm={withdraw}
+/>

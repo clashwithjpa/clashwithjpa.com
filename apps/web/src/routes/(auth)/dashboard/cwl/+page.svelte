@@ -1,244 +1,210 @@
 <script lang="ts">
-    /* oxlint-disable typescript/no-explicit-any */
+    import Field from "#lib/components/form/Field.svelte";
+    import FormError from "#lib/components/form/FormError.svelte";
+    import { spaForm } from "#lib/components/form/spaForm.js";
+    import SubmitButton from "#lib/components/form/SubmitButton.svelte";
     import Button from "#lib/components/ui/Button.svelte";
     import Input from "#lib/components/ui/Input.svelte";
     import type { Option } from "#lib/components/ui/Select.svelte";
     import Select from "#lib/components/ui/Select.svelte";
     import Seo from "#lib/components/ui/Seo.svelte";
-    import Spinner from "#lib/components/ui/Spinner.svelte";
     import { townHallUrl } from "#lib/components/ui/TownHall.svelte";
     import { toast } from "#lib/toast.js";
     import { errorMessage } from "#lib/utils.js";
-    import { Field } from "@ark-ui/svelte/field";
-    import { applyCwl, getCocPlayer, getJpaClans, getUserAccounts } from "@repo/clashofclans-client";
+    import {
+        applyCwl,
+        getCocPlayer,
+        getJpaClans,
+        getUserAccounts,
+        getUserCwlApplications,
+        type GetUserAccountsResponse,
+    } from "@repo/clashofclans-client";
+    import { SvelteMap } from "svelte/reactivity";
+    import { z } from "zod";
+    import SolarRefresh from "~icons/solar/refresh-linear";
 
-    let options: (Option & { warWeight: number; clanTag?: string; isExternal: boolean })[] = $state([]);
-    let clanOptions: Option[] = $state([]);
+    type AccountOption = Option & { name: string; warWeight: number; clanTag?: string; isExternal: boolean };
 
-    let tag = $state("");
-    let preferenceNum = $state<number>(1);
-    let accountClan = $state("");
+    let accounts = $state.raw<AccountOption[]>([]);
+    let clans = $state.raw<Option[]>([]);
+    let status = $state<"loading" | "ready" | "failed">("loading");
 
-    let selectedAccountWeight = $derived(tag ? (options.find((o) => o.value === tag)?.warWeight ?? null) : null);
-    let selectedIsExternal = $derived(tag ? (options.find((o) => o.value === tag)?.isExternal ?? false) : false);
+    const signedUp = new SvelteMap<string, number>();
+    const available = $derived(accounts.filter((account) => !signedUp.has(account.value)));
 
-    $effect(() => {
-        if (selectedIsExternal || !tag) return;
-        const selected = options.find((o) => o.value === tag);
-        if (!selected?.clanTag) return;
-        const match = clanOptions.find((c) => c.value === selected.clanTag);
-        if (match) accountClan = match.value;
-    });
-
-    let isLoading = $state(false);
-    let fieldErrors = $state<Record<string, string>>({});
-
-    type ApiError = {
-        path: string[];
-        message: string;
-    };
-
-    const parseErrors = (error: unknown): Record<string, string> => {
-        const errors: Record<string, string> = {};
-
-        if (Array.isArray(error)) {
-            error.forEach((err: ApiError) => {
-                const fieldName = err.path?.[0];
-                errors[fieldName] = err.message;
-            });
-        }
-
-        return errors;
-    };
-
-    async function setOptions() {
-        const { accounts } = (await getUserAccounts({ throwOnError: true })).data.data;
-        const accsInfo = await Promise.all(
-            accounts.map(async (acc) => {
-                try {
-                    const { player } = (await getCocPlayer({ path: { tag: acc.cocAccountTag }, throwOnError: true })).data.data;
-                    return {
-                        tag: acc.cocAccountTag,
-                        name: player.name,
-                        icon: townHallUrl(player.townHallLevel),
-                        warWeight: acc.warWeight,
-                        clanTag: player.clan?.tag,
-                        isExternal: acc.isExternal,
-                    };
-                } catch {
-                    return {
-                        tag: acc.cocAccountTag,
-                        name: acc.cocAccountTag,
-                        icon: undefined,
-                        warWeight: acc.warWeight,
-                        clanTag: undefined,
-                        isExternal: acc.isExternal,
-                    };
-                }
-            }),
-        );
-        options = accsInfo.map((acc) => ({
-            label: `${acc.tag} - ${acc.name}${acc.isExternal ? " (External)" : ""}`,
-            value: acc.tag,
-            icon: acc.icon,
-            warWeight: acc.warWeight,
-            clanTag: acc.clanTag,
-            isExternal: acc.isExternal,
-        }));
+    function nextPreference() {
+        const taken = new Set(signedUp.values());
+        for (let number = 1; number <= accounts.length; number++) if (!taken.has(number)) return number;
+        return 1;
     }
 
-    async function setClanOptions() {
-        const { clans } = (await getJpaClans({ throwOnError: true })).data.data;
-        Object.values(clans).forEach((clan) => {
-            clanOptions.push({ label: `${clan.clanTag} - ${clan.clanName}`, value: clan.clanTag });
-        });
-    }
+    const accountFor = (tag: string) => accounts.find((account) => account.value === tag);
 
-    const handleSubmit = async (e: SubmitEvent) => {
-        e.preventDefault();
-        fieldErrors = {};
-
-        if (!tag) {
-            toast.error("Please select an account tag");
-            return;
-        }
-        if (!selectedIsExternal && !accountClan.trim()) {
-            toast.error("Account clan is required");
-            return;
-        }
-
-        isLoading = true;
-        try {
-            const data = await applyCwl({
-                body: {
-                    tag,
-                    preferenceNum,
-                    accountClan: selectedIsExternal ? null : accountClan,
-                },
-            });
-
-            if (data.data) {
-                const selectedOption = options.find((o) => o.value === tag);
-                toast.success(`CWL Application for ${selectedOption?.label || tag} submitted successfully!`);
-                tag = "";
-                preferenceNum = 1;
-                accountClan = "";
-                fieldErrors = {};
-            } else {
-                console.log(data);
-                const errorData = (data as any).error;
-
-                if (Array.isArray(errorData)) {
-                    fieldErrors = parseErrors(errorData);
-                    toast.error("Failed to submit CWL application");
-                } else if (typeof errorData === "string") {
-                    toast.error(errorData);
-                } else {
-                    toast.error("Failed to submit CWL application");
-                }
+    const schema = z
+        .object({
+            tag: z.string().min(1, "Pick an account").default(""),
+            accountClan: z.string().max(50).default(""),
+            preferenceNum: z.number("Enter a number").int().min(1).max(99).nullable().default(1),
+        })
+        .superRefine((values, context) => {
+            if (values.preferenceNum === null) context.addIssue({ code: "custom", path: ["preferenceNum"], message: "Enter a number" });
+            else if (values.preferenceNum > accounts.length) {
+                context.addIssue({ code: "custom", path: ["preferenceNum"], message: `Pick a number from 1 to ${accounts.length}` });
             }
-        } catch (err) {
-            toast.error(errorMessage(err) || "Failed to submit CWL application");
-            console.error("Submit error:", err);
-        } finally {
-            isLoading = false;
+            if (values.tag && !accountFor(values.tag)?.isExternal && !values.accountClan.trim()) {
+                context.addIssue({ code: "custom", path: ["accountClan"], message: "Pick a clan" });
+            }
+        });
+
+    const form = spaForm(schema, {
+        resetForm: true,
+        onSubmit: async ({ tag, accountClan, preferenceNum }, { fieldErrors }) => {
+            const account = accountFor(tag);
+            try {
+                const resp = await applyCwl({ body: { tag, preferenceNum: preferenceNum!, accountClan: account?.isExternal ? null : accountClan } });
+                if (resp.data) {
+                    signedUp.set(tag, preferenceNum!);
+                    toast.success(`${account?.name ?? tag} is signed up for CWL`);
+                    return;
+                }
+                if (fieldErrors((resp.error as { error?: unknown } | undefined)?.error)) return;
+                return errorMessage(resp.error) ?? "Failed to submit the CWL application";
+            } catch (e) {
+                return errorMessage(e) ?? "Failed to submit the CWL application";
+            }
+        },
+    });
+    const { form: values, attach, submitting } = form;
+    const selected = $derived(accountFor($values.tag));
+
+    function pickAccount(tag: string) {
+        const account = accountFor(tag);
+        $values.preferenceNum = nextPreference();
+        if (account?.isExternal) $values.accountClan = "";
+        else if (account?.clanTag && clans.some((clan) => clan.value === account.clanTag)) $values.accountClan = account.clanTag;
+    }
+
+    async function describeAccount(account: GetUserAccountsResponse["data"]["accounts"][number]): Promise<AccountOption> {
+        const { cocAccountTag: tag, warWeight, isExternal } = account;
+        const resp = await getCocPlayer({ path: { tag } }).catch(() => null);
+        const player = resp?.data?.data.player;
+        return {
+            value: tag,
+            name: player?.name ?? tag,
+            label: player?.name ?? tag,
+            hint: isExternal ? `${tag} · External` : tag,
+            icon: player ? townHallUrl(player.townHallLevel) : undefined,
+            clanTag: player?.clan?.tag,
+            warWeight,
+            isExternal,
+        };
+    }
+
+    async function load() {
+        status = "loading";
+        try {
+            const [own, jpa, cwl] = await Promise.all([
+                getUserAccounts({ throwOnError: true }),
+                getJpaClans({ throwOnError: true }),
+                getUserCwlApplications({ throwOnError: true }),
+            ]);
+            signedUp.clear();
+            for (const application of cwl.data.data.applications) {
+                if (application.seasonId === cwl.data.data.currentSeasonId) signedUp.set(application.cocAccountTag, application.preferenceNum);
+            }
+            clans = Object.values(jpa.data.data.clans).map((clan) => ({
+                label: clan.clanName ?? clan.clanTag,
+                value: clan.clanTag,
+                hint: clan.clanTag,
+                icon: clan.clanBadge ?? undefined,
+            }));
+            accounts = await Promise.all(own.data.data.accounts.map(describeAccount));
+            status = "ready";
+        } catch (e) {
+            console.error("Failed to load the CWL form:", e);
+            status = "failed";
         }
-    };
+    }
+
+    void load();
 </script>
 
 <Seo title="Clan War League" description="Apply for Clan War League and manage your application." />
 
-<div class="grid size-full grid-cols-1 gap-4 p-4 md:grid-cols-2">
-    {#await Promise.all([setOptions(), setClanOptions()])}
-        <div class="flex size-full flex-col justify-center gap-8 lg:p-8" aria-busy="true">
-            <div class="flex flex-col gap-1">
-                <h1 class="text-4xl font-bold">Clan War League</h1>
-                <p class="text-sm text-stone-400">Apply to participate in Clan War League.</p>
-            </div>
-            <div class="flex flex-col gap-6">
-                {#each ["w-28", "w-24", "w-36"] as label, i (i)}
-                    <div class="flex flex-col gap-2">
-                        <div class="h-3.5 skeleton {label}"></div>
-                        <div class="h-10 skeleton rounded-lg"></div>
+<div class="grid min-h-full grid-cols-1 gap-4 p-4 lg:grid-cols-2 lg:p-3">
+    <div class="mx-auto flex w-full max-w-md flex-col gap-6 lg:justify-center lg:py-8">
+        <div>
+            <h1 class="text-2xl font-semibold tracking-tight">Clan War League</h1>
+            <p class="text-sm text-taupe-400">Sign up one account at a time for this season.</p>
+        </div>
+
+        {#if status === "loading"}
+            <div class="flex flex-col gap-5" aria-busy="true">
+                {#each ["w-16", "w-24", "w-20"] as width, i (i)}
+                    <div class="flex flex-col gap-1.5">
+                        <div class="flex h-5 items-center"><div class="h-3.5 skeleton {width}"></div></div>
+                        <div class="h-10 skeleton rounded-2xl"></div>
                     </div>
                 {/each}
-                <div class="h-10 skeleton rounded-lg"></div>
+                <div class="h-10 skeleton rounded-2xl"></div>
             </div>
-        </div>
-    {:then}
-        <div class="stagger-children flex size-full flex-col justify-center gap-8 lg:p-8">
-            <div class="flex flex-col gap-1">
-                <h1 class="text-4xl font-bold">Clan War League</h1>
-                <p class="text-sm text-stone-400">Apply to participate in Clan War League.</p>
+        {:else if status === "failed"}
+            <div class="flex flex-col items-start gap-3 rounded-3xl bg-taupe-900 p-5" role="alert">
+                <p class="text-sm text-taupe-300">Couldn't load your accounts.</p>
+                <Button onclick={load}><SolarRefresh class="size-4.5" />Try again</Button>
             </div>
-
-            <form onsubmit={handleSubmit} class="flex flex-col gap-6">
-                <Field.Root required invalid={!!fieldErrors.tag} class="flex flex-col gap-1">
-                    <Field.Label class="text-sm font-medium">Select Account</Field.Label>
-                    <Select bind:value={tag} {options} placeholder="Select a linked account" disabled={isLoading} />
-                    {#if fieldErrors.tag}
-                        <Field.ErrorText class="text-xs text-red-400">{fieldErrors.tag}</Field.ErrorText>
-                    {/if}
-                </Field.Root>
-
-                {#if !selectedIsExternal}
-                    <Field.Root required invalid={!!fieldErrors.accountClan} class="flex flex-col gap-1">
-                        <Field.Label class="text-sm font-medium">Account Clan</Field.Label>
+        {:else if accounts.length === 0}
+            <div class="flex flex-col items-start gap-3 rounded-3xl bg-taupe-900 p-5">
+                <p class="text-sm text-taupe-300">You need a linked account before you can sign up for CWL.</p>
+                <Button href="/dashboard">Go to your accounts</Button>
+            </div>
+        {:else if available.length === 0}
+            <div class="flex flex-col items-start gap-3 rounded-3xl bg-taupe-900 p-5">
+                <p class="text-sm text-taupe-300">
+                    {accounts.length === 1 ? "Your account is" : `All ${accounts.length} of your accounts are`} signed up for this season.
+                </p>
+                <Button href="/dashboard">See your sign-ups</Button>
+            </div>
+        {:else}
+            <form {@attach attach} method="POST" class="flex flex-col gap-5">
+                <Field {form} name="tag" label="Account" help={selected ? `Saved war weight: ${selected.warWeight.toLocaleString()}` : undefined}>
+                    {#snippet children(props)}
                         <Select
-                            bind:value={accountClan}
-                            options={clanOptions}
-                            placeholder="Select the clan you want to participate with"
-                            disabled={isLoading}
+                            {...props}
+                            options={available}
+                            bind:value={$values.tag}
+                            onValueChange={pickAccount}
+                            placeholder="Pick a linked account"
+                            disabled={$submitting}
                         />
-                        {#if fieldErrors.accountClan}
-                            <Field.ErrorText class="text-xs text-red-400">{fieldErrors.accountClan}</Field.ErrorText>
-                        {/if}
-                    </Field.Root>
+                    {/snippet}
+                </Field>
+
+                {#if !selected?.isExternal}
+                    <Field {form} name="accountClan" label="Clan" help="The clan this account plays in.">
+                        {#snippet children(props)}
+                            <Select {...props} options={clans} bind:value={$values.accountClan} placeholder="Pick a clan" disabled={$submitting} />
+                        {/snippet}
+                    </Field>
                 {/if}
 
-                {#if selectedAccountWeight !== null}
-                    <div class="flex flex-col gap-1">
-                        <span class="text-sm font-medium">Account Weight</span>
-                        <span class="rounded-lg border-2 border-stone-700/50 bg-stone-900/50 px-4 py-2 text-base text-stone-300">
-                            {selectedAccountWeight.toLocaleString()}
-                        </span>
-                        <span class="text-xs text-stone-400">Using saved war weight from your account</span>
-                    </div>
-                {/if}
+                <Field
+                    {form}
+                    name="preferenceNum"
+                    label="Preference"
+                    help="With several accounts, the one with the lowest number comes first for the CWL bonus."
+                >
+                    {#snippet children(props)}
+                        <Input {...props} type="number" bind:value={$values.preferenceNum} min={1} max={accounts.length} disabled={$submitting} />
+                    {/snippet}
+                </Field>
 
-                <Field.Root required invalid={!!fieldErrors.preferenceNum} class="flex flex-col gap-1">
-                    <Field.Label class="text-sm font-medium">Preference Number</Field.Label>
-                    <Input
-                        bind:value={preferenceNum}
-                        type="number"
-                        placeholder="1"
-                        min={1}
-                        max={options.length}
-                        disabled={isLoading}
-                        aria-invalid={!!fieldErrors.preferenceNum}
-                    />
-                    {#if fieldErrors.preferenceNum}
-                        <Field.ErrorText class="text-xs text-red-400">{fieldErrors.preferenceNum}</Field.ErrorText>
-                    {:else}
-                        <Field.HelperText class="text-xs text-stone-400">
-                            Lower number means higher preference for CWL bonus if signing up with multiple accounts
-                        </Field.HelperText>
-                    {/if}
-                </Field.Root>
-
-                <Button type="submit" disabled={isLoading || !tag || (!selectedIsExternal && !accountClan)}>
-                    {#if isLoading}
-                        <span class="flex items-center justify-center gap-2">
-                            <Spinner class="size-4" /> Submitting...
-                        </span>
-                    {:else}
-                        <span> Submit CWL Application </span>
-                    {/if}
-                </Button>
+                <FormError {form} />
+                <SubmitButton {form}>Sign up for CWL</SubmitButton>
             </form>
-        </div>
-    {/await}
-    <div class="relative hidden h-full overflow-hidden rounded-xl md:block">
+        {/if}
+    </div>
+    <div class="relative hidden overflow-hidden rounded-3xl lg:block">
         <enhanced:img
             src="#lib/assets/cwl-bg.avif?w=1280;1920;2560;3840&format=avif"
             sizes="max(50vw, 174vh)"
