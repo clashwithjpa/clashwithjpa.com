@@ -27,7 +27,6 @@ Sentry.init({
               graphQL: { document: false, variables: false },
           }
         : undefined,
-    // Matched by name, since this file loads before the CoC client.
     beforeSend(event, hint) {
         const error = hint.originalException;
         if (error instanceof Error && error.name === "ClashAPIError") {

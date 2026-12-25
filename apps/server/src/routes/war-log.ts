@@ -1,5 +1,5 @@
 import { describeRoute } from "@/lib/openapi";
-import { ErrorResponseSchema, SuccessResponseSchema, type AppEnv } from "@/lib/types";
+import { ErrorResponseSchema, rowId, SuccessResponseSchema, type AppEnv } from "@/lib/types";
 import {
     ensureBackfill,
     getLastChecked,
@@ -224,7 +224,7 @@ app.get(
     },
 );
 
-const warParamSchema = tagParamSchema.extend({ id: z4.coerce.number().int().min(1) });
+const warParamSchema = tagParamSchema.extend({ id: rowId });
 app.get(
     "/:tag/wars/:id",
     describeRoute({

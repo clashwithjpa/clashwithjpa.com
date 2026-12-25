@@ -1,16 +1,14 @@
-import { createHash } from "crypto";
 import { isApiKeyAllowedPath } from "@/lib/api-access";
-import { apiUsageMiddleware } from "@/lib/api-usage";
+import { apiUsageMiddleware, flushApiUsage } from "@/lib/api-usage";
 import { pruneScreenshots } from "@/lib/community/media";
 import { config } from "@/lib/config";
-import { startCwlPingScheduler } from "@/lib/cwl-ping";
 import { betterAuthMiddleware } from "@/lib/middlewares";
 import { describeRoute } from "@/lib/openapi";
-import { rateLimitStore } from "@/lib/rate-limit";
+import { apiKeyBurstLimit, apiKeyHourlyLimit, networkLimit, requestLimit } from "@/lib/rate-limit";
 import { startRetention } from "@/lib/retention";
 import { getCachedSettings } from "@/lib/settings-cache";
+import { startSync, stopSync } from "@/lib/sync";
 import { ErrorResponseSchema, SuccessResponseSchema, type AppEnv } from "@/lib/types";
-import { startWarTracker } from "@/lib/war-log";
 import { serve } from "@hono/node-server";
 import { auth } from "@lib/auth";
 import { Scalar } from "@scalar/hono-api-reference";
@@ -18,7 +16,6 @@ import * as Sentry from "@sentry/node";
 import "dotenv/config";
 import { Hono } from "hono";
 import { openAPIRouteHandler, resolver } from "hono-openapi";
-import { rateLimiter } from "hono-rate-limiter";
 import { every } from "hono/combine";
 import { compress } from "hono/compress";
 import { contextStorage } from "hono/context-storage";
@@ -30,12 +27,14 @@ import { logger } from "hono/logger";
 import { requestId } from "hono/request-id";
 import z4 from "zod/v4";
 import admin from "./routes/admin";
+import adminStrikes from "./routes/admin-strikes";
 import analytics from "./routes/analytics";
 import apiKeys from "./routes/api-keys";
 import coc from "./routes/coc";
 import community from "./routes/community";
 import manage from "./routes/manage";
 import meta from "./routes/meta";
+import strikes from "./routes/strikes";
 import upload from "./routes/upload";
 import user from "./routes/user";
 import warLog from "./routes/war-log";
@@ -59,7 +58,7 @@ app.use(
         cors({
             origin: [config.JPA_AUTH_URL, config.JPA_APP_URL],
             allowHeaders: ["Content-Type", "Authorization", "x-api-key", "x-request-id", "x-visitor-id"],
-            exposeHeaders: ["Content-Length"],
+            exposeHeaders: ["Content-Length", "Retry-After", "RateLimit-Limit", "RateLimit-Remaining", "RateLimit-Reset", "RateLimit-Policy"],
             maxAge: 600,
             credentials: true,
         }),
@@ -70,41 +69,26 @@ app.use(
         // Lets the better-auth hooks, which have no Hono context, reach the current request.
         contextStorage(),
 
+        networkLimit,
+
         betterAuthMiddleware,
 
         apiUsageMiddleware,
 
-        rateLimiter({
-            windowMs: 1 * 60 * 1000,
-            limit: 120,
-            skip: (c) => {
-                // Better Auth rate-limits /api/auth/* itself.
-                if (c.req.path.startsWith("/api/auth/")) return true;
-                return config.NODE_ENV === "development" && c.req.header("origin") === config.JPA_APP_URL;
-            },
-            keyGenerator: (c) => {
-                // Per key, not per IP, so bots behind one NAT don't starve each other. Hashed because the raw key must never reach Redis.
-                const apiKey = c.req.header("x-api-key");
-                if (apiKey) return `apikey:${createHash("sha256").update(apiKey).digest("hex").slice(0, 32)}`;
-                // The last resort is one shared bucket, so leaving the headers out can't escape the limiter.
-                const cf = c.req.header("cf-connecting-ip");
-                if (cf) return cf;
-                const xff = c.req.header("x-forwarded-for");
-                if (xff) return xff.split(",")[0]!.trim();
-                return c.req.header("x-real-ip") ?? "unknown";
-            },
-            store: rateLimitStore(),
-        }),
+        apiKeyBurstLimit,
+        apiKeyHourlyLimit,
+        requestLimit,
 
         compress(),
     ),
 );
 
 app.onError((err, c) => {
-    Sentry.captureException(err);
     if (err instanceof HTTPException) {
+        if (err.status >= 500) Sentry.captureException(err);
         return err.getResponse();
     }
+    Sentry.captureException(err);
     return c.json({ success: false, error: "Internal server error" }, 500);
 });
 
@@ -201,8 +185,10 @@ app.get(
 );
 
 app.route("/coc/war-log", warLog);
+app.route("/coc/strikes", strikes);
 app.route("/coc", coc);
 app.route("/community", community);
+app.route("/admin/strikes", adminStrikes);
 app.route("/admin", admin);
 app.route("/analytics", analytics);
 app.route("/manage", manage);
@@ -251,7 +237,6 @@ app.get("/openapi.json", async (c) => {
         externalDocs?: unknown;
     };
 
-    // Scalar offers every declared scheme as a login option, even one no operation uses, so `session_token` is dev-only.
     doc.components = {
         ...doc.components,
         securitySchemes: {
@@ -273,7 +258,6 @@ app.get("/openapi.json", async (c) => {
         for (const method of OPENAPI_METHODS) {
             const operation = item[method];
             if (!operation) continue;
-            // A route declaring `security: []` takes no credentials at all; leave it.
             if (operation.security?.length === 0) continue;
             operation.security = [{ session_token: [] }];
             const badges = operation["x-badges"] ?? [];
@@ -316,11 +300,15 @@ const server = serve({ fetch: app.fetch, port: config.PORT }, (info) => {
 
 // As PID 1, Node ignores SIGTERM unless it's handled, so `docker stop` would time out and SIGKILL mid-request.
 for (const signal of ["SIGTERM", "SIGINT"] as const) {
-    process.once(signal, () => server.close(() => process.exit(0)));
+    process.once(signal, () => {
+        const saved = stopSync();
+        server.close(() => void Promise.allSettled([saved, flushApiUsage()]).finally(() => process.exit(0)));
+        // Live war streams never end by themselves, so `close` would hang.
+        if ("closeAllConnections" in server) setTimeout(() => server.closeAllConnections(), 5000);
+    });
 }
 
-startCwlPingScheduler();
-startWarTracker();
+startSync();
 startRetention();
 setInterval(() => void pruneScreenshots().catch((error) => Sentry.captureException(error)), 86400000).unref();
 

@@ -12,7 +12,7 @@ import {
     type AuditChange,
 } from "@/lib/audit";
 import { isAdmin, isManager, isReviewer, isSuperadmin } from "@/lib/auth/functions";
-import { cocClient } from "@/lib/coc";
+import { cocClient, reportCocError } from "@/lib/coc";
 import { runCwlPingCheck, sendTestPing } from "@/lib/cwl-ping";
 import { getDbErrorMessage } from "@/lib/db/error";
 import {
@@ -44,15 +44,18 @@ import {
     getBonusLedger,
     getClanApplications,
     getCocAccountsForUser,
+    getCwlClanBoard,
     getCwlPingSettings,
-    getCwlSeasons,
+    getCwlSeasonsWithCounts,
     getCwlStats,
     getDiscordAccountId,
     getRolesByDiscordIds,
     getSettings,
     getUserNameById,
     getUsersWithDiscordAccounts,
+    AccountLinkedElsewhereError,
     MissingDiscordAccountError,
+    isCocAccountLinked,
     renameCwlSeason,
     resolveFamilyClanTag,
     setPrivacy,
@@ -76,6 +79,8 @@ import {
     assertClanDiscordIds,
     DiscordRateLimitError,
     DiscordUnavailableError,
+    getBotGuilds,
+    getGuildMemberIds,
     getGuildNicknames,
     getGuildRoleOptions,
     getGuildTextChannels,
@@ -85,8 +90,10 @@ import {
 } from "@/lib/discord";
 import { hasAccessAuthMiddleware } from "@/lib/middlewares";
 import { describeRoute } from "@/lib/openapi";
+import { cwlClanValues, findAccount } from "@/lib/players";
 import { invalidateSettingsCache } from "@/lib/settings-cache";
-import { ErrorResponseSchema, SuccessResponseSchema, type AppEnv } from "@/lib/types";
+import { ErrorResponseSchema, rowId, SuccessResponseSchema, type AppEnv } from "@/lib/types";
+import { getUserOverview } from "@/lib/user-overview";
 import { maxPermLevel, permLevel, ROLES } from "@repo/auth-shared";
 import * as Sentry from "@sentry/node";
 import { parse } from "csv-parse/sync";
@@ -97,10 +104,13 @@ import z4 from "zod/v4";
 const app = new Hono<AppEnv>();
 
 const listUsersQuerySchema = z4.object({
+    id: z4.string().min(1).optional(),
     search: z4.string().optional(),
     role: z4.string().optional(),
-    // Not `coerce.boolean()` like the other flags: it reads "false" as true.
+    // These flags aren't `coerce.boolean()` like the others: it reads "false" as true.
     apiAccess: z4.stringbool().optional(),
+    banned: z4.stringbool().optional(),
+    inServer: z4.stringbool().optional(),
     limit: z4.coerce.number().int().min(1).max(200).default(50),
     offset: z4.coerce.number().int().min(0).default(0),
     sortBy: z4.string().optional(),
@@ -112,7 +122,8 @@ app.get(
     describeRoute({
         operationId: "getAdminUsers",
         role: "Manager",
-        description: "Lists users with case-insensitive search across name and Discord id. Filter by role, and by apiAccess=true/false.",
+        description:
+            "Lists users with case-insensitive search across name and Discord id. Filter by user id, role, and by apiAccess, banned or inServer (true/false). Who is in the Discord server can be up to 10 minutes old, and `serverCounts` is null when Discord can't be reached.",
         tags: ["admin"],
         responses: {
             200: {
@@ -126,6 +137,8 @@ app.get(
                                     total: z4.number(),
                                     roleCounts: z4.record(z4.string(), z4.number()),
                                     apiAccessCounts: z4.object({ granted: z4.number(), none: z4.number() }),
+                                    bannedCount: z4.number(),
+                                    serverCounts: z4.object({ in: z4.number(), out: z4.number() }).nullable(),
                                 }),
                             ),
                         ),
@@ -133,6 +146,10 @@ app.get(
                 },
             },
             401: { description: "Unauthorized.", content: { "application/json": { schema: resolver(ErrorResponseSchema) } } },
+            503: {
+                description: "Discord unavailable, only when filtering by inServer.",
+                content: { "application/json": { schema: resolver(ErrorResponseSchema) } },
+            },
             500: { description: "Server error.", content: { "application/json": { schema: resolver(ErrorResponseSchema) } } },
         },
     }),
@@ -143,7 +160,14 @@ app.get(
             const apiKey = c.get("apiKey");
             const { success: isRoot } = await isSuperadmin(c.get("user")?.id);
             const canSeeEmail = isRoot && (!apiKey || maxPermLevel(apiKey.permissions?.jpa) >= permLevel(isSuperadmin.perm));
-            const result = await getAdminUsers({ ...c.req.valid("query"), includeEmail: canSeeEmail });
+            const query = c.req.valid("query");
+            const memberIds = await getGuildMemberIds().catch((error) => {
+                if (error instanceof DiscordRateLimitError || error instanceof DiscordUnavailableError) return null;
+                throw error;
+            });
+            if (query.inServer !== undefined && !memberIds)
+                return c.json({ success: false, error: "Discord can't be reached, so who is in the server isn't known right now" }, 503);
+            const result = await getAdminUsers({ ...query, memberIds, includeEmail: canSeeEmail });
             return c.json({ success: true, data: result });
         } catch (error) {
             Sentry.captureException(error);
@@ -191,7 +215,6 @@ app.put(
             const updated = await setUserApiAccess(userid, enabled);
             if (!updated) return c.json({ success: false, error: "User not found" }, 404);
 
-            // Flipping the grant alone would leave existing keys working.
             const disabledKeys = enabled ? 0 : await disableApiKeysForUser(userid);
 
             logAction(c, {
@@ -223,6 +246,8 @@ const getUserCocAccountsData = z4.object({
             cocAccountTag: z4.string(),
             warWeight: z4.number(),
             isExternal: z4.boolean(),
+            playerName: z4.string().nullable(),
+            townHall: z4.number(),
         }),
     ),
 });
@@ -255,6 +280,50 @@ app.get(
     },
 );
 
+const userOverviewData = z4.object({
+    accounts: z4.array(
+        z4.object({
+            id: z4.number(),
+            cocAccountTag: z4.string(),
+            name: z4.string().nullable(),
+            townHall: z4.number(),
+            warWeight: z4.number(),
+            isExternal: z4.boolean(),
+            clan: z4.object({ name: z4.string(), badge: z4.string().nullable(), role: z4.string().nullable() }).nullable(),
+            seen: z4.boolean(),
+            strikes: z4.number(),
+        }),
+    ),
+    strikes: z4.object({ total: z4.number(), atLimit: z4.boolean() }),
+    cwl: z4.object({ season: z4.string(), applied: z4.number(), placed: z4.number() }).nullable(),
+    clanGames: z4.number().nullable(),
+});
+app.get(
+    "/users/:userid/overview",
+    hasAccessAuthMiddleware(isManager),
+    describeRoute({
+        operationId: "getUserOverview",
+        role: "Manager",
+        description:
+            "A member at a glance: linked accounts with their clan as last seen in game, current strikes, CWL placement this season and clan games points this month.",
+        tags: ["admin"],
+        responses: {
+            200: { description: "Overview.", content: { "application/json": { schema: resolver(SuccessResponseSchema(userOverviewData)) } } },
+            401: { description: "Unauthorized.", content: { "application/json": { schema: resolver(ErrorResponseSchema) } } },
+            500: { description: "Server error.", content: { "application/json": { schema: resolver(ErrorResponseSchema) } } },
+        },
+    }),
+    zValidator("param", getUserCocAccountsPathSchema),
+    async (c) => {
+        try {
+            return c.json({ success: true, data: await getUserOverview(c.req.valid("param").userid) });
+        } catch (error) {
+            Sentry.captureException(error);
+            return c.json({ success: false, error: "Failed to fetch the member's overview" }, 500);
+        }
+    },
+);
+
 const clanApplicationSchema = z4.object({
     id: z4.number(),
     cocAccountTag: z4.string(),
@@ -269,6 +338,7 @@ const clanApplicationSchema = z4.object({
 
 const getJoinApplicationsQuerySchema = z4.object({
     status: z4.enum(["pending", "accepted", "rejected"]).optional(),
+    search: z4.string().trim().max(100).optional(),
     limit: z4.coerce.number().int().min(1).max(200).default(50),
     offset: z4.coerce.number().int().min(0).default(0),
 });
@@ -282,7 +352,7 @@ app.get(
     describeRoute({
         operationId: "getJoinApplications",
         role: "Reviewer",
-        description: "Lists clan join applications with optional status filter and pagination.",
+        description: "Lists clan join applications with optional status filter, search (tag, player, clan, Discord name or ID) and pagination.",
         tags: ["admin"],
         responses: {
             200: {
@@ -296,8 +366,7 @@ app.get(
     zValidator("query", getJoinApplicationsQuerySchema),
     async (c) => {
         try {
-            const { status, limit, offset } = c.req.valid("query");
-            const result = await getClanApplications({ status, limit, offset });
+            const result = await getClanApplications(c.req.valid("query"));
             return c.json({ success: true, data: result });
         } catch (error) {
             Sentry.captureException(error);
@@ -307,7 +376,7 @@ app.get(
 );
 
 const updateJoinApplicationPathSchema = z4.object({
-    id: z4.coerce.number().int().min(1),
+    id: rowId,
 });
 const updateJoinApplicationBodySchema = z4.object({
     status: z4.enum(["pending", "accepted", "rejected"]),
@@ -361,6 +430,9 @@ app.put(
         } catch (error) {
             if (error instanceof MissingDiscordAccountError) {
                 return c.json({ success: false, error: "Applicant's Discord account is no longer linked. They must re-link before approval." }, 400);
+            }
+            if (error instanceof AccountLinkedElsewhereError) {
+                return c.json({ success: false, error: "This account is already linked to another member. Unlink it there first." }, 409);
             }
             Sentry.captureException(error);
             return c.json({ success: false, error: "Failed to update application" }, 500);
@@ -468,13 +540,19 @@ const cwlApplicationSchema = z4.object({
 });
 
 const getCwlApplicationsQuerySchema = z4.object({
-    seasonId: z4.coerce.number().int().optional(),
+    seasonId: rowId.optional(),
     assignedTo: z4.string().optional(),
-    unassigned: z4.coerce.boolean().optional(),
+    unassigned: z4.stringbool().optional(),
     limit: z4.coerce.number().int().min(1).optional(),
     offset: z4.coerce.number().int().min(0).optional(),
 });
-const cwlApplicationWithAccountSchema = cwlApplicationSchema.extend({ cocAccountId: z4.number(), ownerRole: z4.string().nullable() });
+const accountClanSchema = { clanName: z4.string().nullable(), clanBadge: z4.string().nullable() };
+const cwlApplicationWithAccountSchema = cwlApplicationSchema.extend({
+    cocAccountId: z4.number(),
+    ownerRole: z4.string().nullable(),
+    townHall: z4.number(),
+    ...accountClanSchema,
+});
 const getCwlApplicationsData = z4.object({
     applications: z4.array(cwlApplicationWithAccountSchema),
     total: z4.number(),
@@ -519,7 +597,7 @@ const createCwlApplicationBodySchema = z4.object({
     userId: z4.string().min(1, "userId is required"),
     tag: z4.string().min(1, "Account tag is required").max(20).regex(/^#/, "Account tag must start with #"),
     preferenceNum: z4.coerce.number().int().min(1).max(99).default(1),
-    seasonId: z4.coerce.number().int().min(1).optional(),
+    seasonId: rowId.optional(),
 });
 const createCwlApplicationData = z4.object({
     application: z4.object({
@@ -567,7 +645,7 @@ app.post(
             if (seasonId === undefined) return c.json({ success: false, error: "No active CWL season is set." }, 400);
 
             const accounts = await getCocAccountsForUser(userId);
-            const matched = accounts.find((a) => a.cocAccountTag === tag);
+            const matched = findAccount(accounts, tag);
             if (!matched) return c.json({ success: false, error: "This account is not linked to the selected user." }, 400);
 
             const discordUsername = await getUserNameById(userId);
@@ -577,7 +655,7 @@ app.post(
             try {
                 playerData = await cocClient.getPlayer(tag);
             } catch (error) {
-                Sentry.captureException(error);
+                reportCocError(error);
                 return c.json({ success: false, error: "Invalid account tag or failed to fetch player data." }, 400);
             }
 
@@ -585,7 +663,7 @@ app.post(
                 discordUserId: matched.discordUserId,
                 discordUsername,
                 cocAccountName: playerData.name,
-                cocAccountTag: tag,
+                cocAccountTag: matched.cocAccountTag,
                 // Stored as a tag, like member applications. `currentClan` is a name from imports.
                 cocAccountClan: matched.isExternal ? null : (playerData.clan?.tag ?? (await resolveFamilyClanTag(matched.currentClan))),
                 preferenceNum,
@@ -595,7 +673,11 @@ app.post(
                 action: "cwl_application.create",
                 targetType: "cwl_application",
                 targetId: application.id,
-                subjects: [userEntity({ id: userId }, "applicant"), entity("coc_account", tag, "account"), entity("cwl_season", seasonId, "season")],
+                subjects: [
+                    userEntity({ id: userId }, "applicant"),
+                    entity("coc_account", matched.cocAccountTag, "account"),
+                    entity("cwl_season", seasonId, "season"),
+                ],
                 changes: diffFields(null, application, ["preferenceNum", "cocAccountClan"], { cocAccountClan: (v) => ref("clan", v as string) }),
                 metadata: { manual: true },
             });
@@ -616,7 +698,7 @@ app.post(
 );
 
 const assignCwlApplicationPathSchema = z4.object({
-    id: z4.coerce.number().int().min(1),
+    id: rowId,
 });
 const assignCwlApplicationBodySchema = z4.object({
     clanTag: z4.string().nullable(),
@@ -677,7 +759,7 @@ app.put(
 );
 
 const bulkAssignCwlBodySchema = z4.object({
-    ids: z4.array(z4.number().int().min(1)).min(1).max(10000),
+    ids: z4.array(z4.number().int().min(1).max(2147483647)).min(1).max(10000),
     clanTag: z4.string().nullable(),
 });
 const bulkAssignCwlData = z4.object({
@@ -733,7 +815,7 @@ app.post(
 );
 
 const bulkDeleteCwlBodySchema = z4.object({
-    ids: z4.array(z4.number().int().min(1)).min(1).max(10000),
+    ids: z4.array(z4.number().int().min(1).max(2147483647)).min(1).max(10000),
 });
 const bulkDeleteCwlData = z4.object({
     count: z4.number(),
@@ -791,6 +873,7 @@ const bonusRowSchema = z4.object({
     cocAccountName: z4.string(),
     cocAccountTag: z4.string(),
     cocAccountClan: z4.string().nullable(),
+    ...accountClanSchema,
     preferenceNum: z4.number(),
     assignedTo: z4.string().nullable(),
     isExternal: z4.boolean(),
@@ -806,9 +889,10 @@ const bonusRowSchema = z4.object({
     ownerName: z4.string().nullable(),
     ownerImage: z4.string().nullable(),
     ownerRole: z4.string().nullable(),
+    strikes: z4.number(),
 });
 const getBonusDataQuerySchema = z4.object({
-    seasonId: z4.coerce.number().int().optional(),
+    seasonId: rowId.optional(),
 });
 const getBonusDataResponse = z4.object({
     rows: z4.array(bonusRowSchema),
@@ -853,14 +937,16 @@ const cwlSeasonSchema = z4.object({
     year: z4.number(),
     createdAt: z4.date().nullable(),
 });
-const getCwlSeasonsData = z4.object({ seasons: z4.array(cwlSeasonSchema) });
+const getCwlSeasonsData = z4.object({
+    seasons: z4.array(cwlSeasonSchema.extend({ applications: z4.number(), bonuses: z4.number() })),
+});
 app.get(
     "/cwl-seasons",
     hasAccessAuthMiddleware(isManager),
     describeRoute({
         operationId: "getCwlSeasons",
         role: "Manager",
-        description: "Lists all CWL seasons (newest first).",
+        description: "Lists all CWL seasons (newest first) with how many applications and bonuses each has.",
         tags: ["admin"],
         responses: {
             200: { description: "Seasons.", content: { "application/json": { schema: resolver(SuccessResponseSchema(getCwlSeasonsData)) } } },
@@ -870,7 +956,7 @@ app.get(
     }),
     async (c) => {
         try {
-            const result = await getCwlSeasons();
+            const result = await getCwlSeasonsWithCounts();
             return c.json({ success: true, data: result });
         } catch (error) {
             Sentry.captureException(error);
@@ -922,7 +1008,7 @@ app.post(
     },
 );
 
-const cwlSeasonPathSchema = z4.object({ id: z4.coerce.number().int().min(1) });
+const cwlSeasonPathSchema = z4.object({ id: rowId });
 app.delete(
     "/cwl-seasons/:id",
     hasAccessAuthMiddleware(isAdmin),
@@ -947,6 +1033,7 @@ app.delete(
             const { id } = c.req.valid("param");
             const season = await deleteCwlSeason(id);
             if (!season) return c.json({ success: false, error: "Season not found." }, 404);
+            await invalidateSettingsCache();
             logAction(c, {
                 action: "cwl_season.delete",
                 targetType: "cwl_season",
@@ -1044,7 +1131,7 @@ const bonusData = z4.object({
 });
 const setBonusBodySchema = z4.object({
     discordUserId: z4.string().min(1),
-    seasonId: z4.number().int(),
+    seasonId: z4.number().int().min(1).max(2147483647),
     cocAccountTag: z4.string().min(1).nullable(),
     selected: z4.boolean(),
 });
@@ -1104,7 +1191,7 @@ const cwlAttackDetailSchema = z4.object({
     defenderPosition: z4.number(),
     firstOpenPosition: z4.number().nullable(),
 });
-const getCwlStatsQuerySchema = z4.object({ seasonId: z4.coerce.number().int().optional() });
+const getCwlStatsQuerySchema = z4.object({ seasonId: rowId.optional() });
 const getCwlStatsResponse = z4.object({
     stats: z4.array(
         z4.object({
@@ -1203,8 +1290,12 @@ const updateSettingsBodySchema = z4.object({
     applicationsEnabled: z4.boolean().optional(),
     cwlEnabled: z4.boolean().optional(),
     siteMaintenanceMode: z4.boolean().optional(),
-    guildId: z4.string().nullable().optional(),
-    currentCwlSeasonId: z4.number().int().nullable().optional(),
+    guildId: z4
+        .string()
+        .regex(/^\d{17,20}$/, "Must be a Discord server ID")
+        .nullable()
+        .optional(),
+    currentCwlSeasonId: z4.number().int().min(1).max(2147483647).nullable().optional(),
 });
 const updateSettingsData = z4.object({
     settings: settingsSchema,
@@ -1222,14 +1313,19 @@ app.put(
                 description: "Updated settings.",
                 content: { "application/json": { schema: resolver(SuccessResponseSchema(updateSettingsData)) } },
             },
+            400: { description: "Bad request.", content: { "application/json": { schema: resolver(ErrorResponseSchema) } } },
             401: { description: "Unauthorized.", content: { "application/json": { schema: resolver(ErrorResponseSchema) } } },
             500: { description: "Server error.", content: { "application/json": { schema: resolver(ErrorResponseSchema) } } },
+            503: { description: "Discord unavailable.", content: { "application/json": { schema: resolver(ErrorResponseSchema) } } },
         },
     }),
     zValidator("json", updateSettingsBodySchema),
     async (c) => {
         try {
             const body = c.req.valid("json");
+            if (body.guildId && !(await getBotGuilds()).some((guild) => guild.id === body.guildId)) {
+                return c.json({ success: false, error: "The bot isn't in that server." }, 400);
+            }
             const { settings, previous } = await updateSettings(body);
             await invalidateSettingsCache();
 
@@ -1244,8 +1340,52 @@ app.put(
 
             return c.json({ success: true, data: { settings } });
         } catch (error) {
+            if (error instanceof DiscordRateLimitError || error instanceof DiscordUnavailableError) {
+                return c.json({ success: false, error: error.message }, 503);
+            }
+            if (getDbErrorMessage(error).code === "23503") return c.json({ success: false, error: "That CWL season doesn't exist." }, 400);
             Sentry.captureException(error);
             return c.json({ success: false, error: "Failed to update settings" }, 500);
+        }
+    },
+);
+
+const getDiscordServersData = z4.object({
+    servers: z4.array(
+        z4.object({
+            id: z4.string(),
+            name: z4.string(),
+            iconUrl: z4.string().nullable(),
+            bannerUrl: z4.string().nullable(),
+            members: z4.number().nullable(),
+            online: z4.number().nullable(),
+        }),
+    ),
+});
+app.get(
+    "/settings/discord-servers",
+    hasAccessAuthMiddleware(isAdmin),
+    describeRoute({
+        operationId: "getDiscordServers",
+        role: "Admin",
+        description: "Lists the Discord servers the bot is in, any of which the site can use.",
+        tags: ["admin"],
+        responses: {
+            200: { description: "Servers.", content: { "application/json": { schema: resolver(SuccessResponseSchema(getDiscordServersData)) } } },
+            401: { description: "Unauthorized.", content: { "application/json": { schema: resolver(ErrorResponseSchema) } } },
+            503: { description: "Discord unavailable.", content: { "application/json": { schema: resolver(ErrorResponseSchema) } } },
+            500: { description: "Server error.", content: { "application/json": { schema: resolver(ErrorResponseSchema) } } },
+        },
+    }),
+    async (c) => {
+        try {
+            return c.json({ success: true, data: { servers: await getBotGuilds() } });
+        } catch (error) {
+            if (error instanceof DiscordRateLimitError || error instanceof DiscordUnavailableError) {
+                return c.json({ success: false, error: error.message }, 503);
+            }
+            Sentry.captureException(error);
+            return c.json({ success: false, error: "Failed to fetch Discord servers" }, 500);
         }
     },
 );
@@ -1515,6 +1655,7 @@ const clanInfoSchema = z4.object({
     cocClanTag: z4.string(),
     discordClanRoleId: z4.string(),
     discordClanChannelId: z4.string(),
+    discordStrikeChannelId: z4.string().nullable(),
     discordMemberRoleId: z4.string(),
     discordElderRoleId: z4.string(),
     discordColeaderRoleId: z4.string(),
@@ -1560,6 +1701,7 @@ const clanInputSchema = z4.object({
     cocClanTag: z4.string().min(1).regex(/^#/, 'Invalid string: must start with "#"'),
     discordClanRoleId: z4.string().min(1),
     discordClanChannelId: z4.string().min(1),
+    discordStrikeChannelId: z4.string().min(1).nullable().optional(),
     discordMemberRoleId: z4.string().min(1),
     discordElderRoleId: z4.string().min(1),
     discordColeaderRoleId: z4.string().min(1),
@@ -1628,6 +1770,7 @@ const CLAN_AUDIT_FIELDS = [
     "cocClanLevel",
     "discordClanRoleId",
     "discordClanChannelId",
+    "discordStrikeChannelId",
     "discordMemberRoleId",
     "discordElderRoleId",
     "discordColeaderRoleId",
@@ -1638,7 +1781,7 @@ const CLAN_AUDIT_FIELDS = [
     "clangamesRequirement",
 ] as const;
 
-const clanIdPathSchema = z4.object({ id: z4.coerce.number().int().min(1) });
+const clanIdPathSchema = z4.object({ id: rowId });
 app.put(
     "/clans/:id",
     hasAccessAuthMiddleware(isAdmin),
@@ -1684,6 +1827,9 @@ app.put(
             });
             return c.json({ success: true, data: { clan } });
         } catch (error) {
+            if (getDbErrorMessage(error).code === "23505") {
+                return c.json({ success: false, error: "A clan with this code or tag already exists." }, 409);
+            }
             Sentry.captureException(error);
             return c.json({ success: false, error: "Failed to update clan" }, 500);
         }
@@ -1824,6 +1970,7 @@ const verifyClanDiscordSchema = z4.object({
     discordColeaderRoleId: z4.string().optional(),
     discordLeaderRoleId: z4.string().optional(),
     discordClanChannelId: z4.string().optional(),
+    discordStrikeChannelId: z4.string().optional(),
     discordLeaderId: z4.string().optional(),
 });
 const discordFieldResultSchema = z4.object({
@@ -1873,10 +2020,20 @@ const cwlClanSchema = z4.object({
     cocClanName: z4.string(),
     cocClanLeague: z4.string(),
     cocClanLeader: z4.string(),
+    cocClanBadge: z4.string().nullable(),
 });
 
 const getAdminCwlClansData = z4.object({
-    clans: z4.array(cwlClanSchema),
+    seasonName: z4.string().nullable(),
+    clans: z4.array(
+        cwlClanSchema.extend({
+            cocClanLeaderTownHall: z4.number().nullable(),
+            leader: z4
+                .object({ name: z4.string(), image: z4.string().nullable(), role: z4.string().nullable(), discordId: z4.string().nullable() })
+                .nullable(),
+            townHalls: z4.array(z4.object({ townHall: z4.number(), count: z4.number() })),
+        }),
+    ),
 });
 app.get(
     "/cwl-clans",
@@ -1884,7 +2041,7 @@ app.get(
     describeRoute({
         operationId: "getAdminCwlClans",
         role: "Manager",
-        description: "Lists all CWL clans.",
+        description: "Lists all CWL clans with their leader and the Town Halls placed in each this season.",
         tags: ["admin"],
         responses: {
             200: { description: "Clans.", content: { "application/json": { schema: resolver(SuccessResponseSchema(getAdminCwlClansData)) } } },
@@ -1894,8 +2051,7 @@ app.get(
     }),
     async (c) => {
         try {
-            const clans = await getAllCwlClans();
-            return c.json({ success: true, data: { clans } });
+            return c.json({ success: true, data: await getCwlClanBoard() });
         } catch (error) {
             Sentry.captureException(error);
             return c.json({ success: false, error: "Failed to fetch CWL clans" }, 500);
@@ -1937,16 +2093,11 @@ app.post(
             try {
                 data = await cocClient.getClan(cocClanTag);
             } catch (error) {
-                Sentry.captureException(error);
+                reportCocError(error);
                 return c.json({ success: false, error: "Invalid clan tag or failed to fetch clan data." }, 400);
             }
 
-            const clan = await createCwlClan({
-                cocClanTag: data.tag,
-                cocClanName: data.name,
-                cocClanLeague: data.warLeague?.name ?? "Unranked",
-                cocClanLeader: data.memberList.find((m) => m.role === "leader")?.name ?? "Unknown",
-            });
+            const clan = await createCwlClan({ cocClanTag: data.tag, ...cwlClanValues(data) });
             logAction(c, {
                 action: "cwl_clan.create",
                 targetType: "cwl_clan",
@@ -2044,25 +2195,15 @@ app.post(
                     batch.map(async (clan) => {
                         try {
                             const data = await cocClient.getClan(clan.cocClanTag);
-                            const name = data.name;
-                            const league = data.warLeague?.name ?? "Unranked";
-                            const leader = data.memberList.find((m) => m.role === "leader")?.name ?? "Unknown";
-
-                            const changes: Partial<{ cocClanName: string; cocClanLeague: string; cocClanLeader: string }> = {};
-                            if (name !== clan.cocClanName) changes.cocClanName = name;
-                            if (league !== clan.cocClanLeague) changes.cocClanLeague = league;
-                            if (leader !== clan.cocClanLeader) changes.cocClanLeader = leader;
-
-                            if (Object.keys(changes).length === 0) {
+                            const values = cwlClanValues(data);
+                            const changes = diffFields(clan, values, CWL_CLAN_AUDIT_FIELDS);
+                            await updateCwlClan(clan.cocClanTag, values);
+                            if (!changes.length) {
                                 unchanged++;
                                 return;
                             }
-                            await updateCwlClan(clan.cocClanTag, changes);
                             updated++;
-                            items.push({
-                                entity: entity("cwl_clan", clan.cocClanTag),
-                                changes: diffFields(clan, { ...clan, ...changes }, CWL_CLAN_AUDIT_FIELDS),
-                            });
+                            items.push({ entity: entity("cwl_clan", clan.cocClanTag), changes });
                         } catch (error) {
                             failed++;
                             Sentry.captureException(error);
@@ -2162,7 +2303,6 @@ async function withChannelNames({ channelIds, ...lookup }: AuditLookup) {
         const wanted = new Set(channelIds);
         return { ...lookup, channels: channels.filter((ch) => wanted.has(ch.id)).map(({ id, name }) => ({ id, name })) };
     } catch {
-        // Discord being down shouldn't break the log; channels just show their ids.
         return { ...lookup, channels: [] };
     }
 }
@@ -2215,7 +2355,7 @@ app.get(
     },
 );
 
-const auditLogEntryPathSchema = z4.object({ id: z4.coerce.number().int().min(1) });
+const auditLogEntryPathSchema = z4.object({ id: rowId });
 const getAuditLogEntryData = z4.object({ entry: auditLogEntrySchema, lookup: auditLookupSchema });
 app.get(
     "/audit-log/:id",
@@ -2254,7 +2394,9 @@ const cocAccountSchema = z4.object({
     cocAccountTag: z4.string(),
     warWeight: z4.number(),
     isExternal: z4.boolean(),
+    name: z4.string().nullable(),
     currentClan: z4.string().nullable(),
+    currentClanBadge: z4.string().nullable(),
     townHall: z4.number(),
     totalDonated: z4.number(),
     totalReceived: z4.number(),
@@ -2270,6 +2412,7 @@ const cocAccountSchema = z4.object({
 
 const getCocAccountsQuerySchema = z4.object({
     search: z4.string().optional(),
+    tags: z4.string().max(1000).optional().meta({ description: "Only these account tags, separated by commas." }),
     limit: z4.coerce.number().int().min(1).max(200).default(50),
     offset: z4.coerce.number().int().min(0).default(0),
     sortBy: z4.string().optional(),
@@ -2299,7 +2442,8 @@ app.get(
     zValidator("query", getCocAccountsQuerySchema),
     async (c) => {
         try {
-            const result = await getAllCocAccounts(c.req.valid("query"));
+            const { tags, ...query } = c.req.valid("query");
+            const result = await getAllCocAccounts({ ...query, tags: tags?.split(",") });
             return c.json({ success: true, data: result });
         } catch (error) {
             Sentry.captureException(error);
@@ -2351,11 +2495,15 @@ app.post(
             try {
                 playerData = await cocClient.getPlayer(tag);
             } catch (error) {
-                Sentry.captureException(error);
+                reportCocError(error);
                 return c.json({ success: false, error: "Invalid account tag or failed to fetch player data." }, 400);
             }
 
-            const account = await addCocAccount(discordId, playerData.tag, { warWeight, isExternal });
+            if (await isCocAccountLinked(playerData.tag)) {
+                return c.json({ success: false, error: "This account is already linked." }, 409);
+            }
+
+            const account = await addCocAccount(discordId, playerData, { warWeight, isExternal });
             logAction(c, {
                 action: "coc_account.create",
                 targetType: "coc_account",
@@ -2488,7 +2636,6 @@ app.post(
     },
 );
 
-// fwastats.com sends no CORS headers, so the browser can't read its rosters.
 const FWA_FETCH_CONCURRENCY = 5;
 const FWA_BROWSER_HEADERS = {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36",
@@ -2597,7 +2744,7 @@ app.post(
     },
 );
 
-const cocAccountIdPathSchema = z4.object({ id: z4.coerce.number().int().min(1) });
+const cocAccountIdPathSchema = z4.object({ id: rowId });
 const updateCocAccountWeightBodySchema = z4.object({
     warWeight: z4.number().int().min(0),
 });
@@ -2800,7 +2947,7 @@ app.delete(
 );
 
 const bulkDeleteCocAccountsBodySchema = z4.object({
-    ids: z4.array(z4.number().int().min(1)).min(1).max(200),
+    ids: z4.array(z4.number().int().min(1).max(2147483647)).min(1).max(200),
 });
 const bulkDeleteCocAccountsData = z4.object({
     count: z4.number(),

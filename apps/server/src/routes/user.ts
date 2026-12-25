@@ -1,6 +1,6 @@
 import { diffFields, entity, logAction, userEntity } from "@/lib/audit";
 import { isAuthenticated, isVerified } from "@/lib/auth/functions";
-import { cocClient } from "@/lib/coc";
+import { cocClient, reportCocError } from "@/lib/coc";
 import { config } from "@/lib/config";
 import { getDbErrorMessage } from "@/lib/db/error";
 import {
@@ -8,16 +8,20 @@ import {
     addCocAccount,
     addCwlApplication,
     getDiscordAccountId,
+    getOpenClanApplications,
     getUserCocAccounts,
     getUserCwlApplications,
     importCocAccountsForUser,
+    isCocAccountLinked,
     setUserCocAccountExternal,
+    withdrawCwlApplication,
 } from "@/lib/db/functions";
 import { getImportableAccounts } from "@/lib/import-lookup";
 import { hasAccessAuthMiddleware } from "@/lib/middlewares";
 import { describeRoute } from "@/lib/openapi";
+import { findAccount } from "@/lib/players";
 import { getCachedSettings } from "@/lib/settings-cache";
-import { ErrorResponseSchema, SessionSchema, SuccessResponseSchema, UserSchema, type AppEnv } from "@/lib/types";
+import { ErrorResponseSchema, rowId, SessionSchema, SuccessResponseSchema, UserSchema, type AppEnv } from "@/lib/types";
 import { verifyTurnstileToken } from "@/lib/utils/cf";
 import * as Sentry from "@sentry/node";
 import { Hono } from "hono";
@@ -404,10 +408,10 @@ app.post(
             return c.json({ success: false, error: "Applications are currently closed." }, 403);
         }
 
-        const { cocAccountTag, apiToken, captchaToken, isExternal, warWeight } = c.req.valid("json");
+        const { cocAccountTag: typedTag, apiToken, captchaToken, isExternal, warWeight } = c.req.valid("json");
 
         if (config.NODE_ENV !== "development") {
-            const isCaptchaValid = await verifyTurnstileToken(captchaToken!);
+            const isCaptchaValid = await verifyTurnstileToken(captchaToken);
             if (!isCaptchaValid) {
                 return c.json({ success: false, error: "Captcha verification failed." }, 400);
             }
@@ -415,15 +419,13 @@ app.post(
 
         let playerData;
         try {
-            playerData = await cocClient.getPlayer(cocAccountTag);
+            playerData = await cocClient.getPlayer(typedTag);
         } catch (error) {
-            Sentry.captureException(error);
+            reportCocError(error);
             return c.json({ success: false, error: "Invalid account tag or failed to fetch player data." }, 400);
         }
-
-        if (!apiToken) {
-            return c.json({ success: false, error: "API token is required." }, 400);
-        }
+        // The game accepts `#abc` for `#ABC`, so storing the typed tag could link one account twice.
+        const cocAccountTag = playerData.tag;
 
         if (config.NODE_ENV !== "development") {
             try {
@@ -442,6 +444,10 @@ app.post(
             return c.json({ success: false, error: "No linked Discord account found." }, 500);
         }
 
+        if (await isCocAccountLinked(cocAccountTag)) {
+            return c.json({ success: false, error: "This account is already linked." }, 409);
+        }
+
         // External accounts skip the admin approval flow and are linked directly, so this stays verified-only.
         if (isExternal) {
             const verified = await isVerified(user.id);
@@ -449,7 +455,7 @@ app.post(
                 return c.json({ success: false, error: "Only verified members can add external accounts." }, 403);
             }
             try {
-                const account = await addCocAccount(discordId, cocAccountTag, { warWeight, isExternal: true });
+                const account = await addCocAccount(discordId, playerData, { warWeight, isExternal: true });
                 logAction(c, {
                     action: "coc_account.create",
                     targetType: "coc_account",
@@ -498,7 +504,7 @@ app.post(
 );
 
 const putAccountExternalPathSchema = z4.object({
-    id: z4.coerce.number().int().min(1),
+    id: rowId,
 });
 const putAccountExternalData = z4.object({
     account: z4.object({
@@ -759,7 +765,7 @@ app.post(
             return c.json({ success: false, error: "No active CWL season is set." }, 403);
         }
 
-        const { preferenceNum, tag, accountClan } = c.req.valid("json");
+        const { preferenceNum, tag: typedTag, accountClan } = c.req.valid("json");
 
         const discordId = await getDiscordAccountId(user.id);
         if (!discordId) {
@@ -767,11 +773,11 @@ app.post(
         }
 
         const userAccounts = await getUserCocAccounts(discordId);
-        const matchedAccount = userAccounts.find((acc) => acc.cocAccountTag === tag);
+        const matchedAccount = findAccount(userAccounts, typedTag);
         if (!matchedAccount) {
             return c.json({ success: false, error: "This account is not linked to your profile. Link it first to apply." }, 400);
         }
-        const resolvedWeight = matchedAccount.warWeight;
+        const { cocAccountTag: tag, warWeight: resolvedWeight } = matchedAccount;
 
         const isExternal = matchedAccount.isExternal;
         if (!isExternal && (typeof accountClan !== "string" || accountClan.trim().length === 0)) {
@@ -782,7 +788,7 @@ app.post(
         try {
             playerData = await cocClient.getPlayer(tag);
         } catch (error) {
-            Sentry.captureException(error);
+            reportCocError(error);
             return c.json({ success: false, error: "Invalid account tag or failed to fetch player data." }, 400);
         }
 
@@ -824,6 +830,101 @@ app.post(
 
             Sentry.captureException(error, { extra: { message, constraint, code } });
             return c.json({ success: false, error: "Failed to submit CWL application." }, 500);
+        }
+    },
+);
+
+const getUserApplicationsData = z4.object({
+    applications: z4.array(
+        z4.object({
+            id: z4.number(),
+            cocAccountTag: z4.string(),
+            name: z4.string().nullable(),
+            townHall: z4.number().nullable(),
+            status: z4.enum(["pending", "accepted", "rejected"]),
+            createdAt: z4.date(),
+        }),
+    ),
+});
+app.get(
+    "/applications",
+    hasAccessAuthMiddleware(isAuthenticated),
+    describeRoute({
+        operationId: "getUserApplications",
+        role: "Public",
+        description: "Fetches the current user's own clan applications that are pending or were rejected.",
+        tags: ["user"],
+        responses: {
+            200: {
+                description: "The user's open applications.",
+                content: { "application/json": { schema: resolver(SuccessResponseSchema(getUserApplicationsData)) } },
+            },
+            401: { description: "Unauthorized.", content: { "application/json": { schema: resolver(ErrorResponseSchema) } } },
+            500: { description: "Server error.", content: { "application/json": { schema: resolver(ErrorResponseSchema) } } },
+        },
+    }),
+    async (c) => {
+        try {
+            const discordId = await getDiscordAccountId(c.get("user")!.id);
+            return c.json({ success: true, data: { applications: discordId ? await getOpenClanApplications(discordId) : [] } });
+        } catch (error) {
+            Sentry.captureException(error);
+            return c.json({ success: false, error: "Failed to fetch your applications." }, 500);
+        }
+    },
+);
+
+const withdrawCwlPathSchema = z4.object({ id: rowId });
+const withdrawCwlData = z4.object({ id: z4.number() });
+app.delete(
+    "/cwl/:id",
+    hasAccessAuthMiddleware(isVerified),
+    describeRoute({
+        operationId: "withdrawCwl",
+        role: "Verified",
+        description: "Withdraws one of the current user's own sign-ups for the current season, while sign-ups are open and it has no clan yet.",
+        tags: ["user"],
+        responses: {
+            200: {
+                description: "The sign-up was withdrawn.",
+                content: { "application/json": { schema: resolver(SuccessResponseSchema(withdrawCwlData)) } },
+            },
+            401: { description: "Unauthorized.", content: { "application/json": { schema: resolver(ErrorResponseSchema) } } },
+            403: { description: "Sign-ups are closed.", content: { "application/json": { schema: resolver(ErrorResponseSchema) } } },
+            409: {
+                description: "Not found, or already placed in a clan.",
+                content: { "application/json": { schema: resolver(ErrorResponseSchema) } },
+            },
+            500: { description: "Server error.", content: { "application/json": { schema: resolver(ErrorResponseSchema) } } },
+        },
+    }),
+    zValidator("param", withdrawCwlPathSchema),
+    async (c) => {
+        try {
+            const user = c.get("user")!;
+            const settings = await getCachedSettings();
+            if (!settings?.cwlEnabled || !settings.currentCwlSeasonId) {
+                return c.json({ success: false, error: "CWL sign-ups are closed. Ask a manager to take you off the list." }, 403);
+            }
+            const discordId = await getDiscordAccountId(user.id);
+            const { id } = c.req.valid("param");
+            const withdrawn = discordId && (await withdrawCwlApplication(id, discordId, settings.currentCwlSeasonId));
+            if (!withdrawn) return c.json({ success: false, error: "This account already has a clan, or isn't signed up anymore." }, 409);
+            logAction(c, {
+                action: "cwl_application.withdraw",
+                targetType: "cwl_application",
+                targetId: id,
+                subjects: [
+                    userEntity({ id: user.id }, "applicant"),
+                    entity("coc_account", withdrawn.cocAccountTag, "account"),
+                    entity("cwl_season", withdrawn.seasonId, "season"),
+                ],
+                changes: diffFields(withdrawn, null, ["preferenceNum", "cocAccountClan"]),
+            });
+            return c.json({ success: true, data: { id } });
+        } catch (error) {
+            Sentry.captureException(error);
+            return c.json({ success: false, error: "Failed to withdraw the sign-up." }, 500);
         }
     },
 );

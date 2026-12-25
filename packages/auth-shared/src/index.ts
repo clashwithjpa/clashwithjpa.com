@@ -4,13 +4,13 @@ import { defaultStatements } from "better-auth/plugins/admin/access";
 /* Listed explicitly instead of spreading `adminAc.statements`, which would also give managers impersonate and delete. */
 
 /*
-    We only have 1 resource, "jpa", with 6 permissions:
+    Each permission also grants the ones above it:
     - apply: Can apply to become a JPA member
-    - cwl: Can apply for CWL and view CWL relevant information + ^ all the above
-    - review: Can review JPA applications + ^ all the above
-    - manage: Can manage JPA members (add, remove, etc) + ^ all the above
-    - sudo: Can do everything admin-related, including site settings + ^ all the above
-    - root: Reserved for the single superadmin (owner). Can promote/demote admins + ^ all the above
+    - cwl: Can apply for CWL and view CWL relevant information
+    - review: Can review JPA applications
+    - manage: Can manage JPA members (add, remove, etc)
+    - sudo: Can do everything admin-related, including site settings
+    - root: Reserved for the single superadmin (owner). Can promote/demote admins
 */
 
 export const statement = {
@@ -75,7 +75,6 @@ export function jpaPermsForRole(roleStr: string | null | undefined): JpaPermissi
     return statement.jpa.slice(0, roleLevel(roleStr) + 1);
 }
 
-// -1 for anything unknown, so a stray scope never outranks a real one.
 export function permLevel(perm: string | null | undefined): number {
     return perm ? (statement.jpa as readonly string[]).indexOf(perm) : -1;
 }

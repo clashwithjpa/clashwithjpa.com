@@ -12,7 +12,7 @@ import {
 } from "@/lib/db/functions";
 import { hasAccessAuthMiddleware } from "@/lib/middlewares";
 import { describeRoute } from "@/lib/openapi";
-import { ErrorResponseSchema, SuccessResponseSchema, type AppEnv } from "@/lib/types";
+import { ErrorResponseSchema, rowId, SuccessResponseSchema, type AppEnv } from "@/lib/types";
 import * as Sentry from "@sentry/node";
 import { Hono } from "hono";
 import { resolver, validator as zValidator } from "hono-openapi";
@@ -156,7 +156,7 @@ app.get(
 );
 
 const seasonQuerySchema = z4.object({
-    seasonId: z4.coerce.number().int().positive().optional(),
+    seasonId: rowId.optional(),
 });
 
 const cwlAssignmentData = z4.object({
@@ -228,6 +228,7 @@ const overviewData = z4.object({
     users: z4.object({ total: z4.number(), newLast30d: z4.number(), banned: z4.number() }),
     cocAccounts: z4.object({ total: z4.number(), external: z4.number() }),
     pendingJoinApplications: z4.number(),
+    oldestJoinApplicationAt: z4.string().nullable(),
     status: z4.object({ applicationsEnabled: z4.boolean(), cwlEnabled: z4.boolean(), maintenance: z4.boolean() }),
 });
 app.get(
@@ -260,7 +261,15 @@ const cwlSeasonOverviewData = z4.object({
     applicants: z4.number(),
     assigned: z4.number(),
     bonuses: z4.number(),
-    byClan: z4.array(z4.object({ tag: z4.string(), name: z4.string(), league: z4.string(), count: z4.number() })),
+    byClan: z4.array(
+        z4.object({
+            tag: z4.string(),
+            name: z4.string(),
+            league: z4.string(),
+            badge: z4.string().nullable(),
+            count: z4.number(),
+        }),
+    ),
     byTownHall: z4.array(z4.object({ townHall: z4.number(), count: z4.number() })),
 });
 app.get(
