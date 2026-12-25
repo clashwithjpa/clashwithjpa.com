@@ -415,7 +415,7 @@
                     {#if overview && overview.accounts.length > SHOWN_ACCOUNTS}
                         <button
                             type="button"
-                            class="cursor-pointer rounded-lg text-xs font-medium text-taupe-400 outline-none hover:text-taupe-100 focus-visible:ring-2 focus-visible:ring-taupe-400/70"
+                            class="cursor-pointer rounded-lg text-xs font-medium text-taupe-400 transition-colors duration-200 outline-none hover:text-taupe-100 focus-visible:ring-2 focus-visible:ring-taupe-400/70"
                             onclick={() => (pickedTab = "accounts")}
                         >
                             See all {overview.accounts.length}
@@ -492,7 +492,7 @@
         <!-- Still shown if an unverified account holds the grant, so a stale one can be cleared. -->
         {#if canViewApiAccess && (targetCanUseApiKeys || apiAccess)}
             <div class="flex items-center gap-3 rounded-2xl bg-taupe-800 p-3.5">
-                <SolarKey class="size-6 shrink-0 text-taupe-400" />
+                <SolarKey class="size-6 shrink-0 {TONE_TEXT[apiAccess ? 'green' : 'ghost']}" />
                 <div class="flex min-w-0 flex-1 flex-col gap-0.5 text-sm">
                     <span class="font-medium text-taupe-100">API access</span>
                     <span class="text-xs {targetCanUseApiKeys ? 'text-taupe-400' : TONE_TEXT.amber}">

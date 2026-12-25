@@ -17,7 +17,7 @@
     import { dragToScroll } from "#lib/utils/dragToScroll.js";
     import { edgeFade } from "#lib/utils/edgeFade.js";
     import { glide, glideText } from "#lib/utils/glide.js";
-    import { trackScrollbars } from "#lib/utils/scrollbars.js";
+    import { overlayScrollbar } from "#lib/utils/overlayScrollbar.js";
     import { PANEL_WIDTH, storage } from "#lib/utils/storage.svelte.js";
     import { compact } from "#lib/utils/viewport.svelte.js";
     import { onNavigate } from "$app/navigation";
@@ -52,11 +52,7 @@
     // Gives shared components the app look. The public pages must never get it.
     $effect.pre(() => {
         document.documentElement.dataset.app = "";
-        const stopTracking = trackScrollbars();
-        return () => {
-            stopTracking();
-            delete document.documentElement.dataset.app;
-        };
+        return () => delete document.documentElement.dataset.app;
     });
 
     // One scroller is shared by every page, so a new page would otherwise open at the old page's offset.
@@ -243,14 +239,11 @@
                 {#if $session.data}
                     <div
                         bind:this={scroller}
-                        class={cn(
-                            "size-full [--bar-end:1.25rem] [--bar-start:1.25rem]",
-                            layout === "fill" ? "overflow-hidden" : "overflow-auto",
-                            !layout && "scrollbar-gutter-stable",
-                        )}
+                        {@attach layout !== "fill" && overlayScrollbar}
+                        class={cn("size-full [--bar-end:1.25rem] [--bar-start:1.25rem]", layout === "fill" ? "overflow-hidden" : "overflow-auto")}
                     >
                         {#key page.url.pathname}
-                            <div class={cn("page-enter", layout ? "size-full" : "p-4 lg:p-6 pointer-fine:pr-1.5 pointer-fine:lg:pr-3.5")}>
+                            <div class={cn("page-enter", layout === "fill" ? "size-full" : "p-4 lg:p-6")}>
                                 {@render children()}
                             </div>
                         {/key}

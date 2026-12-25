@@ -121,7 +121,7 @@
             </p>
             {#if entry.source === "api"}
                 <p class="flex items-center gap-1.5 text-xs text-taupe-400">
-                    <SolarKey class="size-4 shrink-0" />
+                    <SolarKey class="size-4 shrink-0 {TONE_TEXT.green}" />
                     <span>Through the API key <span class="text-taupe-200">{entry.apiKeyName ?? "unnamed"}</span></span>
                 </p>
             {/if}

@@ -4,6 +4,7 @@
     import Markdown from "#lib/components/ui/Markdown.svelte";
     import { TONE_TEXT } from "#lib/components/ui/tones.js";
     import { cn } from "#lib/utils.js";
+    import { overlayScrollbar } from "#lib/utils/overlayScrollbar.js";
     import { tick, type Component } from "svelte";
     import SolarEye from "~icons/solar/eye-bold-duotone";
     import SolarList from "~icons/solar/list-unordered-linear";
@@ -71,7 +72,7 @@
     ];
 </script>
 
-<div class="flex flex-col gap-1.5">
+<div class="relative flex flex-col gap-1.5">
     <div class="flex h-8 items-center gap-0.5">
         <label for={id} class="mr-auto text-sm font-medium text-taupe-200">{label}</label>
         {#if !previewing}
@@ -84,13 +85,19 @@
         </Button>
     </div>
     {#if previewing}
-        <div class="max-h-60 min-h-16 overflow-y-auto rounded-2xl bg-taupe-800/50 px-4 py-2.5" role="region" aria-label="Preview">
+        <div
+            {@attach overlayScrollbar}
+            class="max-h-60 min-h-16 overflow-y-auto rounded-2xl bg-taupe-800/50 px-4 py-2.5"
+            role="region"
+            aria-label="Preview"
+        >
             <Markdown text={value} />
         </div>
     {/if}
     <textarea
         {id}
         bind:this={field}
+        {@attach overlayScrollbar}
         bind:value
         hidden={previewing}
         maxlength={max}

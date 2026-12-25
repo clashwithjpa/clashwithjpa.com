@@ -5,6 +5,7 @@
     import Input from "#lib/components/ui/Input.svelte";
     import Select from "#lib/components/ui/Select.svelte";
     import { cn } from "#lib/utils.js";
+    import { overlayScrollbar } from "#lib/utils/overlayScrollbar.js";
     import {
         createTable,
         FlexRender,
@@ -411,6 +412,7 @@
     <div class="absolute inset-x-0 top-0 bg-taupe-900" style:height="{HEADER_HEIGHT}px" aria-hidden="true"></div>
     <div
         bind:this={scrollEl}
+        {@attach overlayScrollbar}
         bind:clientWidth={viewWidth}
         tabindex="0"
         role="grid"
@@ -450,7 +452,7 @@
                                                 <button
                                                     type="button"
                                                     class={cn(
-                                                        "flex min-w-0 cursor-pointer items-center gap-1 rounded-lg text-left outline-none hover:text-taupe-50 focus-visible:ring-2 focus-visible:ring-taupe-400/70",
+                                                        "flex min-w-0 cursor-pointer items-center gap-1 rounded-lg text-left transition-colors duration-200 outline-none hover:text-taupe-50 focus-visible:ring-2 focus-visible:ring-taupe-400/70",
                                                         note ? "after:absolute after:inset-0" : "flex-1",
                                                     )}
                                                     onclick={column.getToggleSortingHandler()}
@@ -471,7 +473,7 @@
                                             {#if note}
                                                 <button
                                                     type="button"
-                                                    class="relative z-1 shrink-0 rounded-full p-1 text-taupe-400 outline-none hover:text-taupe-50 focus-visible:ring-2 focus-visible:ring-taupe-400/70"
+                                                    class="relative z-1 shrink-0 rounded-full p-1 text-taupe-400 transition-colors duration-200 outline-none hover:text-taupe-50 focus-visible:ring-2 focus-visible:ring-taupe-400/70"
                                                     aria-label="About this column"
                                                     data-tip={note}
                                                     data-tip-tap

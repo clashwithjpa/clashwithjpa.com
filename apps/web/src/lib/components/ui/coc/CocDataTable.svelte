@@ -69,7 +69,7 @@
 </script>
 
 <div class={cn("relative min-w-0 overflow-hidden rounded-xl coc-slot", className)}>
-    <div bind:this={scrollEl} class="relative overflow-auto overscroll-x-contain" style:max-height={maxHeight}>
+    <div bind:this={scrollEl} class="relative overflow-auto overscroll-x-contain" style:max-height={maxHeight} style:--bar-start="{HEADER_HEIGHT}px">
         <table
             class="table-fixed border-separate border-spacing-0 font-coc text-sm text-parchment"
             style:width="{table.getTotalSize()}px"
@@ -152,5 +152,5 @@
             <p class="px-4 py-8 text-center font-coc text-sm text-parchment/70">{emptyText}</p>
         {/if}
     </div>
-    <OverlayScrollbar viewport={scrollEl} insetTop={HEADER_HEIGHT} tone="coc" />
+    <OverlayScrollbar viewport={scrollEl} tone="coc" />
 </div>

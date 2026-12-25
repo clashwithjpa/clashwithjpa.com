@@ -255,7 +255,7 @@
                     <span class="truncate">
                         On <a
                             href={postPath(comment.postId)}
-                            class="rounded-md text-taupe-200 underline decoration-taupe-500 underline-offset-2 outline-none hover:text-taupe-50 hover:decoration-taupe-200 focus-visible:ring-2 focus-visible:ring-taupe-400/70"
+                            class="rounded-md text-taupe-200 underline decoration-taupe-500 underline-offset-2 transition-colors duration-200 outline-none hover:text-taupe-50 hover:decoration-taupe-200 focus-visible:ring-2 focus-visible:ring-taupe-400/70"
                         >
                             {comment.postTitle}
                         </a>

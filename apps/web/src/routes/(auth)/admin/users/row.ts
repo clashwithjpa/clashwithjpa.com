@@ -1,5 +1,5 @@
 export const ROW =
-    "grid h-14 grid-cols-[minmax(0,1fr)_auto_2.25rem] items-center justify-between gap-x-3 pr-1.5 pl-3 @3xl:grid-cols-[minmax(0,16rem)_7.5rem_7rem_5rem_minmax(6rem,7.5rem)_2.25rem] @5xl:grid-cols-[minmax(0,16rem)_7.5rem_7rem_5rem_minmax(0,14rem)_minmax(6rem,7.5rem)_2.25rem]";
+    "grid h-14 grid-cols-[minmax(0,1fr)_auto_2.25rem] items-center gap-x-3 border-b border-taupe-900 px-3 @3xl:grid-cols-[minmax(0,2fr)_minmax(7.5rem,1.2fr)_minmax(6.5rem,1fr)_minmax(4.5rem,1fr)_minmax(6rem,1fr)_2.25rem] @3xl:gap-x-6 @5xl:grid-cols-[minmax(0,2fr)_minmax(7.5rem,1.2fr)_minmax(6.5rem,1fr)_minmax(4.5rem,0.8fr)_minmax(0,1.6fr)_minmax(6rem,1fr)_2.25rem]";
 
 /** Matches the `h-14` above. */
 export const ROW_HEIGHT = 56;

@@ -5,6 +5,7 @@
     import { tapAway } from "#lib/components/ui/tapAway.js";
     import { TONE_TEXT } from "#lib/components/ui/tones.js";
     import { cn } from "#lib/utils.js";
+    import { overlayScrollbar } from "#lib/utils/overlayScrollbar.js";
     import { createListCollection } from "@ark-ui/svelte/collection";
     import { Portal } from "@ark-ui/svelte/portal";
     import { Select } from "@ark-ui/svelte/select";
@@ -124,6 +125,7 @@
                     "z-9999 max-h-[min(20rem,calc(var(--available-height)-1rem))] w-(--reference-width) overflow-y-auto overscroll-contain p-1.5",
                 )}
                 {@attach away}
+                {@attach overlayScrollbar}
             >
                 {#each servers as server (server.id)}
                     <Select.Item item={server} class={cn(OPTION, "gap-3")}>

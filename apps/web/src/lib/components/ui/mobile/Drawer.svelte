@@ -2,6 +2,7 @@
     import Dock from "#lib/components/dock/Dock.svelte";
     import { dock } from "#lib/components/dock/dock.svelte.js";
     import { cn } from "#lib/utils.js";
+    import { overlayScrollbar } from "#lib/utils/overlayScrollbar.js";
     import { Drawer } from "@ark-ui/svelte/drawer";
     import { Portal } from "@ark-ui/svelte/portal";
     import type { Snippet } from "svelte";
@@ -94,7 +95,10 @@
                             {/if}
                         </div>
                     </div>
-                    <div class="no-drag min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-5 pt-3 pb-5">
+                    <div
+                        {@attach overlayScrollbar}
+                        class="no-drag min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-5 pt-3 pb-5"
+                    >
                         {@render children()}
                     </div>
                     {#if footer}

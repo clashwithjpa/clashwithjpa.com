@@ -3,6 +3,7 @@
     import Avatar from "#lib/components/ui/Avatar.svelte";
     import Button from "#lib/components/ui/Button.svelte";
     import HoverCard from "#lib/components/ui/HoverCard.svelte";
+    import { TONE_TEXT } from "#lib/components/ui/tones.js";
     import TownHall, { townHallUrl } from "#lib/components/ui/TownHall.svelte";
     import type { AuditEntity, AuditResolver } from "#lib/config/auditLog.js";
     import { defaultAvatar, discordImage } from "#lib/discord/avatar.js";
@@ -101,7 +102,9 @@
                     class="mr-0.5 inline size-4.5 object-contain align-[-4px]"
                     loading="lazy"
                     onerror={() => (thFailed = true)}
-                />{:else}<InlineIcon class="mr-0.5 inline size-3.5 align-[-2px] text-taupe-400" />{/if}<span
+                />{:else}<InlineIcon
+                    class="mr-0.5 inline size-3.5 align-[-2px] {TONE_TEXT[resolved.type === 'api_key' && !resolved.gone ? 'green' : 'ghost']}"
+                />{/if}<span
                 class={cn(
                     "font-medium text-taupe-50 decoration-taupe-500 underline-offset-2 hover:underline",
                     resolved.gone && "font-medium text-taupe-400 italic",
@@ -154,7 +157,7 @@
                         {#if resolved.id && resolved.name === resolved.id}
                             <button
                                 type="button"
-                                class="group flex min-w-0 cursor-pointer items-center gap-1.5 rounded-lg text-left hover:bg-taupe-700"
+                                class="group flex min-w-0 cursor-pointer items-center gap-1.5 rounded-lg text-left transition-colors duration-200 hover:bg-taupe-700"
                                 onclick={() => copy(resolved.id!, "Tag")}
                             >
                                 <span class="truncate font-mono text-sm font-medium text-taupe-100">{resolved.name}</span>

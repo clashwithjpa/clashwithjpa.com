@@ -5,10 +5,10 @@
     import Dialog from "#lib/components/ui/Dialog.svelte";
     import EmptyState from "#lib/components/ui/EmptyState.svelte";
     import Input from "#lib/components/ui/Input.svelte";
-    import ListHeader from "#lib/components/ui/ListHeader.svelte";
     import PageHeader from "#lib/components/ui/PageHeader.svelte";
     import Select from "#lib/components/ui/Select.svelte";
     import Seo from "#lib/components/ui/Seo.svelte";
+    import ListTable from "#lib/components/ui/table/ListTable.svelte";
     import { toast } from "#lib/toast.js";
     import { cn, errorMessage } from "#lib/utils.js";
     import { page } from "$app/state";
@@ -189,7 +189,7 @@
                 <div class="flex h-4 items-center"><div class="h-3 w-28 skeleton"></div></div>
             </div>
         </div>
-        <div class="flex flex-col gap-1.5">
+        <div class="flex max-w-48 flex-col gap-1.5">
             <div class="flex h-4 items-center"><div class="h-3 w-10 skeleton"></div></div>
             <div class="h-1 w-full skeleton rounded-full"></div>
         </div>
@@ -219,34 +219,30 @@
         {/snippet}
     </PageHeader>
 
-    <div class="flex min-h-0 flex-1 scroll-pt-12 flex-col overflow-y-auto px-4 pb-4 [--bar-end:1.25rem] lg:px-6 lg:pb-6">
-        {#if loading || shown.length > 0}
-            <div class="@container shrink-0 rounded-3xl bg-taupe-900 p-1.5" aria-busy={loading}>
-                <ListHeader row={ROW} class="hidden @4xl:block">
-                    <span>Clan</span>
-                    <span>Members</span>
-                    <span>War league</span>
-                    <span>Attacks</span>
-                    <span>Donations</span>
-                    <span>Clan games</span>
-                </ListHeader>
-                {#if loading}
-                    {#each { length: 10 }, i (i)}{@render rowSkeleton(i)}{/each}
-                {:else}
-                    <ul aria-label="Clans">
-                        {#each shown as clan (clan.id)}
-                            <ClanRow
-                                {clan}
-                                live={live[clan.cocClanTag]}
-                                selected={!!clanSidebar?.isOpenFor(String(clan.id))}
-                                removing={removing === clan.id}
-                                onOpen={() => openClan(clan)}
-                                onRemove={() => removeClan(clan)}
-                            />
-                        {/each}
-                    </ul>
-                {/if}
-            </div>
+    <ListTable row={ROW} headerClass="hidden @4xl:block" class="@4xl:[--bar-start:3rem]" busy={loading}>
+        {#snippet header()}
+            <span>Clan</span>
+            <span>Members</span>
+            <span>War league</span>
+            <span>Attacks</span>
+            <span>Donations</span>
+            <span>Clan games</span>
+        {/snippet}
+        {#if loading}
+            {#each { length: 10 }, i (i)}{@render rowSkeleton(i)}{/each}
+        {:else if shown.length > 0}
+            <ul aria-label="Clans">
+                {#each shown as clan (clan.id)}
+                    <ClanRow
+                        {clan}
+                        live={live[clan.cocClanTag]}
+                        selected={!!clanSidebar?.isOpenFor(String(clan.id))}
+                        removing={removing === clan.id}
+                        onOpen={() => openClan(clan)}
+                        onRemove={() => removeClan(clan)}
+                    />
+                {/each}
+            </ul>
         {:else if failed}
             <EmptyState role="alert" tone="red" icon={SolarShield} title="Couldn't load the clans">
                 <Button onclick={load}><SolarRefresh class="size-4.5" />Try again</Button>
@@ -258,7 +254,7 @@
                 <Button variant="success" onclick={() => openClan(null)}><SolarAdd class="size-5" />Add clan</Button>
             </EmptyState>
         {/if}
-    </div>
+    </ListTable>
 </div>
 
 <SidePanel

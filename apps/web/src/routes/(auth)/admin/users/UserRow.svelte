@@ -57,12 +57,12 @@
 <li
     onclick={(e) => !(e.target as Element).closest("button") && onOpen()}
     data-avatar-host
-    class={cn(ROW, "relative cursor-pointer rounded-2xl transition-colors duration-150 hover:bg-taupe-800", selected && "bg-taupe-800")}
+    class={cn(ROW, "relative cursor-pointer transition-colors duration-150 hover:bg-taupe-900", selected && "bg-taupe-900")}
 >
     <button
         type="button"
         data-row={user.id}
-        class="absolute inset-0 cursor-pointer rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-taupe-400/70 focus-visible:ring-inset"
+        class="absolute inset-0 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-taupe-400/70 focus-visible:ring-inset"
         aria-label="Manage {user.name}, {roleLabel}"
         aria-pressed={selected}
         onclick={onOpen}
@@ -105,12 +105,12 @@
         {#if accounts.length}
             <AccountsCard {accounts} />
         {:else}
-            <span class="hidden text-xs text-taupe-500 @3xl:block">No accounts</span>
+            <span class="hidden text-sm text-taupe-500 @3xl:block">No accounts</span>
         {/if}
         {#if strikes}<span class="text-xs tabular-nums @3xl:hidden {strikeTone}">{strikes}</span>{/if}
     </div>
 
-    <div class="pointer-events-none hidden text-xs text-taupe-500 @3xl:flex">
+    <div class="pointer-events-none hidden text-sm text-taupe-500 @3xl:flex">
         {#if user.inServer === false}
             <Badge variant="amber" content="Not in server" />
         {:else}
@@ -118,13 +118,13 @@
         {/if}
     </div>
 
-    <div class="pointer-events-none hidden text-xs tabular-nums @3xl:block {strikeTone}">{strikes ?? "Clean"}</div>
+    <div class="pointer-events-none hidden text-sm tabular-nums @3xl:block {strikeTone}">{strikes ?? "Clean"}</div>
 
     <div class="pointer-events-none hidden min-w-0 text-sm text-taupe-200 @5xl:block">
         <CwlNicknameCell value={user.discordNickname} loading={nicknamesLoading} />
     </div>
 
-    <div class="pointer-events-none hidden min-w-0 truncate text-xs text-taupe-400 @3xl:block">
+    <div class="pointer-events-none hidden min-w-0 truncate text-sm text-taupe-400 @3xl:block">
         {#if user.lastActiveAt}
             <span class="pointer-events-auto relative" data-tip={formatDateTime(user.lastActiveAt)}>{formatRelativeTime(user.lastActiveAt)}</span>
         {:else}
@@ -137,7 +137,7 @@
             label="Actions for {user.name}"
             items={actions}
             onSelect={(action) => (action === "ban" ? onToggleBan() : onRemove())}
-            class="relative hover:bg-taupe-700 data-[state=open]:bg-taupe-700"
+            class="relative hover:bg-taupe-800 data-[state=open]:bg-taupe-800"
         />
     {:else}
         <span></span>

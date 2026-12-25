@@ -2,6 +2,7 @@
     import Button from "#lib/components/ui/Button.svelte";
     import EmptyState from "#lib/components/ui/EmptyState.svelte";
     import Input from "#lib/components/ui/Input.svelte";
+    import { TABLE, TABLE_ROW } from "#lib/components/ui/table/card.js";
     import { TONE, TONE_TEXT } from "#lib/components/ui/tones.js";
     import { cn, formatDate } from "#lib/utils.js";
     import { Collapsible } from "@ark-ui/svelte/collapsible";
@@ -10,7 +11,7 @@
     import SolarShieldCheck from "~icons/solar/shield-check-bold-duotone";
     import SolarTrash from "~icons/solar/trash-bin-trash-bold-duotone";
     import PlayerName from "./PlayerName.svelte";
-    import { pts, signed, TABLE, TABLE_ROW, type StrikePlayer } from "./strikes";
+    import { pts, signed, type StrikePlayer } from "./strikes";
 
     let {
         players,

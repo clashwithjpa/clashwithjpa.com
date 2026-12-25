@@ -33,7 +33,7 @@
             <RawPopup placement="bottom-end" maxWidth="max-w-sm">
                 {#snippet trigger()}
                     <span
-                        class="flex rounded-lg px-2.5 py-1 text-xs {olderAwarded > 0
+                        class="flex rounded-lg px-2.5 py-1 text-xs transition-colors duration-200 {olderAwarded > 0
                             ? `${TONE.green} ${TONE_HOVER.green}`
                             : 'bg-taupe-800 text-taupe-300 hover:bg-taupe-700 hover:text-taupe-50'}"
                     >

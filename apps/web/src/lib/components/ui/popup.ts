@@ -14,7 +14,7 @@ export type Placement =
     | "right-start"
     | "right-end";
 
-export const POPUP = "pop-panel [--bar-end:1rem] [--bar-start:1rem] rounded-3xl bg-taupe-800 text-taupe-100 shadow-2xl shadow-black/40 outline-none";
+export const POPUP = "pop-panel rounded-3xl bg-taupe-800 text-taupe-100 shadow-2xl shadow-black/40 outline-none";
 export const OPTION =
     "flex cursor-pointer items-center gap-2 rounded-2xl px-3 py-2 text-sm text-taupe-200 transition-colors duration-150 outline-none select-none data-highlighted:bg-taupe-700 data-highlighted:text-taupe-50 data-disabled:cursor-not-allowed data-disabled:opacity-50";
 

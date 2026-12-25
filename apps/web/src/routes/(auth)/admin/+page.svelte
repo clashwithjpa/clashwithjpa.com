@@ -12,7 +12,7 @@
     import { VARIANT_TEXT, actionConfig, actorOf, createResolver, describeText, type AuditEntry, type AuditResolver } from "#lib/config/auditLog.js";
     import type { Role } from "#lib/config/roles.js";
     import { cn, formatDateTime, formatRelativeTime } from "#lib/utils.js";
-    import { cwlWarSize } from "#lib/utils/game.js";
+    import { CWL_CLAN_SIZE } from "#lib/utils/game.js";
     import {
         getAnalyticsAdminActivity,
         getAnalyticsAuditTrend,
@@ -483,13 +483,12 @@
                         {:else}
                             <ul class="flex flex-col gap-2 text-sm">
                                 {#each placedClans as clan (clan.tag)}
-                                    {const warSize = $derived(cwlWarSize(clan.count))}
                                     <li class={PLACEMENT_ROW} data-tip="{clan.name} · {clan.league}">
                                         <ClanBadge src={clan.badge} class="size-6" />
                                         <span class="truncate text-taupe-200">{clan.name}</span>
-                                        {@render bar(clan.count, warSize, clan.count >= warSize ? "bg-emerald-500" : "bg-sky-500")}
+                                        {@render bar(clan.count, CWL_CLAN_SIZE, clan.count >= CWL_CLAN_SIZE ? "bg-emerald-500" : "bg-sky-500")}
                                         <span class="text-right font-medium whitespace-nowrap text-taupe-100 tabular-nums">
-                                            {clan.count} <span class="font-normal text-taupe-500">/ {warSize}</span>
+                                            {clan.count} <span class="font-normal text-taupe-500">/ {CWL_CLAN_SIZE}</span>
                                         </span>
                                     </li>
                                 {/each}

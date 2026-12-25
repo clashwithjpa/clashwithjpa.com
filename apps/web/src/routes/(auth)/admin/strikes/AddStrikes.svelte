@@ -3,12 +3,13 @@
     import EmptyState from "#lib/components/ui/EmptyState.svelte";
     import Input from "#lib/components/ui/Input.svelte";
     import Select from "#lib/components/ui/Select.svelte";
+    import { rowTone } from "#lib/components/ui/table/card.js";
     import { cn } from "#lib/utils.js";
     import SolarArrowRight from "~icons/solar/arrow-right-linear";
     import SolarUsers from "~icons/solar/users-group-rounded-bold-duotone";
     import PlayerName from "./PlayerName.svelte";
     import PointsStepper from "./PointsStepper.svelte";
-    import { plural, rowTone, signed, type Draft, type Person, type StrikeRule } from "./strikes";
+    import { plural, signed, type Draft, type Person, type StrikeRule } from "./strikes";
 
     let { members, rules, onReview }: { members: Person[]; rules: StrikeRule[]; onReview: (drafts: Draft[]) => void } = $props();
 

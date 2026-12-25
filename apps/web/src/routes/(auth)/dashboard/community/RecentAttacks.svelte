@@ -1,6 +1,7 @@
 <script lang="ts">
     import Select from "#lib/components/ui/Select.svelte";
     import { TONE_TEXT } from "#lib/components/ui/tones.js";
+    import { overlayScrollbar } from "#lib/utils/overlayScrollbar.js";
     import { getCOCPlayerBattleLog, getUserAccounts } from "@repo/clashofclans-client";
     import { onMount } from "svelte";
     import SolarStarFilled from "~icons/solar/star-bold";
@@ -51,7 +52,7 @@
     });
 </script>
 
-<div class="flex flex-col gap-2">
+<div class="relative flex flex-col gap-2">
     {#if accounts.length > 1}
         <Select options={accounts} value={tag} onValueChange={loadAttacks} placeholder="Choose a linked account" />
     {:else if tag}
@@ -62,7 +63,7 @@
     {:else if issue}
         <p class="text-sm text-taupe-400">{issue}</p>
     {:else if attacks.length}
-        <div class="max-h-52 overflow-y-auto rounded-2xl bg-taupe-800 p-1.5">
+        <div {@attach overlayScrollbar} class="max-h-52 overflow-y-auto rounded-2xl bg-taupe-800 p-1.5">
             {#each attacks as attack, i (i)}
                 <button
                     type="button"

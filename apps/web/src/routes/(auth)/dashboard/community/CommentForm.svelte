@@ -10,6 +10,7 @@
     import { TONE_TEXT } from "#lib/components/ui/tones.js";
     import type { Role } from "#lib/config/roles.js";
     import { cn } from "#lib/utils.js";
+    import { overlayScrollbar } from "#lib/utils/overlayScrollbar.js";
     import { tick, untrack } from "svelte";
     import { z } from "zod";
     import SolarEye from "~icons/solar/eye-bold-duotone";
@@ -77,16 +78,21 @@
 
 {#snippet fields()}
     <form {@attach attach} method="POST" class="group/form flex min-w-0 flex-1 flex-col gap-2">
-        <Field {form} name="content" label={editing ? "Edit comment" : "Add a comment"} class="[&_label]:sr-only">
+        <Field {form} name="content" label={editing ? "Edit comment" : "Add a comment"} class="relative [&_label]:sr-only">
             {#snippet children(props)}
                 {#if previewing}
-                    <div class="max-h-96 min-h-10 overflow-y-auto rounded-2xl bg-taupe-800/50 px-4 py-2.5" aria-label="Preview">
+                    <div
+                        {@attach overlayScrollbar}
+                        class="max-h-96 min-h-10 overflow-y-auto rounded-2xl bg-taupe-800/50 px-4 py-2.5"
+                        aria-label="Preview"
+                    >
                         <Notes text={$values.content} gifs />
                     </div>
                 {/if}
                 <textarea
                     {...props}
                     bind:this={field}
+                    {@attach overlayScrollbar}
                     hidden={previewing}
                     bind:value={$values.content}
                     maxlength={MAX}

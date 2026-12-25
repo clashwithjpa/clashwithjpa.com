@@ -1,6 +1,6 @@
 <script lang="ts">
     import Avatar from "#lib/components/ui/Avatar.svelte";
-    import { TONE } from "#lib/components/ui/tones.js";
+    import { TONE, TONE_TEXT } from "#lib/components/ui/tones.js";
     import TownHall from "#lib/components/ui/TownHall.svelte";
     import {
         actionConfig,
@@ -113,7 +113,9 @@
             <TownHall level={resolved.account.townHall} class="size-8 shrink-0" />
         {:else}
             {const Icon = $derived(resolved ? ENTITY_ICONS[resolved.type] : SolarBot)}
-            <span class="grid size-8 shrink-0 place-items-center text-taupe-400"><Icon class="size-5.5" /></span>
+            <span class="grid size-8 shrink-0 place-items-center {TONE_TEXT[resolved?.type === 'api_key' && !resolved.gone ? 'green' : 'ghost']}">
+                <Icon class="size-5.5" />
+            </span>
         {/if}
         <span class="flex min-w-0 flex-1 flex-col">
             <span class={cn("truncate text-sm font-medium", resolved?.gone || resolved?.user?.ghost ? "text-taupe-400 italic" : "text-taupe-100")}>

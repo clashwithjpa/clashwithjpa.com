@@ -43,6 +43,7 @@
     import Tabs from "#lib/components/ui/Tabs.svelte";
     import { TONE_TEXT } from "#lib/components/ui/tones.js";
     import { toast } from "#lib/toast.js";
+    import { overlayScrollbar } from "#lib/utils/overlayScrollbar.js";
     import { compact } from "#lib/utils/viewport.svelte.js";
     import { PUBLIC_SERVER_URL } from "$app/env/public";
     import { beforeNavigate, goto } from "$app/navigation";
@@ -315,7 +316,11 @@
                 if (previewScroller) syncScroll(scroller, previewScroller, "editor");
             };
             scroller.addEventListener("scroll", onScroll, { passive: true });
-            detachScroll = () => scroller.removeEventListener("scroll", onScroll);
+            const removeBar = overlayScrollbar(scroller);
+            detachScroll = () => {
+                removeBar?.();
+                scroller.removeEventListener("scroll", onScroll);
+            };
         }
         return () => {
             detachScroll?.();
@@ -571,7 +576,7 @@
     {#if compact.current}
         <div class={["relative min-h-0 flex-1 overflow-hidden rounded-3xl bg-taupe-900", pane !== "write" && "hidden"]}>{@render writePane()}</div>
         {#if pane === "preview"}
-            <div class="min-h-0 flex-1 overflow-y-auto rounded-3xl bg-taupe-900 p-4 [--bar-end:1rem] [--bar-start:1rem]">{@render previewPane()}</div>
+            <div {@attach overlayScrollbar} class="min-h-0 flex-1 overflow-y-auto rounded-3xl bg-taupe-900 p-4">{@render previewPane()}</div>
         {/if}
     {:else}
         <Splitter.Root
@@ -593,7 +598,11 @@
                 ></div>
             </Splitter.ResizeTrigger>
             <Splitter.Panel id="preview" class="relative overflow-hidden rounded-3xl bg-taupe-900">
-                <div {@attach attachPreviewScroll} class="size-full overflow-y-auto p-5 [--bar-end:1rem] [--bar-start:1rem]">
+                <div
+                    {@attach attachPreviewScroll}
+                    {@attach overlayScrollbar}
+                    class="size-full overflow-y-auto p-5 [--bar-end:1rem] [--bar-start:1rem]"
+                >
                     {@render previewPane()}
                 </div>
             </Splitter.Panel>
@@ -628,6 +637,8 @@
     :global(.cm-scroller) {
         height: 100% !important;
         overflow: auto;
+        --bar-start: 1rem;
+        --bar-end: 1rem;
     }
 
     :global(.cm-cursor) {

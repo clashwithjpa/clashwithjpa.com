@@ -10,6 +10,7 @@
     import { TONE_TEXT } from "#lib/components/ui/tones.js";
     import type { Role } from "#lib/config/roles.js";
     import { cn } from "#lib/utils.js";
+    import { overlayScrollbar } from "#lib/utils/overlayScrollbar.js";
     import { plural, signed, type Draft, type Person, type SeasonMember } from "./strikes";
 
     let {
@@ -78,25 +79,27 @@
     onConfirm={() => onPost(request, { note: note.trim() || null, notify })}
 >
     <div class="flex flex-col gap-4">
-        <ul class="flex max-h-52 flex-col overflow-y-auto rounded-2xl bg-taupe-800 px-3.5 py-2 text-sm">
-            {#each rows as row (row.player.tag)}
-                <li class="flex items-center gap-3 py-1.5" data-avatar-host>
-                    {#if row.player.owner}
-                        {const owner = $derived(row.player.owner)}
-                        <Avatar src={owner.image} discordId={owner.discordId} role={(owner.role as Role) || "unverified"} size="xs" />
-                    {:else}
-                        <Avatar ghost size="xs" />
-                    {/if}
-                    <span class="flex min-w-0 flex-1 flex-col">
-                        <span class="truncate font-medium text-taupe-100">{row.player.name}</span>
-                        {#if row.what.length}<span class="text-xs text-taupe-400">{row.what.join(", ")}</span>{/if}
-                    </span>
-                    {#if row.points}
-                        <span class={cn("font-semibold tabular-nums", TONE_TEXT[row.points > 0 ? "red" : "green"])}>{signed(row.points)}</span>
-                    {/if}
-                </li>
-            {/each}
-        </ul>
+        <div class="relative">
+            <ul {@attach overlayScrollbar} class="flex max-h-52 flex-col overflow-y-auto rounded-2xl bg-taupe-800 px-3.5 py-2 text-sm">
+                {#each rows as row (row.player.tag)}
+                    <li class="flex items-center gap-3 py-1.5" data-avatar-host>
+                        {#if row.player.owner}
+                            {const owner = $derived(row.player.owner)}
+                            <Avatar src={owner.image} discordId={owner.discordId} role={(owner.role as Role) || "unverified"} size="xs" />
+                        {:else}
+                            <Avatar ghost size="xs" />
+                        {/if}
+                        <span class="flex min-w-0 flex-1 flex-col">
+                            <span class="truncate font-medium text-taupe-100">{row.player.name}</span>
+                            {#if row.what.length}<span class="text-xs text-taupe-400">{row.what.join(", ")}</span>{/if}
+                        </span>
+                        {#if row.points}
+                            <span class={cn("font-semibold tabular-nums", TONE_TEXT[row.points > 0 ? "red" : "green"])}>{signed(row.points)}</span>
+                        {/if}
+                    </li>
+                {/each}
+            </ul>
+        </div>
         {#key request}<NoteEditor label="Note" bind:value={note} max={500} placeholder="Optional" />{/key}
         <div class="flex items-center justify-between gap-4">
             <div class="flex min-w-0 flex-col gap-0.5">
@@ -108,7 +111,7 @@
                         <a
                             href={channelHref}
                             target="_blank"
-                            class="rounded-md text-taupe-200 underline decoration-taupe-500 underline-offset-2 outline-none hover:text-taupe-50 hover:decoration-taupe-200 focus-visible:ring-2 focus-visible:ring-taupe-400/70"
+                            class="rounded-md text-taupe-200 underline decoration-taupe-500 underline-offset-2 transition-colors duration-200 outline-none hover:text-taupe-50 hover:decoration-taupe-200 focus-visible:ring-2 focus-visible:ring-taupe-400/70"
                         >
                             Pick a strike log channel
                         </a> for this clan first.

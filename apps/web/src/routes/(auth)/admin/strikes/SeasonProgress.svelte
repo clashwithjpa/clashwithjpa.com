@@ -1,6 +1,7 @@
 <script lang="ts">
     import EmptyState from "#lib/components/ui/EmptyState.svelte";
     import Input from "#lib/components/ui/Input.svelte";
+    import { rowTone, TABLE, TABLE_HEAD, TABLE_ROW } from "#lib/components/ui/table/card.js";
     import Tabs from "#lib/components/ui/Tabs.svelte";
     import { TONE_TEXT } from "#lib/components/ui/tones.js";
     import { cn, formatRelativeTime, formatTimeLeft } from "#lib/utils.js";
@@ -8,7 +9,7 @@
     import SolarHourglass from "~icons/solar/hourglass-line-bold-duotone";
     import SolarShieldCheck from "~icons/solar/shield-check-bold-duotone";
     import PlayerName from "./PlayerName.svelte";
-    import { plural, rowTone, TABLE, TABLE_HEAD, TABLE_ROW, type Board, type SeasonMember } from "./strikes";
+    import { plural, type Board, type SeasonMember } from "./strikes";
 
     let { season, half = $bindable(), picked = $bindable() }: { season: Board["season"]; half: boolean; picked: string[] } = $props();
 

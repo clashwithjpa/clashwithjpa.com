@@ -11,6 +11,7 @@
     import TownHall from "#lib/components/ui/TownHall.svelte";
     import { toast } from "#lib/toast.js";
     import { cn, errorMessage } from "#lib/utils.js";
+    import { overlayScrollbar } from "#lib/utils/overlayScrollbar.js";
     import { PUBLIC_SERVER_URL } from "$app/env/public";
     import { Collapsible } from "@ark-ui/svelte/collapsible";
     import { FileUpload } from "@ark-ui/svelte/file-upload";
@@ -244,13 +245,14 @@
         </Field>
     {/if}
 
-    <Field {form} name="notesMarkdown" label="Notes">
+    <Field {form} name="notesMarkdown" label="Notes" class="relative">
         {#snippet children(props)}
             {#if showNotes}
                 <div class="min-h-32 rounded-2xl bg-taupe-800 px-4 py-2.5"><Notes text={$values.notesMarkdown || "Nothing written yet."} /></div>
             {:else}
                 <textarea
                     {...props}
+                    {@attach overlayScrollbar}
                     bind:value={$values.notesMarkdown}
                     maxlength={4000}
                     disabled={$submitting}

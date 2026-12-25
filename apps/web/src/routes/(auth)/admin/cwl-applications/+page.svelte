@@ -31,7 +31,7 @@
     import { loadGuildNicknames } from "#lib/discordNicknames.js";
     import { toast } from "#lib/toast.js";
     import { errorMessage, formatDate, formatDateTime } from "#lib/utils.js";
-    import { normalizeTag } from "#lib/utils/game.js";
+    import { CWL_CLAN_SIZE, normalizeTag } from "#lib/utils/game.js";
     import { details, listNames } from "#lib/utils/names.js";
     import { submitForm } from "#lib/utils/submitForm.js";
     import {
@@ -446,13 +446,12 @@
         rowSelection = {};
     }
 
-    const AUTO_SELECT_COUNT = 30;
-    function selectFirstUnassigned(count = AUTO_SELECT_COUNT) {
+    function selectFirstUnassigned() {
         if (!dataTable) return;
         const picked = dataTable
             .getDisplayedRows()
             .filter((a) => !a.assignedTo)
-            .slice(0, count);
+            .slice(0, CWL_CLAN_SIZE);
         if (picked.length === 0) {
             rowSelection = {};
             toast.info("No unassigned applications to select");
@@ -798,7 +797,7 @@
                     items={[
                         {
                             value: "select",
-                            label: `Select first ${AUTO_SELECT_COUNT} unassigned`,
+                            label: `Select first ${CWL_CLAN_SIZE} unassigned`,
                             icon: SolarChecklistMinimalistic,
                             disabled: unassignedCount === 0,
                         },

@@ -1,6 +1,7 @@
 <script lang="ts">
     import Dialog from "#lib/components/ui/Dialog.svelte";
     import Input from "#lib/components/ui/Input.svelte";
+    import { overlayScrollbar } from "#lib/utils/overlayScrollbar.js";
     import type { GetStrikeClansResponse } from "@repo/clashofclans-client";
     import SolarFlag from "~icons/solar/flag-bold-duotone";
     import { clanLabel, plural } from "./strikes";
@@ -49,11 +50,13 @@
     confirmDisabled={!picked.length}
     onConfirm={() => onCopy(picked)}
 >
-    <ul class="max-h-80 overflow-y-auto rounded-2xl bg-taupe-950/40">
-        {#if clans.length > 1}{@render row("All clans", all, () => (picked = all ? [] : clans.map((clan) => clan.tag)))}{/if}
-        {#each clans as clan (clan.tag)}
-            {const on = $derived(picked.includes(clan.tag))}
-            {@render row(clanLabel(clan), on, () => (picked = on ? picked.filter((tag) => tag !== clan.tag) : [...picked, clan.tag]), clan)}
-        {/each}
-    </ul>
+    <div class="relative">
+        <ul {@attach overlayScrollbar} class="max-h-80 overflow-y-auto rounded-2xl bg-taupe-950/40">
+            {#if clans.length > 1}{@render row("All clans", all, () => (picked = all ? [] : clans.map((clan) => clan.tag)))}{/if}
+            {#each clans as clan (clan.tag)}
+                {const on = $derived(picked.includes(clan.tag))}
+                {@render row(clanLabel(clan), on, () => (picked = on ? picked.filter((tag) => tag !== clan.tag) : [...picked, clan.tag]), clan)}
+            {/each}
+        </ul>
+    </div>
 </Dialog>

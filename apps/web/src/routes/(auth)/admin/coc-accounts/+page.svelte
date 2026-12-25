@@ -30,6 +30,7 @@
     import { toast } from "#lib/toast.js";
     import { cn, errorMessage } from "#lib/utils.js";
     import { details, listNames, lookupName } from "#lib/utils/names.js";
+    import { overlayScrollbar } from "#lib/utils/overlayScrollbar.js";
     import { submitForm } from "#lib/utils/submitForm.js";
     import { Clipboard } from "@ark-ui/svelte/clipboard";
     import {
@@ -748,10 +749,11 @@
                         {/each}
                     </ul>
                     <form {@attach pasteAttach} method="POST" class="flex flex-col gap-3">
-                        <Field form={pasteForm} name="json" label="Members.json">
+                        <Field form={pasteForm} name="json" label="Members.json" class="relative">
                             {#snippet children(props)}
                                 <textarea
                                     {...props}
+                                    {@attach overlayScrollbar}
                                     bind:value={$pasteValues.json}
                                     rows="4"
                                     placeholder={'[{ "tag": "#2PP0JCCL", "weight": 145000 }]'}

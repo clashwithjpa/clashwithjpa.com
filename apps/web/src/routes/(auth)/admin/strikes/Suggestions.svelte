@@ -3,13 +3,14 @@
     import EmptyState from "#lib/components/ui/EmptyState.svelte";
     import Icon from "#lib/components/ui/Icon.svelte";
     import Input from "#lib/components/ui/Input.svelte";
+    import { rowTone, TABLE, TABLE_HEAD, TABLE_ROW } from "#lib/components/ui/table/card.js";
     import { cn, formatRelativeTime } from "#lib/utils.js";
     import { slide } from "svelte/transition";
     import SolarEyeClosed from "~icons/solar/eye-closed-bold-duotone";
     import SolarShieldCheck from "~icons/solar/shield-check-bold-duotone";
     import PlayerName from "./PlayerName.svelte";
     import PointsStepper from "./PointsStepper.svelte";
-    import { rowTone, TABLE, TABLE_HEAD, TABLE_ROW, type Suggestion } from "./strikes";
+    import { type Suggestion } from "./strikes";
 
     let {
         groups,

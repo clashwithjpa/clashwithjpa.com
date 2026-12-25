@@ -6,10 +6,12 @@
     import PageHeader from "#lib/components/ui/PageHeader.svelte";
     import Select from "#lib/components/ui/Select.svelte";
     import Seo from "#lib/components/ui/Seo.svelte";
+    import { TABLE, TABLE_ROW } from "#lib/components/ui/table/card.js";
     import Tabs from "#lib/components/ui/Tabs.svelte";
     import { toast } from "#lib/toast.js";
     import { errorMessage } from "#lib/utils.js";
     import { listNames } from "#lib/utils/names.js";
+    import { overlayScrollbar } from "#lib/utils/overlayScrollbar.js";
     import { replaceState } from "$app/navigation";
     import { page } from "$app/state";
     import {
@@ -44,8 +46,6 @@
         clanLabel,
         plural,
         pts,
-        TABLE,
-        TABLE_ROW,
         type Board,
         type Draft,
         type StrikeConfig,
@@ -271,8 +271,8 @@
 
 <Seo title="Strikes" description="Give strikes and remind members who are behind" />
 
-<div class="flex size-full flex-col">
-    <div class="min-h-0 flex-1 scrollbar-gutter-stable overflow-auto p-4 lg:p-6 pointer-fine:pr-1.5 pointer-fine:lg:pr-3.5">
+<div class="relative flex size-full flex-col">
+    <div {@attach overlayScrollbar} class="min-h-0 flex-1 overflow-auto p-4 [--bar-end:1.25rem] [--bar-start:1.25rem] lg:p-6">
         <div class="@container flex min-w-0 flex-col gap-4">
             <PageHeader title="Strikes" subtitle="Check what the site found, then post it to the public page and Discord.">
                 {#snippet actions()}

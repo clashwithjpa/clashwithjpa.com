@@ -1,5 +1,6 @@
 <script lang="ts">
     import { cn } from "#lib/utils.js";
+    import { overlayScrollbar } from "#lib/utils/overlayScrollbar.js";
     import { Popover } from "@ark-ui/svelte/popover";
     import { Portal } from "@ark-ui/svelte/portal";
     import type { Snippet } from "svelte";
@@ -48,6 +49,7 @@
                         contentClass,
                     )}
                     {@attach away}
+                    {@attach overlayScrollbar}
                 >
                     {@render children()}
                 </Popover.Content>

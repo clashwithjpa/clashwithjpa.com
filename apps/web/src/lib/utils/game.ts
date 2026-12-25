@@ -18,8 +18,7 @@ export function warLeagueUrl(league: string) {
     return file ? `https://assets.clashk.ing/leagues/cwl/${file}.png` : null;
 }
 
-/** CWL wars are 15v15 or 30v30, so past 15 players a clan is filling a 30. */
-export const cwlWarSize = (placed: number) => (placed > 15 ? 30 : 15);
+export const CWL_CLAN_SIZE = 30;
 
 export const homeHeroes = (player: Player | null | undefined) => player?.heroes?.filter((hero) => hero.village === "home") ?? [];
 

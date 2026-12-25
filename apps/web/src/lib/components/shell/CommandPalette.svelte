@@ -5,6 +5,7 @@
     import { cn } from "#lib/utils.js";
     import { clearSiteCache } from "#lib/utils/cache.js";
     import { NAV_LINKS } from "#lib/utils/links.js";
+    import { overlayScrollbar } from "#lib/utils/overlayScrollbar.js";
     import { storage } from "#lib/utils/storage.svelte.js";
     import { goto } from "$app/navigation";
     import { page } from "$app/state";
@@ -122,7 +123,7 @@
                     value={[]}
                     bind:highlightedValue={highlighted}
                     onSelect={(details) => run(details.value)}
-                    class="flex min-h-0 flex-col"
+                    class="relative flex min-h-0 flex-col"
                 >
                     <label class="flex h-16 shrink-0 items-center gap-3 px-5">
                         <SolarMagnifer class="size-5.5 shrink-0 text-taupe-400" />
@@ -134,7 +135,10 @@
                             class="h-full w-full border-0 bg-transparent p-0 text-base text-taupe-50 shadow-none outline-none placeholder:text-taupe-500 focus:ring-0"
                         />
                     </label>
-                    <Listbox.Content class="max-h-[min(26rem,60dvh)] overflow-y-auto overscroll-contain px-2 pb-2 outline-none">
+                    <Listbox.Content
+                        {@attach overlayScrollbar}
+                        class="max-h-[min(26rem,60dvh)] overflow-y-auto overscroll-contain px-2 pb-2 outline-none"
+                    >
                         {#each groups as [name, items] (name)}
                             <Listbox.ItemGroup id={name}>
                                 <Listbox.ItemGroupLabel class="px-3 pt-2 pb-1 text-xs font-medium text-taupe-500">{name}</Listbox.ItemGroupLabel>

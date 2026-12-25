@@ -6,6 +6,7 @@
     import type { ManagedUser } from "#lib/components/UserPanel.svelte";
     import { cn } from "#lib/utils.js";
     import { noClanText } from "#lib/utils/game.js";
+    import { overlayScrollbar } from "#lib/utils/overlayScrollbar.js";
 
     let { accounts }: { accounts: NonNullable<ManagedUser["accounts"]> } = $props();
 
@@ -29,7 +30,7 @@
         <span class="font-semibold text-taupe-50">{accounts.length} {accounts.length === 1 ? "account" : "accounts"}</span>
         {#if external}<span class={TONE_TEXT.purple}>{external} external</span>{/if}
     </div>
-    <ul class="flex max-h-72 flex-col gap-1 overflow-y-auto overscroll-contain p-1.5 pt-0 [--bar-start:0px]">
+    <ul {@attach overlayScrollbar} class="flex max-h-72 flex-col gap-1 overflow-y-auto overscroll-contain p-1.5 pt-0 [--bar-end:1rem]">
         {#each accounts as account (account.tag)}
             <li class={cn("flex h-12 shrink-0 items-center gap-2.5 rounded-2xl px-3", account.isExternal && "bg-violet-500/15")}>
                 <TownHall level={account.townHall} class="size-8" />

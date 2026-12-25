@@ -18,7 +18,7 @@
     import { jobs } from "#lib/jobs.svelte.js";
     import { toast } from "#lib/toast.js";
     import { cn, errorMessage } from "#lib/utils.js";
-    import { cwlWarSize, warLeagueUrl } from "#lib/utils/game.js";
+    import { CWL_CLAN_SIZE, warLeagueUrl } from "#lib/utils/game.js";
     import {
         createAdminCwlClan,
         deleteAdminCwlClan,
@@ -320,7 +320,6 @@
                     <div class="card-grid gap-3 [--card-min:19rem]">
                         {#each group.clans as clan, i (clan.cocClanTag)}
                             {const placed = $derived(clan.townHalls.reduce((n, t) => n + t.count, 0))}
-                            {const warSize = $derived(cwlWarSize(placed))}
                             {const others = $derived(clan.townHalls.slice(SHOWN_LEVELS))}
                             <article
                                 class="stagger-card flex min-w-0 flex-col gap-3.5 overflow-hidden rounded-3xl bg-taupe-900 p-4"
@@ -373,16 +372,16 @@
                                                 {#if others.length}<OtherTownHalls townHalls={others} />{/if}
                                             </div>
                                             <span class="shrink-0 font-medium text-taupe-100">
-                                                {placed} <span class="font-normal text-taupe-400">/ {warSize} placed</span>
+                                                {placed} <span class="font-normal text-taupe-400">/ {CWL_CLAN_SIZE} placed</span>
                                             </span>
                                         </div>
                                         <div class="h-1.5 overflow-hidden rounded-full bg-taupe-800">
                                             <div
                                                 class={cn(
                                                     "h-full rounded-full transition-[width,background-color] duration-300 ease-smooth",
-                                                    placed >= warSize ? "bg-emerald-500" : "bg-sky-500",
+                                                    placed >= CWL_CLAN_SIZE ? "bg-emerald-500" : "bg-sky-500",
                                                 )}
-                                                style:width="{Math.min(1, placed / warSize) * 100}%"
+                                                style:width="{Math.min(1, placed / CWL_CLAN_SIZE) * 100}%"
                                             ></div>
                                         </div>
                                     </div>

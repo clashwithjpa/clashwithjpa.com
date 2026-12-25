@@ -1,5 +1,6 @@
 <script lang="ts">
     import Button from "#lib/components/ui/Button.svelte";
+    import { rowTone, TABLE, TABLE_HEAD, TABLE_ROW } from "#lib/components/ui/table/card.js";
     import { cn, formatRelativeTime } from "#lib/utils.js";
     import { Collapsible } from "@ark-ui/svelte/collapsible";
     import { slide } from "svelte/transition";
@@ -7,7 +8,7 @@
     import SolarEyeClosed from "~icons/solar/eye-closed-bold-duotone";
     import SolarUndo from "~icons/solar/undo-left-round-linear";
     import PlayerName from "./PlayerName.svelte";
-    import { rowTone, TABLE, TABLE_HEAD, TABLE_ROW, type Suggestion } from "./strikes";
+    import { type Suggestion } from "./strikes";
 
     let { groups, onRestore }: { groups: Suggestion[]; onRestore: (group: Suggestion, keys: string[]) => void } = $props();
 

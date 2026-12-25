@@ -7,6 +7,7 @@
     import { tapAway } from "#lib/components/ui/tapAway.js";
     import { TONE_TEXT } from "#lib/components/ui/tones.js";
     import { cn } from "#lib/utils.js";
+    import { overlayScrollbar } from "#lib/utils/overlayScrollbar.js";
     import { Menu } from "@ark-ui/svelte/menu";
     import { Portal } from "@ark-ui/svelte/portal";
     import type { GetStrikeClansResponse } from "@repo/clashofclans-client";
@@ -167,6 +168,7 @@
                             <Menu.Content
                                 class={cn(POPUP, "z-9999 max-h-(--available-height) w-80 max-w-[calc(100vw-1rem)] overflow-y-auto p-1.5")}
                                 {@attach away}
+                                {@attach overlayScrollbar}
                             >
                                 {@render option("own", "Your own rule", "You pick who gets it when adding strikes.")}
                                 {#each missing as rule (rule.id)}{@render option(rule.id, rule.label, about(rule.check!), true)}{/each}

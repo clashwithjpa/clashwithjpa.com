@@ -7,6 +7,7 @@
 
 <script lang="ts">
     import { cn } from "#lib/utils.js";
+    import { overlayScrollbar } from "#lib/utils/overlayScrollbar.js";
     import { createListCollection } from "@ark-ui/svelte/collection";
     import { Combobox } from "@ark-ui/svelte/combobox";
     import { Portal } from "@ark-ui/svelte/portal";
@@ -172,6 +173,7 @@
                         popup.layer,
                     )}
                     {@attach away}
+                    {@attach overlayScrollbar}
                 >
                     {#each matches as option (option.value)}
                         <Combobox.Item item={option} class={OPTION}>

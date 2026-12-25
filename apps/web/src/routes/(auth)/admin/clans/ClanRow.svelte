@@ -6,7 +6,7 @@
     export type LiveClan = GetCocClanResponse["data"]["clan"] | null | undefined;
 
     export const ROW =
-        "grid grid-cols-[minmax(0,1fr)_3.5rem_2.25rem] items-center justify-between gap-x-3 @md:grid-cols-[minmax(0,1fr)_7rem_2.25rem] @md:gap-x-4 gap-y-2 py-2.5 pr-1.5 pl-3 @4xl:grid-cols-[minmax(0,17rem)_9rem_8.5rem_4.5rem_5.5rem_5.5rem_2.25rem]";
+        "grid grid-cols-[minmax(0,1fr)_3.5rem_2.25rem] items-center gap-x-3 border-b border-taupe-900 @md:grid-cols-[minmax(0,1fr)_7rem_2.25rem] @md:gap-x-4 gap-y-2 px-3 py-2.5 @4xl:h-14 @4xl:grid-cols-[minmax(0,2fr)_minmax(8rem,1.1fr)_minmax(8.5rem,1.2fr)_minmax(4.5rem,0.8fr)_minmax(5.5rem,0.8fr)_minmax(5.5rem,0.8fr)_2.25rem] @4xl:gap-x-6 @4xl:py-0";
     export const DETAILS = "order-last col-span-full flex min-h-5 flex-wrap items-center gap-x-3.5 gap-y-1 @md:pl-12 @4xl:contents";
 
     export const MAX_MEMBERS = 50;
@@ -44,12 +44,12 @@
 <!-- The button below is the keyboard way in. This catches clicks on parts with a tooltip. -->
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
 <li
-    class={cn(ROW, "relative cursor-pointer rounded-2xl transition-colors duration-150 hover:bg-taupe-800", selected && "bg-taupe-800")}
+    class={cn(ROW, "relative cursor-pointer transition-colors duration-150 hover:bg-taupe-900", selected && "bg-taupe-900")}
     onclick={(e) => !(e.target as Element).closest("button") && onOpen()}
 >
     <button
         type="button"
-        class="absolute inset-0 cursor-pointer rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-taupe-400/70 focus-visible:ring-inset"
+        class="absolute inset-0 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-taupe-400/70 focus-visible:ring-inset"
         aria-label="Edit {name}"
         aria-pressed={selected}
         onclick={onOpen}
@@ -77,7 +77,7 @@
         </div>
     </div>
 
-    <div class="pointer-events-none flex min-w-0 flex-col gap-1.5">
+    <div class="pointer-events-none flex max-w-48 min-w-0 flex-col gap-1.5">
         {#if live}
             {const full = $derived(live.members >= MAX_MEMBERS)}
             <div class="flex items-baseline justify-between gap-2 text-xs">
@@ -86,7 +86,7 @@
                     {full ? "Full" : `${MAX_MEMBERS - live.members} open`}
                 </span>
             </div>
-            <div class="h-1 w-full overflow-hidden rounded-full bg-taupe-700">
+            <div class="h-1 w-full overflow-hidden rounded-full bg-taupe-800">
                 <div
                     class="h-full rounded-full {full ? 'bg-taupe-500' : 'bg-emerald-500'}"
                     style:width="{(Math.min(live.members, MAX_MEMBERS) / MAX_MEMBERS) * 100}%"

@@ -37,7 +37,9 @@
 {:else}
     <RawPopup class="-ml-2" contentClass="p-2" maxWidth="max-w-xs" label="{stars} stars, show attacks">
         {#snippet trigger()}
-            <span class="flex items-center gap-1 rounded-xl px-2 py-1 text-sm font-medium text-taupe-100 tabular-nums hover:bg-taupe-800">
+            <span
+                class="flex items-center gap-1 rounded-xl px-2 py-1 text-sm font-medium text-taupe-100 tabular-nums transition-colors duration-200 hover:bg-taupe-800"
+            >
                 <SolarStar class="size-3.5 text-amber-400" />
                 {stars}
             </span>

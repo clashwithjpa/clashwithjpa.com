@@ -25,8 +25,6 @@
 
 @layer base {
     html[data-app] * {
-        --bar-start: 0.25rem;
-        --bar-end: 0.25rem;
         corner-shape: superellipse(1.4);
     }
     html[data-app] .rounded-full {
@@ -333,67 +331,29 @@ body {
     [data-overlay-scrollbar]::-webkit-scrollbar {
         display: none;
     }
+
+    ::-webkit-scrollbar {
+        @apply h-2 w-2;
+    }
+    ::-webkit-scrollbar-track,
+    ::-webkit-scrollbar-corner {
+        background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+        background-color: var(--color-taupe-700);
+        border-radius: 9999px;
+    }
 }
 
-::-webkit-scrollbar {
-    @apply h-0 w-0 md:h-2 md:w-2;
-}
-::-webkit-scrollbar-track,
-::-webkit-scrollbar-corner {
-    background: transparent;
-}
-::-webkit-scrollbar-thumb {
-    background-color: var(--color-taupe-700);
-    border-radius: 9999px;
-}
-
-/* Scrollbar parts can't transition, so the scroller's color does. Not inherited, or every row restyles each frame. */
-@property --bar-color {
-    syntax: "<color>";
+@property --bar-start {
+    syntax: "<length>";
     inherits: false;
-    initial-value: transparent;
+    initial-value: 0px;
 }
-@layer base {
-    html[data-app] :is(.overflow-auto, .overflow-y-auto, .overflow-x-auto) {
-        --bar-color: transparent;
-        transition: --bar-color 600ms ease-in-out 200ms;
-    }
-    html[data-app] :is(.overflow-auto, .overflow-y-auto, .overflow-x-auto):is(:hover, :focus-visible, [data-scrolling]) {
-        --bar-color: var(--color-taupe-600);
-        transition: --bar-color 200ms ease-out;
-    }
-    html[data-app] :is(.overflow-auto, .overflow-y-auto, .overflow-x-auto)[data-bar-hover] {
-        --bar-color: var(--color-taupe-400);
-    }
-}
-@media (pointer: fine) {
-    html[data-app] ::-webkit-scrollbar {
-        width: 0.625rem;
-        height: 0.625rem;
-    }
-}
-html[data-app] ::-webkit-scrollbar-track:vertical {
-    margin-block: var(--bar-start) var(--bar-end);
-}
-html[data-app] ::-webkit-scrollbar-track:horizontal {
-    margin-inline: var(--bar-end);
-}
-html[data-app] ::-webkit-scrollbar-thumb {
-    min-width: 2.5rem;
-    min-height: 2.5rem;
-    border: 2px solid transparent;
-    --bar-color: inherit;
-    background-color: var(--bar-color);
-    background-clip: content-box;
-}
-/* Firefox only. In Chromium these would switch off the rules above. */
-@supports not selector(::-webkit-scrollbar) {
-    @layer base {
-        html[data-app] * {
-            scrollbar-width: thin;
-            scrollbar-color: var(--color-taupe-600) transparent;
-        }
-    }
+@property --bar-end {
+    syntax: "<length>";
+    inherits: false;
+    initial-value: 0px;
 }
 
 @property --fade-l {

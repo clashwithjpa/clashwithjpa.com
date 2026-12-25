@@ -1,6 +1,7 @@
 <script lang="ts">
     import Button from "#lib/components/ui/Button.svelte";
     import { cn } from "#lib/utils.js";
+    import { overlayScrollbar } from "#lib/utils/overlayScrollbar.js";
     import type { Attachment } from "svelte/attachments";
     import { cubicOut, quintOut } from "svelte/easing";
     import { prefersReducedMotion } from "svelte/motion";
@@ -41,7 +42,7 @@
             {#key panel.key}
                 <!-- The old details stay underneath until the new ones have faded in over them. -->
                 <div class="absolute inset-0 z-1 flex flex-col bg-taupe-900 inert:z-0" in:fade={motion(240)} out:fade={{ delay: 240, duration: 0 }}>
-                    <header class="flex shrink-0 gap-3 pt-3 pr-14 pl-3 pointer-fine:pr-16.5" data-avatar-host>
+                    <header class="flex shrink-0 gap-3 pt-3 pr-14 pl-3" data-avatar-host>
                         {@render panel.lead?.()}
                         <div class="flex min-h-9 min-w-0 flex-1 flex-col justify-center gap-0.5">
                             {#if panel.title}
@@ -56,7 +57,7 @@
                             {/if}
                         </div>
                     </header>
-                    <div class="min-h-0 flex-1 scrollbar-gutter-stable overflow-x-hidden overflow-y-auto px-3 pt-4 pb-3">
+                    <div {@attach overlayScrollbar} class="min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-3 pt-4 pb-3">
                         {@render panel.content()}
                     </div>
                 </div>
@@ -64,7 +65,7 @@
             <Button
                 size="icon"
                 variant="ghost"
-                class="absolute top-3 right-3 z-2 pointer-fine:right-5.5"
+                class="absolute top-3 right-3 z-2"
                 aria-label={depth ? `Back to ${panels[depth - 1]?.title ?? "the last panel"}` : "Close panel"}
                 onclick={() => sidePanel.closeFrom(depth)}
                 {@attach depth > 0 && takeFocus}

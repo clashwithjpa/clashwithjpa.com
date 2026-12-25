@@ -13,6 +13,7 @@
     import RawPopup from "#lib/components/ui/RawPopup.svelte";
     import Select from "#lib/components/ui/Select.svelte";
     import Seo from "#lib/components/ui/Seo.svelte";
+    import { rowTone, TABLE, TABLE_HEAD, TABLE_ROW } from "#lib/components/ui/table/card.js";
     import { TONE, TONE_HOVER, TONE_TEXT, type Tone } from "#lib/components/ui/tones.js";
     import Tooltip from "#lib/components/ui/Tooltip.svelte";
     import UserCombobox, { type ComboboxUser } from "#lib/components/ui/UserCombobox.svelte";
@@ -254,7 +255,7 @@
 </script>
 
 {#snippet rowSkeleton(i: number)}
-    <div class="flex h-13 items-center gap-3.5 px-3">
+    <div class={cn(TABLE_ROW, "min-h-13")}>
         <div class="size-8 shrink-0 skeleton rounded-full"></div>
         <div class="h-3.5 w-16 skeleton"></div>
         <div class="-ml-2 h-3.5 skeleton" style:width="{25 + ((i * 17) % 5) * 7}%"></div>
@@ -352,13 +353,11 @@
     {/if}
 
     {#if loading && entries.length === 0}
-        <div class="flex flex-col gap-5" aria-busy="true">
+        <div class="flex flex-col gap-3" aria-busy="true">
             {#each [6, 4] as rows, g (g)}
-                <section class="flex flex-col gap-2">
-                    <div class="flex h-5 items-center px-3"><div class="h-3.5 w-20 skeleton"></div></div>
-                    <div class="rounded-3xl bg-taupe-900 p-1.5">
-                        {#each { length: rows }, i (i)}{@render rowSkeleton(i + g * 7)}{/each}
-                    </div>
+                <section class={TABLE}>
+                    <div class={TABLE_HEAD}><div class="h-3.5 w-20 skeleton"></div></div>
+                    {#each { length: rows }, i (i)}{@render rowSkeleton(i + g * 7)}{/each}
                 </section>
             {/each}
         </div>
@@ -373,55 +372,54 @@
             <EmptyState icon={SolarHistory} title="Nothing recorded yet" />
         {/if}
     {:else}
-        <div class={cn("flex flex-col gap-5 transition-opacity duration-200", loading && "opacity-60")}>
+        <div class={cn("flex flex-col gap-3 transition-opacity duration-200", loading && "opacity-60")}>
             {#each groups as group (group.entries[0]!.id)}
-                <section class="flex flex-col gap-2">
-                    <h2 class="px-3 text-sm font-medium text-taupe-400">{group.label}</h2>
-                    <div class="rounded-3xl bg-taupe-900 p-1.5">
-                        {#each group.entries as entry (entry.id)}
-                            <!-- Not a <button>, it holds other triggers. -->
-                            <div
-                                role="button"
-                                tabindex="0"
-                                class={cn(
-                                    "flex min-h-13 cursor-pointer items-center gap-3.5 rounded-2xl px-3 py-2 transition-colors duration-150 outline-none hover:bg-taupe-800 focus-visible:ring-2 focus-visible:ring-taupe-400/70",
-                                    openId === entry.id && "bg-taupe-800",
-                                )}
-                                onclick={() => openEvent(entry)}
-                                onkeydown={(e: KeyboardEvent) => {
-                                    if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) {
-                                        e.preventDefault();
-                                        openEvent(entry);
-                                    }
-                                }}
-                            >
-                                <AuditActorAvatar {entry} {resolver} />
-                                <p class="line-clamp-2 min-w-0 flex-1 text-sm leading-5 text-taupe-300 @2xl:line-clamp-1">
-                                    {#if entry.actorId}
-                                        <AuditMention entity={{ type: "user", id: entry.actorId }} {resolver} nameOnly />
-                                    {:else}
-                                        <span class="font-medium text-taupe-50">System</span>
-                                    {/if}
-                                    <AuditSentence segments={describe(entry)} {resolver} />
-                                </p>
-                                <span class="flex shrink-0 items-center gap-2 text-xs text-taupe-400 tabular-nums">
-                                    {#if entry.context?.impersonatorId && entry.context.impersonatorId !== entry.actorId}
-                                        <Tooltip title="Done by someone impersonating them" placement="top">
-                                            <SolarIncognito class="size-4 {TONE_TEXT.purple}" aria-label="Impersonated" />
-                                        </Tooltip>
-                                    {/if}
-                                    {#if entry.source === "api"}
-                                        <Tooltip title="Through the API key {entry.apiKeyName ?? 'unnamed'}" placement="top">
-                                            <SolarKey class="size-4" aria-label="Through an API key" />
-                                        </Tooltip>
-                                    {/if}
-                                    <time datetime={new Date(entry.createdAt).toISOString()} data-tip={formatDateTime(entry.createdAt)}>
-                                        {timeFmt.format(new Date(entry.createdAt))}
-                                    </time>
-                                </span>
-                            </div>
-                        {/each}
-                    </div>
+                <section class={TABLE}>
+                    <h2 class={cn(TABLE_HEAD, "text-sm font-semibold text-taupe-50")}>{group.label}</h2>
+                    {#each group.entries as entry (entry.id)}
+                        <!-- Not a <button>, it holds other triggers. -->
+                        <div
+                            role="button"
+                            tabindex="0"
+                            class={cn(
+                                TABLE_ROW,
+                                "min-h-13 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-taupe-400/70 focus-visible:ring-inset",
+                                rowTone(openId === entry.id),
+                            )}
+                            onclick={() => openEvent(entry)}
+                            onkeydown={(e: KeyboardEvent) => {
+                                if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) {
+                                    e.preventDefault();
+                                    openEvent(entry);
+                                }
+                            }}
+                        >
+                            <AuditActorAvatar {entry} {resolver} />
+                            <p class="line-clamp-2 min-w-0 flex-1 text-sm leading-5 text-taupe-300 @2xl:line-clamp-1">
+                                {#if entry.actorId}
+                                    <AuditMention entity={{ type: "user", id: entry.actorId }} {resolver} nameOnly />
+                                {:else}
+                                    <span class="font-medium text-taupe-50">System</span>
+                                {/if}
+                                <AuditSentence segments={describe(entry)} {resolver} />
+                            </p>
+                            <span class="flex shrink-0 items-center gap-2 text-xs text-taupe-400 tabular-nums">
+                                {#if entry.context?.impersonatorId && entry.context.impersonatorId !== entry.actorId}
+                                    <Tooltip title="Done by someone impersonating them" placement="top">
+                                        <SolarIncognito class="size-4 {TONE_TEXT.purple}" aria-label="Impersonated" />
+                                    </Tooltip>
+                                {/if}
+                                {#if entry.source === "api"}
+                                    <Tooltip title="Through the API key {entry.apiKeyName ?? 'unnamed'}" placement="top">
+                                        <SolarKey class="size-4 {TONE_TEXT.green}" aria-label="Through an API key" />
+                                    </Tooltip>
+                                {/if}
+                                <time datetime={new Date(entry.createdAt).toISOString()} data-tip={formatDateTime(entry.createdAt)}>
+                                    {timeFmt.format(new Date(entry.createdAt))}
+                                </time>
+                            </span>
+                        </div>
+                    {/each}
                 </section>
             {/each}
 
@@ -429,7 +427,7 @@
                 <Button class="self-center" onclick={() => load(true)}><SolarRefresh class="size-4.5" />Try again</Button>
             {:else if entries.length < total}
                 {#if !loadingMore}<div {@attach infiniteScroll(() => load(true))}></div>{/if}
-                <div class="rounded-3xl bg-taupe-900 p-1.5" aria-busy="true">
+                <div class={TABLE} aria-busy="true">
                     {#each { length: 3 }, i (i)}{@render rowSkeleton(i)}{/each}
                 </div>
             {/if}

@@ -5,12 +5,12 @@
     import Button from "#lib/components/ui/Button.svelte";
     import EmptyState from "#lib/components/ui/EmptyState.svelte";
     import Input from "#lib/components/ui/Input.svelte";
-    import ListHeader from "#lib/components/ui/ListHeader.svelte";
     import PageHeader from "#lib/components/ui/PageHeader.svelte";
     import { roleOptions } from "#lib/components/ui/RoleBadge.svelte";
     import Select from "#lib/components/ui/Select.svelte";
     import Seo from "#lib/components/ui/Seo.svelte";
     import { InfiniteRows } from "#lib/components/ui/table/infinite.svelte.js";
+    import ListTable from "#lib/components/ui/table/ListTable.svelte";
     import UserPanel, { type ManagedUser, type UserChange } from "#lib/components/UserPanel.svelte";
     import { loadGuildNicknames } from "#lib/discordNicknames.js";
     import { toast } from "#lib/toast.js";
@@ -289,27 +289,25 @@
         {/if}
     </div>
 
-    <div
-        bind:this={scroller}
-        bind:clientHeight={viewHeight}
-        onscroll={() => (scrollTop = scroller?.scrollTop ?? 0)}
-        class="min-h-0 flex-1 scroll-pt-12 overflow-y-auto px-4 pb-4 [--bar-end:1.25rem] lg:px-6 lg:pb-6"
+    <ListTable
+        row={ROW}
+        headerClass="hidden @3xl:block"
+        class="@3xl:[--bar-start:3rem]"
+        busy={list.loading}
+        bind:scroller
+        bind:viewHeight
+        bind:scrollTop
     >
+        {#snippet header()}
+            <span>User</span>
+            <span>Accounts</span>
+            <span>Discord</span>
+            <span>Strikes</span>
+            <span class="hidden @5xl:block">Server nickname</span>
+            <span>Last active</span>
+        {/snippet}
         {#if list.rows.length > 0 || list.loading}
-            <div
-                class={cn(
-                    "@container rounded-3xl bg-taupe-900 p-1.5 transition-opacity duration-200",
-                    restarting && list.rows.length > 0 && "opacity-60",
-                )}
-            >
-                <ListHeader row={ROW} class="hidden @3xl:block">
-                    <span>User</span>
-                    <span>Accounts</span>
-                    <span>Discord</span>
-                    <span>Strikes</span>
-                    <span class="hidden @5xl:block">Server nickname</span>
-                    <span>Last active</span>
-                </ListHeader>
+            <div class={cn("transition-opacity duration-200", restarting && list.rows.length > 0 && "opacity-60")}>
                 {#if list.rows.length > 0}
                     <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
                     <ul
@@ -353,7 +351,7 @@
                 {#if filtered}<Button onclick={clearFilters}>Clear filters</Button>{/if}
             </EmptyState>
         {/if}
-    </div>
+    </ListTable>
 </div>
 
 <UserPanel

@@ -15,7 +15,7 @@
     class={cn("flex min-w-0", className)}
 >
     <Clipboard.Trigger
-        class="group/copy flex min-w-0 cursor-pointer items-center gap-1 rounded-md font-mono text-xs text-taupe-400 outline-none hover:text-taupe-100 focus-visible:ring-2 focus-visible:ring-taupe-400/70"
+        class="group/copy flex min-w-0 cursor-pointer items-center gap-1 rounded-md font-mono text-xs text-taupe-400 transition-colors duration-200 outline-none hover:text-taupe-100 focus-visible:ring-2 focus-visible:ring-taupe-400/70"
     >
         <span class="truncate">{value}</span>
         <Clipboard.Context>

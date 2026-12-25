@@ -15,6 +15,7 @@
     import Avatar from "#lib/components/ui/Avatar.svelte";
     import Spinner from "#lib/components/ui/Spinner.svelte";
     import { cn } from "#lib/utils.js";
+    import { overlayScrollbar } from "#lib/utils/overlayScrollbar.js";
     import { createListCollection } from "@ark-ui/svelte/collection";
     import { Combobox } from "@ark-ui/svelte/combobox";
     import { Portal } from "@ark-ui/svelte/portal";
@@ -141,6 +142,7 @@
                     popup.layer,
                 )}
                 {@attach away}
+                {@attach overlayScrollbar}
             >
                 {#each items as user (user.id)}
                     <Combobox.Item item={user} class={cn(OPTION, "gap-3")}>

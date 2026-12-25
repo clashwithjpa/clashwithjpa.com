@@ -4,6 +4,7 @@
     import Input from "#lib/components/ui/Input.svelte";
     import RawPopup from "#lib/components/ui/RawPopup.svelte";
     import { cn } from "#lib/utils.js";
+    import { overlayScrollbar } from "#lib/utils/overlayScrollbar.js";
     import type { Column } from "@tanstack/svelte-table";
     import SolarFilterFilled from "~icons/solar/filter-bold";
     import SolarFilter from "~icons/solar/filter-linear";
@@ -61,19 +62,21 @@
         {#if options.length > 8}
             <Input type="search" placeholder="Search…" bind:value={search} />
         {/if}
-        <div class="-mr-2 flex max-h-72 flex-col overflow-y-auto pr-2 pointer-fine:pr-0">
-            {#each visible as option (option.value)}
-                <label class="flex cursor-pointer items-center gap-2 rounded-xl px-2 py-1.5 transition-colors hover:bg-taupe-700/40">
-                    <Input type="checkbox" checked={selected.includes(option.value)} onchange={() => toggle(option.value)} />
-                    {#if option.image}<img src={option.image} alt="" class="size-5 shrink-0 object-contain" loading="lazy" />{/if}
-                    <span class={cn("min-w-0 flex-1 truncate", option.value === "" ? "text-taupe-400 italic" : "text-taupe-200")}>
-                        {option.label}
-                    </span>
-                    <span class="shrink-0 text-xs text-taupe-500">{option.count}</span>
-                </label>
-            {:else}
-                <p class="py-2 text-center text-taupe-400">No matches</p>
-            {/each}
+        <div class="relative -mr-2">
+            <div {@attach overlayScrollbar} class="flex max-h-72 flex-col overflow-y-auto pr-2">
+                {#each visible as option (option.value)}
+                    <label class="flex cursor-pointer items-center gap-2 rounded-xl px-2 py-1.5 transition-colors hover:bg-taupe-700/40">
+                        <Input type="checkbox" checked={selected.includes(option.value)} onchange={() => toggle(option.value)} />
+                        {#if option.image}<img src={option.image} alt="" class="size-5 shrink-0 object-contain" loading="lazy" />{/if}
+                        <span class={cn("min-w-0 flex-1 truncate", option.value === "" ? "text-taupe-400 italic" : "text-taupe-200")}>
+                            {option.label}
+                        </span>
+                        <span class="shrink-0 text-xs text-taupe-500">{option.count}</span>
+                    </label>
+                {:else}
+                    <p class="py-2 text-center text-taupe-400">No matches</p>
+                {/each}
+            </div>
         </div>
         <div class="flex items-center justify-between gap-2 px-1">
             <span class="text-xs text-taupe-400">{selected.length ? `${selected.length} selected` : "Showing all"}</span>
