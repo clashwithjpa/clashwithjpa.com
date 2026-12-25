@@ -10,12 +10,9 @@
             opacity 0.2s ease-out,
             visibility 0.2s;
     }
-    /* The auth layout sets data-booting until the session loads, or its panel would flash empty. */
-    body:has(#app):not(:has([data-booting])) #ls {
+    body:has(#app) #ls {
         opacity: 0;
         visibility: hidden;
-    }
-    body:has(#app) #ls {
         pointer-events: none;
     }
     #ls div {
@@ -26,7 +23,7 @@
         overflow: hidden;
         border: 2px solid #000;
         border-radius: 9px;
-        background: #292524;
+        background: #2b2422;
         animation: ls-in 0.2s 0.15s ease-out both;
     }
     #ls i {

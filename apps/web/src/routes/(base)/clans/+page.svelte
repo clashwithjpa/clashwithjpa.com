@@ -99,7 +99,7 @@
                 <div class="flex flex-col items-center gap-3 py-16 text-center">
                     <Icon name="labels/attacks" class="size-14 opacity-60 grayscale" />
                     <p class="font-coc text-xl font-bold text-white text-outline">The scouts couldn't reach the clans</p>
-                    <p class="font-coc text-sm text-stone-400">Live clan data is offline. Try again in a moment.</p>
+                    <p class="font-coc text-sm text-taupe-400">Live clan data is offline. Try again in a moment.</p>
                 </div>
             {:else if !shown.length}
                 <div class="flex flex-col items-center gap-3 py-16 text-center">
@@ -115,7 +115,7 @@
             {/if}
 
             {#if missing > 0 && clans.length}
-                <p class="mt-5 text-center font-coc text-xs text-stone-500">
+                <p class="mt-5 text-center font-coc text-xs text-taupe-500">
                     {missing === 1 ? "1 clan" : `${missing} clans`} couldn't be scouted right now.
                 </p>
             {/if}

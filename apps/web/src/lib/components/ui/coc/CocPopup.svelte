@@ -15,6 +15,7 @@
         class: className = "",
         contentClass = "",
         title = "",
+        label,
         onOpenChange,
         aboveNavbar = false,
         maxWidth = "max-w-96",
@@ -38,12 +39,12 @@
         class?: string;
         contentClass?: string;
         title?: string;
+        label?: string;
         onOpenChange?: (details: Drawer.OpenChangeDetails | Popover.OpenChangeDetails) => void;
         aboveNavbar?: boolean;
         maxWidth?: string;
     } = $props();
 
-    // Z-index: z-30 for body popups (below navbar), z-9999 for navbar popups (above navbar and everything)
     const zIndex = $derived(aboveNavbar ? "z-9999" : "z-30");
 
     let isMobile = $state(false);
@@ -85,7 +86,7 @@
 
 {#if isMobile}
     <Drawer.Root bind:open {onOpenChange}>
-        <Drawer.Trigger>
+        <Drawer.Trigger aria-label={label}>
             <div class={cn("cursor-pointer border-none bg-transparent outline-none", className)}>
                 {@render trigger()}
             </div>
@@ -94,7 +95,7 @@
         <Portal>
             <Drawer.Backdrop
                 class={cn(
-                    "pointer-events-auto fixed inset-0 bg-stone-950/60 backdrop-blur-sm transition-all duration-200",
+                    "pointer-events-auto fixed inset-0 bg-taupe-950/60 backdrop-blur-sm transition-all duration-200",
                     "data-[state=closed]:animate-out data-[state=open]:animate-in",
                     "data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
                     "z-9999",
@@ -125,6 +126,7 @@
             class={cn("cursor-pointer border-none bg-transparent outline-none", className)}
             onpointerdown={pickSide}
             onkeydown={pickSide}
+            aria-label={label}
         >
             {@render trigger()}
         </Popover.Trigger>

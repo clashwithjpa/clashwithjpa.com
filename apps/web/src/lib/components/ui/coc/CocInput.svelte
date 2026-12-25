@@ -20,7 +20,6 @@
     let input: HTMLInputElement | undefined = $state();
 </script>
 
-<!-- The frame carries the focus state, so the input itself stays bare (the forms plugin would otherwise ring it). -->
 <label class={cn("coc-input group flex h-10 items-center gap-2 rounded-xl border-2 border-black px-3 coc-slot", className)}>
     <span class="sr-only">{label}</span>
     {#if icon}

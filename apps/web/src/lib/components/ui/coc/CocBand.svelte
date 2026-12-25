@@ -16,7 +16,6 @@
     } = $props();
 
     const BAND = "#3a2314";
-    // Offset so the planks don't line up with the navbar's identical row right above.
     const PLANK_OFFSET = "mask-position: -264px bottom";
     const SHADE_OFFSET = "background-position: -264px bottom";
 </script>

@@ -115,12 +115,12 @@
                 <div class="flex flex-col items-center gap-3 py-16 text-center">
                     <Icon name="labels/attacks" class="size-14 opacity-60 grayscale" />
                     <p class="font-coc text-xl font-bold text-white text-outline">The scouts couldn't reach the war map</p>
-                    <p class="font-coc text-sm text-stone-400">Live war data is offline. Try again in a moment.</p>
+                    <p class="font-coc text-sm text-taupe-400">Live war data is offline. Try again in a moment.</p>
                 </div>
             {:else if !shown.length}
                 <div class="flex flex-col items-center gap-2 py-16 text-center">
                     <p class="font-coc text-xl font-bold text-white text-outline">Nothing here right now</p>
-                    <p class="font-coc text-sm text-stone-400">No clan is in that stage of war at the moment.</p>
+                    <p class="font-coc text-sm text-taupe-400">No clan is in that stage of war at the moment.</p>
                 </div>
             {:else}
                 <div class="grid grid-cols-1 gap-5 lg:grid-cols-2">
@@ -131,7 +131,7 @@
             {/if}
 
             {#if missing > 0 && entries.length}
-                <p class="mt-5 text-center font-coc text-xs text-stone-500">
+                <p class="mt-5 text-center font-coc text-xs text-taupe-500">
                     {missing === 1 ? "1 clan" : `${missing} clans`} couldn't be scouted right now.
                 </p>
             {/if}

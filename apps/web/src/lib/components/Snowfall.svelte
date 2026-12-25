@@ -24,14 +24,14 @@
         {#each flakes as flake, i (i)}
             {#if flake.isFlake}
                 <span
-                    class="snowflake absolute -top-4 leading-none text-stone-50 select-none [text-shadow:0_0_4px_rgba(255,255,255,0.4)]"
+                    class="snowflake absolute -top-4 leading-none text-taupe-50 select-none [text-shadow:0_0_4px_rgba(255,255,255,0.4)]"
                     style="left: {flake.left}%; font-size: {flake.size}px; opacity: {flake.opacity}; --drift: {flake.drift}px; --spin: {flake.spin}deg; animation-duration: {flake.duration}s; animation-delay: -{flake.delay}s;"
                 >
                     {flake.glyph}
                 </span>
             {:else}
                 <span
-                    class="snowflake absolute -top-4 rounded-full bg-stone-50 blur-[0.5px]"
+                    class="snowflake absolute -top-4 rounded-full bg-taupe-50 blur-[0.5px]"
                     style="left: {flake.left}%; width: {flake.size}px; height: {flake.size}px; opacity: {flake.opacity}; --drift: {flake.drift}px; --spin: 0deg; animation-duration: {flake.duration}s; animation-delay: -{flake.delay}s;"
                 ></span>
             {/if}

@@ -46,7 +46,6 @@
     let checkedAt = $state<string | null>(null);
     let fwaCall = $state<"win" | "lose" | null>(null);
 
-    // The picked war lives in ?war= so Back returns to the latest one and the link can be shared.
     const warParam = $derived(Number(page.url.searchParams.get("war")) || null);
     let selected = $state<WarDetail | null>(null);
     let selecting = $state<number | null>(null);
@@ -57,7 +56,6 @@
 
     const clan = $derived(clans.find((c) => c.tag === data.tag));
     const clanName = $derived(live?.clan.name ?? clan?.name ?? data.tag);
-    // Score-only wars carry no lineup, so our own name and badge come from what the page already knows.
     const picked = $derived(selected && selected.id !== live?.id ? selected : null);
     const shown = $derived.by(() => {
         const war = picked ?? live;

@@ -29,7 +29,8 @@
         ]);
         try {
             await navigator.clipboard.writeText([`${head} · ${when}`, ...lines].join("\n"));
-            toast.success("List copied");
+            const players = groups.reduce((n, [, list]) => n + list.length, 0);
+            toast.success(`Copied ${players} player${players === 1 ? "" : "s"} with attacks ${ended ? "missed" : "left"}`, { description: head });
         } catch {
             toast.error("Couldn't copy the list");
         }

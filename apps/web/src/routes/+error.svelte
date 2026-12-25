@@ -47,7 +47,6 @@
     const scene = $derived(
         status === 404 ? SCENES.missing : status === 401 || status === 403 ? SCENES.denied : status >= 500 ? SCENES.broken : SCENES.other,
     );
-    // Keyed on the path so the line is stable across server and client renders.
     const quip = $derived(scene.quips[[...page.url.pathname].reduce((h, c) => h + c.charCodeAt(0), 0) % scene.quips.length]);
     // "Whoops!" is the generic message hooks.client.ts gives unexpected errors.
     const detail = $derived(
@@ -59,14 +58,14 @@
 
 <Seo title={`${status} · ${scene.title}`} description={quip} />
 
-<main class="relative isolate flex size-full items-center justify-center overflow-y-auto bg-stone-950 px-4 py-10 font-coc">
+<main class="relative isolate flex size-full items-center justify-center overflow-y-auto bg-taupe-950 px-4 py-10 font-coc">
     <enhanced:img
         src="#lib/assets/bg.avif?w=640;1280&format=avif"
         sizes="100vw"
         alt=""
         class="fixed inset-0 -z-20 size-full object-cover opacity-25 blur-sm"
     />
-    <div class="fixed inset-0 -z-10 bg-[radial-gradient(circle_at_center,transparent_0%,var(--color-stone-950)_75%)]"></div>
+    <div class="fixed inset-0 -z-10 bg-[radial-gradient(circle_at_center,transparent_0%,var(--color-taupe-950)_75%)]"></div>
 
     <CocCard class="w-full max-w-3xl" contentClass="grid items-center gap-6 p-6 md:grid-cols-[minmax(0,16rem)_1fr] md:gap-8 md:p-8">
         <div class="@container relative mx-auto w-48 md:w-full">
@@ -77,7 +76,6 @@
                     alt="A goblin holding up a sign"
                     class="w-full select-none"
                 />
-                <!-- The blank sign, measured on the source art. -->
                 <span
                     class="absolute top-[0.7%] left-[24%] grid h-[31.2%] w-[52%] place-items-center font-coc text-[19cqw] leading-none font-black text-[#3b2416]"
                 >

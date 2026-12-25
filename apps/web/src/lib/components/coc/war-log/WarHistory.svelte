@@ -21,11 +21,11 @@
         onmore: () => void;
     } = $props();
 
-    const RESULT_BG: Record<string, string> = { win: "bg-[#58a221]", lose: "bg-[#c22a1a]", tie: "bg-stone-500" };
+    const RESULT_BG: Record<string, string> = { win: "bg-[#58a221]", lose: "bg-[#c22a1a]", tie: "bg-taupe-500" };
     const TINT: Record<string, string> = {
         win: "bg-[#58a221]/20 shadow-[inset_0_0_0_1px_rgb(88_162_33/0.45)]",
         lose: "bg-[#c22a1a]/20 shadow-[inset_0_0_0_1px_rgb(194_42_26/0.45)]",
-        tie: "bg-stone-400/10 shadow-[inset_0_0_0_1px_rgb(168_162_158/0.3)]",
+        tie: "bg-taupe-400/10 shadow-[inset_0_0_0_1px_--alpha(var(--color-taupe-400)/30%)]",
         active: "bg-[#e68e2e]/20 shadow-[inset_0_0_0_1px_rgb(230_142_46/0.5)]",
     };
     const tint = (w: WarSummary) => TINT[w.result ?? (isActive(w.state) ? "active" : "")];

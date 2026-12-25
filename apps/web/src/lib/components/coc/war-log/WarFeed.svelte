@@ -24,7 +24,6 @@
 
     const names = $derived(new Map([...war.clan.members, ...war.opponent.members].map((m) => [m.tag, m.name])));
 
-    // FWA asks for every first hit on the mirror base, so a first hit elsewhere is worth calling out.
     const offMirror = (a: WarAttack) => a.side === "clan" && a.attackNo === 1 && a.attackerPos !== a.defenderPos;
 
     const kinds: { key: Kind; label: string; match: (a: WarAttack) => boolean }[] = [

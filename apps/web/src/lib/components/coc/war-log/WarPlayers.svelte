@@ -10,7 +10,6 @@
     import TablerSearch from "~icons/tabler/search";
     import type { PlayerStats } from "./warLog";
 
-    // `version` changes when a war finishes, so the totals refetch without a reload.
     let { tag, version }: { tag: string; version: string } = $props();
 
     type Window = "10" | "20" | "40";

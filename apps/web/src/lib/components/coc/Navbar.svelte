@@ -1,11 +1,12 @@
 <script lang="ts">
     import hudButton from "#lib/assets/icons/hud-button.avif";
-    import { authClient, hasPermission, signInWithDiscord } from "#lib/auth.js";
+    import { authClient, signInWithDiscord } from "#lib/auth.js";
     import { ROLE_CONFIG, type Role } from "#lib/config/roles.js";
     import { cn } from "#lib/utils.js";
     import { NAV_LINKS as links } from "#lib/utils/links.js";
     import { afterNavigate } from "$app/navigation";
     import { page } from "$app/state";
+    import { jpaPermsForRole } from "@repo/auth-shared";
     import { onMount } from "svelte";
     import SimpleIconsDiscord from "~icons/simple-icons/discord";
     import Avatar from "../ui/Avatar.svelte";
@@ -13,15 +14,17 @@
     import CocPopup from "../ui/coc/CocPopup.svelte";
     import CocTabs from "../ui/coc/CocTabs.svelte";
 
+    const ARRIVE = "animate-in duration-300 fade-in-30";
+
     let scrollY = $state(0);
     let menuOpen = $state(false);
     let accountOpen = $state(false);
-    let canAdmin = $state(false);
     let settled = $state(false);
 
     const session = authClient.useSession();
     const user = $derived($session.data?.user ?? null);
     const role = $derived((user?.role ?? null) as Role | null);
+    const canAdmin = $derived(jpaPermsForRole(role).includes("review"));
 
     const isHomePage = $derived(page.url.pathname === "/");
     const isScrolled = $derived(scrollY > 20);
@@ -29,12 +32,6 @@
     onMount(() => {
         const frame = requestAnimationFrame(() => requestAnimationFrame(() => (settled = true)));
         return () => cancelAnimationFrame(frame);
-    });
-
-    $effect(() => {
-        const id = user?.id;
-        canAdmin = false;
-        if (id) hasPermission(id, "review").then((ok) => (canAdmin = ok));
     });
 
     afterNavigate(({ shallow }) => {
@@ -58,6 +55,10 @@
 
 {#snippet label(text: string)}
     <h4 class="font-coc text-xs font-bold tracking-[0.18em] text-parchment/70 uppercase">{text}</h4>
+{/snippet}
+
+{#snippet waiting()}
+    <div class="size-12 animate-pulse rounded-full bg-parchment/30" role="status" aria-label="Loading your account"></div>
 {/snippet}
 
 {#snippet profile()}
@@ -100,7 +101,7 @@
         <div class="plank-bottom size-full coc-wood"></div>
     </div>
 
-    <a href="/" class="flex h-12 items-center gap-4">
+    <a href="/" class="flex h-12 items-center gap-4 md:gap-2 lg:gap-4">
         <enhanced:img
             src="#lib/assets/logo.avif?w=48;96;144&format=avif"
             sizes="3rem"
@@ -120,12 +121,12 @@
 
     <div class="md:hidden">
         {#if $session.isPending}
-            <div class="size-12 animate-pulse rounded-full bg-black/25"></div>
+            {@render waiting()}
         {:else}
-            <CocPopup bind:open={menuOpen} contentClass="flex flex-col gap-4 p-4 font-coc">
+            <CocPopup bind:open={menuOpen} label="Menu" contentClass="flex flex-col gap-4 p-4 font-coc">
                 {#snippet trigger()}
                     {#if user}
-                        <Avatar src={user.image} {role} size="md" />
+                        <Avatar src={user.image} {role} size="md" class={ARRIVE} />
                     {:else}
                         <span
                             class="flex size-12 flex-col items-center justify-center gap-1.25 bg-contain bg-no-repeat transition-[filter] duration-200 hover:brightness-110 active:brightness-95"
@@ -164,17 +165,18 @@
 
     <div class="hidden items-center gap-4 md:flex">
         {#if $session.isPending}
-            <div class="size-12 animate-pulse rounded-full bg-black/25"></div>
+            {@render waiting()}
         {:else if user}
             <CocPopup
                 bind:open={accountOpen}
+                label="Your account"
                 placement="bottom-end"
                 aboveNavbar={true}
                 maxWidth="w-72"
                 contentClass="flex flex-col gap-4 p-4 font-coc"
             >
                 {#snippet trigger()}
-                    <Avatar src={user.image} {role} size="md" />
+                    <Avatar src={user.image} {role} size="md" class={ARRIVE} />
                 {/snippet}
                 {@render profile()}
                 <div class="flex flex-col gap-2">
@@ -182,7 +184,7 @@
                 </div>
             </CocPopup>
         {:else}
-            <CocBtn variant="blurple" onclick={login}>Login</CocBtn>
+            <CocBtn variant="blurple" class={ARRIVE} onclick={login}>Login</CocBtn>
         {/if}
     </div>
 </nav>

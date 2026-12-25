@@ -2,7 +2,6 @@
     import Icon from "#lib/components/ui/Icon.svelte";
     import { cn } from "#lib/utils.js";
 
-    // `newStars` of `stars` were new on that base; the rest were already taken by an earlier hit.
     let { stars, newStars = stars, class: className = "size-4" }: { stars: number; newStars?: number; class?: string } = $props();
 
     const kinds = $derived([0, 1, 2].map((i) => (i < stars - newStars ? "old" : i < stars ? "new" : "none")));

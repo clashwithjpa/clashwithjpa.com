@@ -29,8 +29,8 @@
     const status = {
         inWar: { label: "Battle day", chip: "from-[#f2604a] to-[#a51f14]" },
         preparation: { label: "Preparation", chip: "from-[#ffcd6a] to-[#d97a1e]" },
-        warEnded: { label: "War ended", chip: "from-[#a8a29e] to-[#57534e]" },
-        notInWar: { label: "Not in war", chip: "from-[#a8a29e] to-[#57534e]" },
+        warEnded: { label: "War ended", chip: "from-taupe-400 to-taupe-600" },
+        notInWar: { label: "Not in war", chip: "from-taupe-400 to-taupe-600" },
     } as const;
 
     const countdown = $derived.by(() => {

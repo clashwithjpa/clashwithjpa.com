@@ -97,9 +97,9 @@
 {#snippet heading(eyebrow: string, title: string, sub?: string)}
     <div class="flex flex-col items-center gap-3 text-center">
         <span class="font-coc text-xs font-bold tracking-[0.3em] text-[#ffcd6a] uppercase">{eyebrow}</span>
-        <h2 class="font-coc text-3xl font-black text-stone-100 md:text-5xl">{title}</h2>
+        <h2 class="font-coc text-3xl font-black text-taupe-100 md:text-5xl">{title}</h2>
         {#if sub}
-            <p class="max-w-2xl font-coc text-sm text-stone-400 md:text-base">{sub}</p>
+            <p class="max-w-2xl font-coc text-sm text-taupe-400 md:text-base">{sub}</p>
         {/if}
     </div>
 {/snippet}
@@ -113,14 +113,14 @@
             fetchpriority="high"
             class="hero-art absolute inset-0 -z-20 size-full object-cover object-[65%_center]"
         />
-        <div class="absolute inset-0 -z-10 bg-linear-to-r from-stone-950/95 via-stone-950/60 to-stone-950/10"></div>
-        <div class="absolute inset-x-0 bottom-0 -z-10 h-48 bg-linear-to-b from-transparent to-stone-950"></div>
+        <div class="absolute inset-0 -z-10 bg-linear-to-r from-taupe-950/95 via-taupe-950/60 to-taupe-950/10"></div>
+        <div class="absolute inset-x-0 bottom-0 -z-10 h-48 bg-linear-to-b from-transparent to-taupe-950"></div>
 
         <div class="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-16 md:px-6 lg:px-8">
             <div class="hero-rise" style="--i:0">
                 <H1 class="max-w-3xl text-5xl leading-[1.05] md:text-7xl lg:text-8xl">Clash With JPA</H1>
             </div>
-            <p class="hero-rise max-w-xl font-coc text-base text-stone-200 md:text-xl" style="--i:1">
+            <p class="hero-rise max-w-xl font-coc text-base text-taupe-200 md:text-xl" style="--i:1">
                 War-farming done right. Synchronized 50v50 FWA wars, CWL every season and a family of clans with a seat for your town hall.
             </p>
             <div class="hero-rise flex flex-wrap items-center gap-3 pt-2 md:gap-4" style="--i:2">
@@ -136,17 +136,17 @@
                 style="--i:3"
             >
                 {#each live as stat (stat.label)}
-                    <div class="flex items-center gap-3 bg-stone-950/60 px-4 py-3">
+                    <div class="flex items-center gap-3 bg-taupe-950/60 px-4 py-3">
                         <Icon name={stat.icon} class="size-9 drop-shadow-[0_2px_2px_rgba(0,0,0,0.6)]" />
                         <div class="flex min-w-0 flex-col">
                             {#key stat.value}
                                 <dd
-                                    class="animate-in truncate font-coc text-xl leading-tight font-black text-stone-50 tabular-nums duration-500 fade-in"
+                                    class="animate-in truncate font-coc text-xl leading-tight font-black text-taupe-50 tabular-nums duration-500 fade-in"
                                 >
                                     {stat.value}
                                 </dd>
                             {/key}
-                            <dt class="font-coc text-[0.65rem] font-bold tracking-wider text-stone-400 uppercase">{stat.label}</dt>
+                            <dt class="font-coc text-[0.65rem] font-bold tracking-wider text-taupe-400 uppercase">{stat.label}</dt>
                         </div>
                     </div>
                 {/each}
@@ -154,7 +154,7 @@
         </div>
     </section>
 
-    <section class="bg-stone-950 pb-24">
+    <section class="bg-taupe-950 pb-24">
         <div class="mx-auto flex max-w-7xl flex-col gap-24 px-4 md:px-6 lg:px-8">
             <div class="flex flex-col gap-6">
                 {@render heading("Why fight with us", "Built for war-farmers")}
@@ -181,7 +181,7 @@
                 <div class="flex flex-col items-center gap-4 sm:flex-row sm:items-end sm:justify-between">
                     <div class="flex flex-col items-center gap-3 text-center sm:items-start sm:text-left">
                         <span class="font-coc text-xs font-bold tracking-[0.3em] text-[#ffcd6a] uppercase">The muster</span>
-                        <h2 class="font-coc text-3xl font-black text-stone-100 md:text-5xl">Every clan in the family</h2>
+                        <h2 class="font-coc text-3xl font-black text-taupe-100 md:text-5xl">Every clan in the family</h2>
                     </div>
                     <CocBtn href="/clans" variant="orange" size="sm" class="shrink-0">All clans</CocBtn>
                 </div>
@@ -200,7 +200,6 @@
                         <CocBtn variant="blurple" href={LINKS.discord} target="_blank"><SimpleIconsDiscord /> Join Discord</CocBtn>
                     </div>
                 </div>
-                <!-- The sign's blank area, measured on the source art, carries the text. -->
                 <div class="@container relative mx-auto w-48 md:w-full" aria-hidden="true">
                     <enhanced:img
                         src="#lib/assets/art/barbarian-sign.avif?w=288;576;864&format=avif"

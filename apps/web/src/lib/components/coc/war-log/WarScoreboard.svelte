@@ -10,7 +10,7 @@
     const chip: Record<string, string> = {
         inWar: "from-[#f2604a] to-[#a51f14]",
         preparation: "from-[#ffcd6a] to-[#d97a1e]",
-        warEnded: "from-[#a8a29e] to-[#57534e]",
+        warEnded: "from-taupe-400 to-taupe-600",
     };
 
     const totalAttacks = $derived(war.teamSize * war.attacksPerMember);

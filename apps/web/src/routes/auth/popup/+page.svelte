@@ -26,7 +26,7 @@
     <meta name="robots" content="noindex" />
 </svelte:head>
 
-<main class="grid min-h-dvh place-items-center bg-stone-950 p-4 font-coc">
+<main class="grid min-h-dvh place-items-center bg-taupe-950 p-4 font-coc">
     {#if error || stillOpen}
         <CocCard variant="panel" class="w-full max-w-sm" contentClass="flex flex-col items-center gap-3 p-6 text-center">
             <h1 class="text-2xl font-black text-white text-outline">{error ? "Sign-in didn't go through" : "You're signed in"}</h1>

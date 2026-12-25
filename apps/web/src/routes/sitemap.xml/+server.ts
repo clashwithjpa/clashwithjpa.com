@@ -1,12 +1,12 @@
 import type { RequestHandler } from "./$types";
 
-// Built once at prerender, so `url.origin` is the configured site origin (`paths.origin` in vite.config.ts).
 export const prerender = true;
 
 const PAGES = [
     { path: "/", changefreq: "daily", priority: "1.0" },
     { path: "/clans", changefreq: "daily", priority: "0.9" },
     { path: "/wars", changefreq: "hourly", priority: "0.8" },
+    { path: "/strikes", changefreq: "daily", priority: "0.7" },
     { path: "/rules", changefreq: "monthly", priority: "0.6" },
     { path: "/privacy", changefreq: "yearly", priority: "0.3" },
 ];
