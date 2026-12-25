@@ -72,6 +72,11 @@ export function decodeArmy(code: string): Army | null {
     };
 }
 
+export function storedArmy(row: { armyCode: string | null; army: Army | null; parserVersion: string | null; dataVersion: string | null }) {
+    const current = row.parserVersion === parserVersion && row.dataVersion === dataVersion;
+    return row.armyCode && !current ? decodeArmy(row.armyCode) : row.army;
+}
+
 export function gameLink(code: string | null, layout: string | null) {
     return code
         ? `https://link.clashofclans.com/en?action=CopyArmy&army=${code}`

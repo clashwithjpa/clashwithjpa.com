@@ -3,7 +3,7 @@ import { db } from "@/lib/db";
 import { communityPost as posts } from "@/lib/db/schema";
 import { hasAccessAuthMiddleware } from "@/lib/middlewares";
 import { describeRoute } from "@/lib/openapi";
-import { ErrorResponseSchema, SuccessResponseSchema, type AppEnv } from "@/lib/types";
+import { ErrorResponseSchema, rowId, SuccessResponseSchema, type AppEnv } from "@/lib/types";
 import { and, eq } from "drizzle-orm";
 import type { Context } from "hono";
 import { resolver, validator } from "hono-openapi";
@@ -13,10 +13,12 @@ import z from "zod/v4";
 
 export const verified = hasAccessAuthMiddleware(isVerified);
 export const reviewer = hasAccessAuthMiddleware(isReviewer);
-export const id = z.coerce.number().int().positive().max(2147483647);
+export const id = rowId;
 export const path = validator("param", z.object({ id }));
 export const revision = z.number().int().positive().max(2147483647);
 export const saved = z.object({ id: z.number() });
+export const reviewStatus = z.enum(["reported", "hidden"]).optional();
+export const reviewCounts = z.object({ reported: z.number(), hidden: z.number() });
 export function endpoint(operationId: string, description: string, data: z.ZodType, review = false) {
     const error = { description: "Request failed", content: { "application/json": { schema: resolver(ErrorResponseSchema) } } };
     return describeRoute({

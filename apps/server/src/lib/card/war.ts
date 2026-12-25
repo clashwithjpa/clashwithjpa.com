@@ -31,7 +31,6 @@ const player = (name: string, max = 16) => `\`${plain(cut(name, max))}\``;
 const cut = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 const pct = (n: number, digits = 1) => `${n.toFixed(digits)}%`;
 const stars = (n: number) => "★".repeat(n) + "☆".repeat(3 - n);
-// Badge URLs carry their size in the path; the card thumbnail wants the big one.
 const bigBadge = (url: string | null) => url?.replace("/badges/70/", "/badges/512/") ?? null;
 
 function sideStats(war: WarDetail, side: Side) {
@@ -58,7 +57,6 @@ function statTable(war: WarDetail, us: string) {
         ["", cut(left, col - 1), cut(right, col - 1)],
         ["Stars", String(war.clan.stars), String(war.opponent.stars)],
         ["Destruction", pct(war.clan.destruction), pct(war.opponent.destruction)],
-        // The war log summary only counts our own hits.
         ["Hits used", `${war.clan.attacks}/${total}`, war.hasDetail ? `${war.opponent.attacks}/${total}` : "?"],
     ];
     if (war.hasDetail && war.attacks.length) {
@@ -141,7 +139,6 @@ export async function buildWarCard(tag: string, warId?: number): Promise<MetaCar
     const war = picked ?? (await getLatestWarDetail(tag));
     const site = config.JPA_APP_URL.replace(/\/$/, "");
     const url = `${site}/wars/log/${slug(tag)}${picked ? `?war=${picked.id}` : ""}`;
-    // A score-only war has no lineup, so our own name and badge come from the latest war.
     const latest = war && !war.clan.name ? await getLatestWarDetail(tag) : war;
     const clanName = war?.clan.name ?? latest?.clan.name ?? null;
     const badge = bigBadge(war?.clan.badge ?? latest?.clan.badge ?? null);
@@ -174,7 +171,6 @@ export async function buildWarCard(tag: string, warId?: number): Promise<MetaCar
     const them = war.opponent.name ?? "Unknown clan";
     const live = war.state === "inWar" || war.state === "preparation";
 
-    // FWA marks who should win each matchup; only the live war's call is published.
     let fwa = "";
     if (live && !picked) {
         const points = await getFwaPoints(tag).catch(() => null);

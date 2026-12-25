@@ -8,6 +8,7 @@ import {
     path,
     published,
     reviewer,
+    reviewStatus,
     revision,
     saved,
     smallBody,
@@ -36,7 +37,17 @@ const writeLimit = rateLimiter<AppEnv>({
 });
 const item = validator("param", z.object({ id, commentId: id }));
 const paging = validator("query", z.object({ cursor: id.optional() }));
-const draft = z.strictObject({ content: z.string().trim().min(1).max(1000).refine(validNotes) });
+const reviewPaging = validator("query", z.object({ cursor: id.optional(), status: reviewStatus }));
+const MAX_LINES = 40;
+const draft = z.strictObject({
+    content: z
+        .string()
+        .trim()
+        .min(1)
+        .max(1000)
+        .refine((text) => text.split("\n").length <= MAX_LINES, `Keep it to ${MAX_LINES} lines`)
+        .refine(validNotes),
+});
 const feed = z.object({
     comments: z.array(
         z.object({
@@ -44,6 +55,9 @@ const feed = z.object({
             postId: z.number(),
             postTitle: z.string(),
             author: z.string(),
+            authorId: z.string().nullable().describe("Only sent to reviewers"),
+            authorImage: z.string().nullable(),
+            authorRole: z.string().nullable(),
             mine: z.boolean(),
             revision,
             visibility: z.enum(["published", "hidden"]),
@@ -61,7 +75,7 @@ const unresolved = isNull(reports.resolvedAt);
 const openReports = and(eq(reports.commentId, comments.id), unresolved);
 const pageSize = 20;
 
-async function list(c: Context<AppEnv>, cursor?: number, postId?: number) {
+async function list(c: Context<AppEnv>, cursor?: number, postId?: number, status?: z.infer<typeof reviewStatus>) {
     const review = postId === undefined;
     const rows = await db
         .select({
@@ -69,6 +83,9 @@ async function list(c: Context<AppEnv>, cursor?: number, postId?: number) {
             postId: comments.postId,
             postTitle: posts.title,
             author: user.name,
+            authorId: review ? user.id : sql<null>`null`,
+            authorImage: user.image,
+            authorRole: user.role,
             mine: sql<boolean>`${comments.authorUserId}=${actor(c)}`,
             revision: comments.revision,
             visibility: comments.visibility,
@@ -93,7 +110,10 @@ async function list(c: Context<AppEnv>, cursor?: number, postId?: number) {
                 published,
                 cursor ? lt(comments.id, cursor) : undefined,
                 review
-                    ? or(eq(comments.visibility, "hidden"), exists(db.select({ id: reports.id }).from(reports).where(openReports)))
+                    ? or(
+                          status === "reported" ? undefined : eq(comments.visibility, "hidden"),
+                          status === "hidden" ? undefined : exists(db.select({ id: reports.id }).from(reports).where(openReports)),
+                      )
                     : and(eq(comments.postId, postId), visible),
             ),
         )
@@ -105,8 +125,8 @@ async function list(c: Context<AppEnv>, cursor?: number, postId?: number) {
 app.get("/posts/:id/comments", verified, endpoint("getCommunityComments", "Read published comments, newest first", feed), path, paging, (c) =>
     list(c, c.req.valid("query").cursor, c.req.valid("param").id),
 );
-app.get("/review/comments", reviewer, endpoint("getCommunityCommentReview", "Review reported and hidden comments", feed, true), paging, (c) =>
-    list(c, c.req.valid("query").cursor),
+app.get("/review/comments", reviewer, endpoint("getCommunityCommentReview", "Review reported and hidden comments", feed, true), reviewPaging, (c) =>
+    list(c, c.req.valid("query").cursor, undefined, c.req.valid("query").status),
 );
 
 function writeComment(postId: number, write: (tx: Transaction) => Promise<number>) {

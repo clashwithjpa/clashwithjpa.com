@@ -1,6 +1,7 @@
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
 import { isApiKeyAllowedPath } from "../src/lib/api-access";
+import { fetchGif, gifSource, gifType, isInternal, previewImage } from "../src/lib/community/gif";
 import { decodeArmy, parseShareLink, validNotes } from "../src/lib/community/links";
 
 const army = "https://link.clashofclans.com/en?action=CopyArmy&army=";
@@ -78,4 +79,34 @@ test("only the community prefix joins API key access", () => {
     assert.ok(isApiKeyAllowedPath("/community/posts/10/media/full"));
     assert.equal(isApiKeyAllowedPath("/community-other"), false);
     assert.equal(isApiKeyAllowedPath("/upload"), false);
+});
+test("GIF links must be plain https and stay off the internal network", () => {
+    for (const input of ["https://i.giphy.com/JIX9t2j0ZTN9S.gif", "https://tenor.com/view/cat-gif-75532762", "https://example.org/a/b.gif?x=1"]) {
+        assert.equal(gifSource(input)?.href, input);
+    }
+    for (const input of [
+        "http://example.org/a.gif",
+        "https://example.org:8443/a.gif",
+        "https://user@example.org/a.gif",
+        "https://127.0.0.1/a.gif",
+        "https://2130706433/a.gif",
+        "https://0x7f.1/a.gif",
+        "https://[::1]/a.gif",
+        "https://[::ffff:10.0.0.1]/a.gif",
+        "file:///etc/passwd",
+    ]) {
+        assert.equal(gifSource(input), null, input);
+    }
+    for (const address of ["127.0.0.1", "10.1.2.3", "172.18.0.2", "192.168.1.1", "169.254.169.254", "100.64.0.1", "0.0.0.0"]) {
+        assert.ok(isInternal(address), address);
+    }
+    assert.equal(isInternal("1.1.1.1"), false);
+});
+test("a GIF is recognised by its content and a page by its preview image", async () => {
+    assert.equal(gifType(Buffer.from("GIF89a______")), "image/gif");
+    assert.equal(gifType(Buffer.from("RIFF____WEBPVP8X")), "image/webp");
+    assert.equal(gifType(Buffer.from("<svg onload=alert(1)>")), null);
+    assert.equal(previewImage('<meta content="https://a.example/x.gif?a=1&amp;b=2" property="og:image">'), "https://a.example/x.gif?a=1&b=2");
+    assert.equal(previewImage('<meta property="og:title" content="x">'), null);
+    await assert.rejects(fetchGif(gifSource("https://localhost/a.gif")!), /GIF unavailable/);
 });

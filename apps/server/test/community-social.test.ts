@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { registerHooks } from "node:module";
 import { test } from "node:test";
-import { ListObjectsV2Command, S3Client } from "@aws-sdk/client-s3";
+import { GetObjectCommand, ListObjectsV2Command, S3Client } from "@aws-sdk/client-s3";
 import { Hono } from "hono";
 import { Pool } from "pg";
 import "dotenv/config";
@@ -16,8 +16,8 @@ test("Community API with an isolated PostgreSQL schema", async (t) => {
         await pool.query(`drop schema ${schema} cascade`);
         await pool.end();
     });
-    await pool.query(`create table "user"(id text primary key, name text not null);
-        insert into "user" values ('a','Author'),('b','Member'),('r','Reviewer'),('s','Spammer')`);
+    await pool.query(`create table "user"(id text primary key, name text not null, image text, role text);
+        insert into "user"(id, name) values ('a','Author'),('b','Member'),('r','Reviewer'),('s','Spammer')`);
     for (const name of ["0037_community", "0038_community_social"]) {
         const migration = readFileSync(`drizzle/${name}.sql`, "utf8");
         await pool.query(migration.replaceAll('"public".', `"${schema}".`));
@@ -31,12 +31,14 @@ test("Community API with an isolated PostgreSQL schema", async (t) => {
         "db/functions": "export function getApiKeyOwner(){}",
         "auth/index": 'export const auth={api:{userHasPermission:async({body})=>({success:body.userId==="r"||body.permissions.jpa[0]==="cwl"})}}',
         audit: "export function logAction(c,event){ globalThis.events.push(event.action) }",
-        config: 'export const config={S3_ENDPOINT:"http://localhost:1",RUSTFS_ACCESS_KEY:"test",RUSTFS_SECRET_KEY:"test"}',
-        "rate-limit": 'import {MemoryStore} from "hono-rate-limiter";export const rateLimitStore=()=>new MemoryStore()',
+        config: 'export const config={JPA_APP_URL:"https://example.test/",S3_ENDPOINT:"http://localhost:1",RUSTFS_ACCESS_KEY:"test",RUSTFS_SECRET_KEY:"test"}',
+        "rate-limit":
+            'import {MemoryStore} from "hono-rate-limiter";export const API_KEY_HOURLY_LIMIT=600;export const rateLimitStore=()=>new MemoryStore()',
     };
     let listings = 0;
     const photoId = crypto.randomUUID();
-    t.mock.method(S3Client.prototype, "send", async (command: ListObjectsV2Command) => {
+    t.mock.method(S3Client.prototype, "send", async (command: ListObjectsV2Command | GetObjectCommand) => {
+        if (command instanceof GetObjectCommand) return { Body: { transformToWebStream: () => new Response("image").body } };
         assert.ok(command instanceof ListObjectsV2Command);
         assert.equal(command.input.Bucket, "community");
         listings++;
@@ -95,6 +97,32 @@ test("Community API with an isolated PostgreSQL schema", async (t) => {
     assert.equal(listings, 2);
     const draft = { title: "Dragons", townHall: 17, link: "https://link.clashofclans.com/en?action=CopyArmy&army=u2x8" };
     for (let i = 0; i < 17; i++) await request("/posts", "POST", { ...draft, townHall: i === 0 ? 16 : 17 });
+    const ids = (page: { posts: { id: number }[] }) => page.posts.map((p) => p.id);
+    const down = (from: number, to: number) => Array.from({ length: from - to + 1 }, (_, i) => from - i);
+    const middle = await request("/posts/3/around");
+    assert.deepEqual(ids(middle), down(15, 1));
+    assert.equal(middle.cursor, null);
+    const top = await request("/posts/newer?kind=army&cursor=" + encodeURIComponent(middle.newer));
+    assert.deepEqual([ids(top), top.newer], [[17, 16], null]);
+    const newest = await request("/posts/16/around");
+    assert.deepEqual([ids(newest), newest.newer], [down(17, 4), null]);
+    assert.deepEqual(ids(await request("/posts?kind=army&cursor=" + encodeURIComponent(newest.cursor))), [3, 2, 1]);
+    await request("/posts/9999/around", "GET", undefined, "a", 404);
+    await pool.query("update community_post set pinned_at=now() where id=2");
+    assert.deepEqual(ids(await request("/posts/2/around")), [2, ...down(17, 7)]);
+    assert.deepEqual(ids(await request("/posts/16/around")).slice(0, 3), [2, 17, 16]);
+    await pool.query("update community_post set pinned_at=null where id=2");
+
+    const { buildPostCard } = await import("../src/lib/card/community");
+    const card = await buildPostCard(1);
+    assert.equal(card?.url, "https://example.test/dashboard/community?post=1");
+    assert.match(JSON.stringify(card.component), /TOWN HALL 16 ARMY.*2×.*View post.*Open in Clash/);
+    assert.equal(await buildPostCard(9999), null);
+    await pool.query("update community_post set title=$1 where id=2", ["<".repeat(100)]);
+    const widest = JSON.stringify({ component: (await buildPostCard(2))!.component }).replace(/</g, "\\u003c");
+    assert.ok(Buffer.byteLength(widest) < 3000);
+    await pool.query("update community_post set title='Dragons' where id=2");
+
     const like = "/posts/1/like";
     await Promise.all([request(like, "PUT", { liked: true }), request(like, "PUT", { liked: true }, "a", 200, "cwl")]);
     assert.equal((await request("/posts/1")).likeCount, 1);
@@ -161,9 +189,29 @@ test("Community API with an isolated PostgreSQL schema", async (t) => {
     for (let i = 0; i < 2; i++) await request(item + "/reports", "POST", { revision: 1 });
     await request(item, "PUT", { content: "Edited", revision: 1 }, "b");
     await request(item, "PUT", { content, revision: 1 }, "b", 409);
+    const counts = () => request("/review/counts", "GET", undefined, "r");
+    await request("/review/counts", "GET", undefined, "a", 401);
+    const photo = async (owner: string, scope = "") => (await app.request("/posts/18/media/full", { headers: { owner, scope } })).status;
+    assert.equal(await photo("a"), 200);
+    await request("/posts/2/reports", "POST", { reason: "abuse", revision: 1 }, "b");
+    await request("/posts/18/moderate", "POST", { action: "hide", revision: 1 }, "r");
+    assert.deepEqual(await counts(), { posts: { reported: 1, hidden: 1 }, comments: { reported: 1, hidden: 0 } });
+    assert.deepEqual([await photo("a"), await photo("r", "cwl"), await photo("r", "review"), await photo("r")], [404, 404, 404, 200]);
+    const reviewed = async (query: string) =>
+        (await request("/review" + query, "GET", undefined, "r")).posts.map((post: { id: number }) => post.id).sort((a: number, b: number) => a - b);
+    assert.deepEqual([await reviewed("?status=reported"), await reviewed("?status=hidden"), await reviewed("")], [[2], [18], [2, 18]]);
+    assert.equal((await request("/review?status=hidden", "GET", undefined, "r")).posts[0].authorId, "b");
+    assert.equal((await request("/posts/2")).authorId, null);
+    assert.ok((await request("/posts")).posts.every((post: { authorId: string | null }) => post.authorId === null));
+    assert.equal((await request("/review/comments?status=reported", "GET", undefined, "r")).comments.length, 1);
+    assert.equal((await request("/review/comments?status=hidden", "GET", undefined, "r")).comments.length, 0);
+    await request("/posts/18/moderate", "POST", { action: "restore", revision: 2 }, "r");
+    await request("/posts/2/moderate", "POST", { action: "resolve", revision: 1 }, "r");
+    assert.deepEqual((await counts()).posts, { reported: 0, hidden: 0 });
     const review = async () => (await request("/review/comments", "GET", undefined, "r")).comments;
     assert.equal((await review())[0].reportCount, 1);
     assert.equal((await review())[0].changedSinceReport, true);
+    assert.deepEqual([(await review())[0].authorId, (await request(thread)).comments[0].authorId], ["b", null]);
     assert.equal((await request(thread)).comments[0].reportCount, 0);
     const moderate = (action: string, revision: number) => request(item + "/moderate", "POST", { action, revision }, "r");
     await moderate("resolve", 2);
@@ -184,6 +232,7 @@ test("Community API with an isolated PostgreSQL schema", async (t) => {
     await request(like, "PUT", { liked: true });
     await request(thread + "/" + comments.comments[0].id + "/reports", "POST", { revision: 1 }, "b");
     await request("/posts/1/moderate", "POST", { action: "hide", revision: 1 }, "r");
+    assert.equal(await buildPostCard(1), null);
     assert.equal((await review()).length, 0);
     await request(thread, "GET", undefined, "a", 404);
     await request(thread, "POST", { content }, "a", 404);
