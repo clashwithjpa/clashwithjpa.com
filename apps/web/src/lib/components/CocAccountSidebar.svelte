@@ -1,43 +1,23 @@
-<script lang="ts">
-    import Avatar from "#lib/components/ui/Avatar.svelte";
-    import Badge from "#lib/components/ui/Badge.svelte";
-    import Button from "#lib/components/ui/Button.svelte";
-    import RoleBadge from "#lib/components/ui/RoleBadge.svelte";
-    import ScrollArea from "#lib/components/ui/ScrollArea.svelte";
-    import Tabs from "#lib/components/ui/Tabs.svelte";
-    import Tooltip from "#lib/components/ui/Tooltip.svelte";
-    import TownHall from "#lib/components/ui/TownHall.svelte";
-    import type { Role } from "#lib/config/roles.js";
-    import { toast } from "#lib/toast.js";
-    import { num, str } from "#lib/utils.js";
-    import { getCocPlayer, type GetCocPlayerResponse } from "@repo/clashofclans-client";
-    import type { Component } from "svelte";
-    import TablerActivity from "~icons/tabler/activity";
-    import TablerBuildingBank from "~icons/tabler/building-bank";
-    import TablerBuildingCastle from "~icons/tabler/building-castle";
-    import TablerCheck from "~icons/tabler/check";
-    import TablerCoins from "~icons/tabler/coins";
-    import TablerCopy from "~icons/tabler/copy";
-    import TablerDeviceGamepad2 from "~icons/tabler/device-gamepad-2";
-    import TablerExternalLink from "~icons/tabler/external-link";
-    import TablerGift from "~icons/tabler/gift";
-    import TablerHeart from "~icons/tabler/heart";
-    import TablerPick from "~icons/tabler/pick";
-    import TablerShieldCheck from "~icons/tabler/shield-check";
-    import TablerSparkles from "~icons/tabler/sparkles";
-    import TablerStar from "~icons/tabler/star";
-    import TablerSwords from "~icons/tabler/swords";
-    import TablerTrophy from "~icons/tabler/trophy";
-    import TablerWeight from "~icons/tabler/weight";
-    import TablerWorld from "~icons/tabler/world";
-    import TablerWorldX from "~icons/tabler/world-x";
+<script lang="ts" module>
+    import SolarShieldStar from "~icons/solar/shield-star-bold-duotone";
+    import SolarUserId from "~icons/solar/user-id-bold-duotone";
+    import SolarWidget2 from "~icons/solar/widget-2-bold-duotone";
 
-    type CocAccount = {
+    const TABS = [
+        { key: "overview", label: "Overview", icon: SolarWidget2 },
+        { key: "profile", label: "Profile", icon: SolarUserId },
+        { key: "army", label: "Army", icon: SolarShieldStar },
+    ] as const;
+
+    let activeTab = $state<(typeof TABS)[number]["key"]>("overview");
+
+    export type CocAccount = {
         id: number;
         cocAccountTag: string;
-        discordUserId: string;
-        isExternal: boolean;
-        warWeight: number;
+        name?: string | null;
+        discordUserId?: string | null;
+        isExternal?: boolean;
+        warWeight?: number | null;
         currentClan?: string | null;
         townHall?: number | null;
         totalDonated?: number | null;
@@ -46,429 +26,282 @@
         capitalGoldLooted?: number | null;
         capitalGoldContributed?: number | null;
         activityScore?: number | null;
-        ownerName: string | null;
-        ownerImage: string | null;
-        ownerRole: string | null;
+        ownerName?: string | null;
+        ownerImage?: string | null;
+        ownerRole?: string | null;
     };
-
-    let { account }: { account: CocAccount } = $props();
-
-    const tabs = ["overview", "profile", "army"] as const;
-    let activeTab = $state<(typeof tabs)[number]>("overview");
-    let copied = $state(false);
-
-    let playerRequest = $derived(getCocPlayer({ path: { tag: account.cocAccountTag } }));
-
-    type PlayerData = GetCocPlayerResponse["data"]["player"];
-    let player = $state<PlayerData | null>(null);
-    let playerLoading = $state(false);
-    $effect(() => {
-        let active = true;
-        player = null;
-        playerLoading = true;
-        playerRequest
-            .then((res) => {
-                if (active && res.data) player = res.data.data.player;
-            })
-            .catch(() => {})
-            .finally(() => {
-                if (active) playerLoading = false;
-            });
-        return () => {
-            active = false;
-        };
-    });
-
-    const townHall = $derived(num(account.townHall, player?.townHallLevel));
-    const currentClan = $derived(str(account.currentClan, player?.clan?.name));
-    const totalDonated = $derived(num(account.totalDonated, player?.donations));
-    const totalReceived = $derived(num(account.totalReceived, player?.donationsReceived));
-    const capitalContributed = $derived(num(account.capitalGoldContributed, player?.clanCapitalContributions));
-    const hasSyncedStats = $derived(
-        totalDonated != null ||
-            totalReceived != null ||
-            num(account.clanGames) != null ||
-            num(account.capitalGoldLooted) != null ||
-            capitalContributed != null,
-    );
-
-    const fmt = (n: number | null | undefined) => (n != null ? n.toLocaleString() : "—");
-
-    async function copyTag() {
-        try {
-            await navigator.clipboard.writeText(account.cocAccountTag);
-            copied = true;
-            setTimeout(() => (copied = false), 1500);
-        } catch {
-            toast.error("Couldn't copy to clipboard");
-        }
-    }
 </script>
 
-{#snippet tile(icon: Component, label: string, value: string)}
-    {const Cmp = $derived(icon)}
-    <div class="flex flex-col gap-1 rounded-lg bg-stone-800 px-3 py-2">
-        <div class="flex items-center gap-1 text-xs font-medium text-stone-400">
-            <Cmp class="size-3.5 shrink-0" />
-            <span class="truncate">{label}</span>
-        </div>
-        <span class="truncate font-mono text-sm font-medium text-stone-200">{value}</span>
-    </div>
+<script lang="ts">
+    import AccountType from "#lib/components/AccountType.svelte";
+    import GameStat from "#lib/components/GameStat.svelte";
+    import GameTile from "#lib/components/GameTile.svelte";
+    import CopyTag from "#lib/components/grid/CopyTag.svelte";
+    import HeroTiles from "#lib/components/HeroTiles.svelte";
+    import Avatar from "#lib/components/ui/Avatar.svelte";
+    import Badge from "#lib/components/ui/Badge.svelte";
+    import Button from "#lib/components/ui/Button.svelte";
+    import Spinner from "#lib/components/ui/Spinner.svelte";
+    import Tabs from "#lib/components/ui/Tabs.svelte";
+    import { TONE_TEXT } from "#lib/components/ui/tones.js";
+    import { townHallUrl } from "#lib/components/ui/TownHall.svelte";
+    import type { Role } from "#lib/config/roles.js";
+    import { cn } from "#lib/utils.js";
+    import { builderHallUrl, clanLine, equipmentUrl, heroUrl, homeHeroes, lifetime, type Player } from "#lib/utils/game.js";
+    import SolarAltArrowRight from "~icons/solar/alt-arrow-right-linear";
+    import SolarSquareArrowRightUp from "~icons/solar/square-arrow-right-up-linear";
+
+    let {
+        account,
+        player,
+        playerLoading,
+        onOpenOwner,
+    }: {
+        account: CocAccount;
+        player: Player | null;
+        playerLoading: boolean;
+        onOpenOwner: (discordId: string) => Promise<void> | undefined;
+    } = $props();
+
+    type Stat = { icon: string; value: string; label: string };
+
+    const ownerId = $derived(account.discordUserId);
+    let openingOwner = $state(false);
+    async function openOwner() {
+        openingOwner = true;
+        await onOpenOwner(ownerId!);
+        openingOwner = false;
+    }
+
+    const heroes = $derived(homeHeroes(player));
+    const fmt = (n: number | null | undefined) => (n != null ? n.toLocaleString() : "Unknown");
+
+    const inGame = $derived<Stat[]>([
+        {
+            icon: player?.leagueTier?.iconUrls.small ?? "trophy",
+            value: fmt(player?.trophies),
+            label: player?.leagueTier?.name ?? "Trophies",
+        },
+        { icon: "star", value: fmt(player?.warStars), label: "War stars" },
+        { icon: "labels/clan-war-league", value: fmt(lifetime(player, "War League Legend")), label: "CWL stars" },
+        { icon: "labels/clan-games", value: fmt(lifetime(player, "Games Champion")), label: "Clan games points" },
+        { icon: "labels/donations", value: fmt(player?.donations), label: "Season donated" },
+        { icon: "labels/friendly", value: fmt(player?.donationsReceived), label: "Season received" },
+        { icon: "labels/farming", value: fmt(lifetime(player, "Aggressive Capitalism")), label: "Capital gold looted" },
+        { icon: "labels/clan-capital", value: fmt(player?.clanCapitalContributions), label: "Capital gold given" },
+    ]);
+
+    // The sheet leaves 0 for anything it doesn't know.
+    const records = $derived([
+        { label: "War weight", value: account.warWeight ? fmt(account.warWeight) : "Not set" },
+        ...(
+            [
+                ["Activity score", account.activityScore],
+                ["Total donated", account.totalDonated],
+                ["Total received", account.totalReceived],
+                ["Clan games", account.clanGames],
+                ["Capital looted", account.capitalGoldLooted],
+                ["Capital contributed", account.capitalGoldContributed],
+            ] as const
+        ).flatMap(([label, value]) => (value ? [{ label, value: fmt(value) }] : [])),
+    ]);
+
+    const profile = $derived<{ title: string; stats: Stat[] }[]>([
+        {
+            title: "Base",
+            stats: [
+                {
+                    icon: townHallUrl(player?.townHallLevel ?? 1),
+                    value: `TH ${player?.townHallLevel}`,
+                    label: player?.townHallWeaponLevel ? `Weapon level ${player.townHallWeaponLevel}` : "Town Hall",
+                },
+                { icon: "star", value: fmt(player?.expLevel), label: "Experience level" },
+                ...(!player || player.builderHallLevel
+                    ? [
+                          { icon: builderHallUrl(player?.builderHallLevel ?? 1), value: `BH ${player?.builderHallLevel}`, label: "Builder Hall" },
+                          { icon: "labels/builder-base", value: fmt(player?.builderBaseTrophies), label: "Builder trophies" },
+                      ]
+                    : []),
+            ],
+        },
+        {
+            title: "This season",
+            stats: [
+                { icon: "labels/attacks", value: fmt(player?.attackWins), label: "Attack wins" },
+                { icon: "labels/base-designing", value: fmt(player?.defenseWins), label: "Defense wins" },
+            ],
+        },
+        {
+            title: "All time",
+            stats: [
+                { icon: "trophy", value: fmt(player?.bestTrophies), label: "Best trophies" },
+                { icon: "labels/trophy-pushing", value: fmt(player?.legendStatistics?.legendTrophies ?? 0), label: "Legend trophies" },
+                { icon: "labels/competitive", value: fmt(lifetime(player, "Conqueror")), label: "Attacks won" },
+                { icon: "labels/donations", value: fmt(lifetime(player, "Friend in Need")), label: "Troops donated" },
+            ],
+        },
+    ]);
+</script>
+
+{#snippet statCard(title: string, stats: Stat[])}
+    <section class="flex flex-col gap-2" aria-busy={playerLoading}>
+        <h3 class="text-sm font-semibold text-taupe-50">{title}</h3>
+        <dl class="grid grid-cols-2 gap-x-4 gap-y-3.5 rounded-2xl bg-taupe-800 p-3">
+            {#each stats as stat, i (i)}
+                <GameStat {...stat} loading={playerLoading} />
+            {/each}
+        </dl>
+    </section>
 {/snippet}
 
-{#snippet tileSkeleton(icon: Component, label: string)}
-    {const Cmp = $derived(icon)}
-    <div class="flex flex-col gap-1 rounded-lg bg-stone-800 px-3 py-2">
-        <div class="flex items-center gap-1 text-xs font-medium text-stone-400">
-            <Cmp class="size-3.5 shrink-0" />
-            <span class="truncate">{label}</span>
-        </div>
-        <div class="flex h-5 items-center"><div class="h-3.5 w-16 skeleton"></div></div>
-    </div>
+{#snippet message(text: string)}
+    <p class="py-10 text-center text-sm text-taupe-400">{text}</p>
 {/snippet}
 
-{#snippet sectionTitle(icon: Component, title: string)}
-    {const Cmp = $derived(icon)}
-    <div class="flex items-center gap-1.5 text-xs font-medium tracking-wide text-stone-400 uppercase">
-        <Cmp class="size-4 shrink-0" />
-        <span>{title}</span>
-    </div>
-{/snippet}
-
-{#snippet titleSkeleton()}
-    <div class="flex h-4 items-center gap-1.5">
-        <div class="size-4 skeleton rounded"></div>
-        <div class="h-3 w-20 skeleton"></div>
-    </div>
-{/snippet}
-
-{#snippet tilesSkeleton(count: number)}
-    <div class="grid grid-cols-2 gap-2">
-        {#each { length: count }, i (i)}
-            <div class="flex flex-col gap-1 rounded-lg bg-stone-800 px-3 py-2">
-                <div class="flex h-4 items-center"><div class="h-3 w-16 skeleton"></div></div>
-                <div class="flex h-5 items-center"><div class="h-3.5 w-12 skeleton"></div></div>
-            </div>
-        {/each}
-    </div>
-{/snippet}
-
-{#snippet rowSkeleton(badge: boolean)}
-    <div class="flex items-center gap-3 rounded-lg bg-stone-800 px-3 py-2">
-        <div class="size-10 shrink-0 skeleton rounded-lg"></div>
-        <div class="flex min-w-0 flex-1 flex-col">
-            <div class="flex h-5 items-center"><div class="h-3.5 w-24 skeleton"></div></div>
-            <div class="flex h-4 items-center"><div class="h-3 w-16 skeleton"></div></div>
-        </div>
-        {#if badge}
-            <div class="h-5.5 w-16 shrink-0 skeleton rounded-full"></div>
-        {/if}
-    </div>
-{/snippet}
-
-{#snippet profileSkeleton()}
-    <div class="space-y-4" aria-busy="true">
-        <div class="space-y-2">
-            {@render titleSkeleton()}
-            {@render rowSkeleton(true)}
-            {@render tilesSkeleton(2)}
-        </div>
-        {#each [2, 3, 3, 2] as tiles, i (i)}
-            <div class="space-y-2">
-                {@render titleSkeleton()}
-                {@render tilesSkeleton(tiles)}
-            </div>
-        {/each}
-        <div class="space-y-2">
-            {@render titleSkeleton()}
-            {@render rowSkeleton(false)}
-        </div>
-    </div>
-{/snippet}
-
-{#snippet stateBox(icon: Component, text: string)}
-    {const Cmp = $derived(icon)}
-    <div class="flex items-center justify-center gap-2 rounded-2xl bg-stone-800 px-2 py-8 text-stone-400">
-        <Cmp class="size-6 shrink-0" />
-        <span>{text}</span>
-    </div>
-{/snippet}
-
-<div class="flex size-full flex-col">
-    <div>
-        <div class="mb-4 flex items-center gap-4">
-            {#if townHall}
-                <Tooltip title="Town Hall {townHall}" placement="bottom">
-                    <TownHall level={townHall} class="size-14 shrink-0" />
-                </Tooltip>
+<div class="flex flex-col gap-5">
+    <div class="flex items-center justify-between gap-3">
+        <div class="flex min-w-0 flex-wrap items-center gap-1.5">
+            <AccountType external={account.isExternal} />
+            {#if player}
+                <Badge variant="ghost" content={clanLine(player)} icon={player.clan?.badgeUrls.small} iconSize="size-4" class="min-w-0 shrink" />
             {:else if playerLoading}
-                <div class="size-14 shrink-0 skeleton rounded-lg"></div>
+                <div class="h-5 w-32 skeleton rounded-lg"></div>
+            {:else if account.currentClan}
+                <Badge variant="ghost" content={account.currentClan} class="min-w-0 shrink" />
             {/if}
-            <div class="min-w-0 flex-1">
-                <h3 class="truncate text-xl font-medium text-stone-50">
-                    {#await playerRequest}
-                        <span class="font-mono">{account.cocAccountTag}</span>
-                    {:then res}
-                        {res.data ? res.data.data.player.name : account.cocAccountTag}
-                    {:catch}
-                        <span class="font-mono">{account.cocAccountTag}</span>
-                    {/await}
-                </h3>
-                <span class="flex items-center gap-1 truncate text-xs text-stone-400">
-                    <span class="font-mono">{account.cocAccountTag}</span> · Town Hall
-                    {#if townHall}
-                        {townHall}
-                    {:else if playerLoading}
-                        <span class="inline-block h-3 w-6 skeleton"></span>
-                    {:else}
-                        —
-                    {/if}
-                </span>
-            </div>
         </div>
-
-        <div class="mb-4 flex flex-wrap gap-2">
-            {#if account.isExternal}
-                <Badge variant="red" content="External" icon={TablerWorld} class="rounded-lg" />
-            {:else}
-                <Badge variant="green" content="Main" icon={TablerShieldCheck} class="rounded-lg" />
-            {/if}
-            {#if currentClan}
-                <Badge variant="blue" content={currentClan} icon={TablerBuildingCastle} class="rounded-lg" />
-            {:else if playerLoading}
-                <div class="h-8 w-24 skeleton rounded-lg"></div>
-            {/if}
-            <Button
-                size="icon"
-                variant={copied ? "success" : "base"}
-                class="ml-auto"
-                onclick={copyTag}
-                tooltip={copied ? "Copied!" : "Copy tag"}
-                tooltipPlacement="bottom"
-            >
-                {#if copied}<TablerCheck />{:else}<TablerCopy />{/if}
-            </Button>
-            <Button
-                size="icon"
-                variant="base"
-                href={`https://link.clashofclans.com/en/?action=OpenPlayerProfile&tag=${encodeURIComponent(account.cocAccountTag)}`}
-                target="_blank"
-                tooltip="Open in game"
-                tooltipPlacement="bottom"
-            >
-                <TablerExternalLink />
-            </Button>
-        </div>
-
-        <Tabs label="Sections" options={tabs.map((key) => ({ key, label: key.charAt(0).toUpperCase() + key.slice(1) }))} bind:value={activeTab} />
+        <Button
+            size="sm"
+            href="https://link.clashofclans.com/en/?action=OpenPlayerProfile&tag={encodeURIComponent(account.cocAccountTag)}"
+            target="_blank"
+            rel="noreferrer"
+        >
+            <SolarSquareArrowRightUp class="size-4" />Open in game
+        </Button>
     </div>
 
-    <ScrollArea wrapperClass="-ml-1 -mr-4 flex min-h-0 flex-1 flex-col" class="min-h-0 flex-1 overflow-x-hidden py-4 pr-4 pl-1">
-        {#if activeTab === "overview"}
-            <div class="space-y-4">
-                <div class="space-y-2">
-                    {@render sectionTitle(TablerHeart, "Owner")}
-                    <div class="flex items-center gap-3 rounded-lg bg-stone-800 px-3 py-2">
-                        <Avatar
-                            src={account.ownerImage}
-                            discordId={account.discordUserId}
-                            role={(account.ownerRole as Role) || "unverified"}
-                            size="sm"
-                        />
-                        <div class="flex min-w-0 flex-col">
-                            <span class="truncate text-sm font-medium text-stone-200">{account.ownerName || "Unknown"}</span>
-                            <span class="truncate font-mono text-xs text-stone-400">{account.discordUserId}</span>
-                        </div>
-                        {#if account.ownerRole}
-                            <div class="ml-auto shrink-0">
-                                <RoleBadge role={account.ownerRole as Role} />
-                            </div>
-                        {/if}
+    <Tabs label="Sections" options={[...TABS]} bind:value={activeTab} />
+
+    {#if activeTab === "overview"}
+        <section class="flex flex-col gap-2">
+            <h3 class="text-sm font-semibold text-taupe-50">Owner</h3>
+            <div
+                class={cn(
+                    "relative flex items-center gap-3 rounded-2xl bg-taupe-800 p-3 transition-colors duration-150",
+                    ownerId && "hover:bg-taupe-700",
+                )}
+                data-avatar-host
+            >
+                {#if ownerId}
+                    <button
+                        type="button"
+                        class="absolute inset-0 cursor-pointer rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-taupe-400/70"
+                        aria-label="Manage {account.ownerName || 'the owner'}"
+                        disabled={openingOwner}
+                        onclick={openOwner}
+                    ></button>
+                {/if}
+                <div class="pointer-events-none flex min-w-0 flex-1 items-center gap-3">
+                    <Avatar src={account.ownerImage} discordId={ownerId} role={(account.ownerRole as Role) || "unverified"} size="sm" />
+                    <div class="flex min-w-0 flex-col">
+                        <span class="truncate text-sm font-medium text-taupe-100">{account.ownerName || "Unknown"}</span>
+                        {#if ownerId}<CopyTag value={ownerId} class="pointer-events-auto relative w-fit max-w-full" />{/if}
                     </div>
                 </div>
-
-                <div class="space-y-2">
-                    {@render sectionTitle(TablerWeight, "Management")}
-                    <div class="grid grid-cols-2 gap-2">
-                        {@render tile(TablerWeight, "War weight", account.warWeight ? fmt(account.warWeight) : "Not set")}
-                        {#if account.activityScore != null}
-                            {@render tile(TablerActivity, "Activity score", fmt(account.activityScore))}
-                        {/if}
-                    </div>
-                </div>
-
-                {#if hasSyncedStats || playerLoading}
-                    <div class="space-y-2">
-                        {@render sectionTitle(TablerStar, "Synced stats")}
-                        <div class="grid grid-cols-2 gap-2">
-                            {#if playerLoading}
-                                {@render tileSkeleton(TablerGift, "Total donated")}
-                            {:else}
-                                {@render tile(TablerGift, "Total donated", fmt(totalDonated))}
-                            {/if}
-                            {#if playerLoading}
-                                {@render tileSkeleton(TablerGift, "Total received")}
-                            {:else}
-                                {@render tile(TablerGift, "Total received", fmt(totalReceived))}
-                            {/if}
-                            {@render tile(TablerDeviceGamepad2, "Clan games", fmt(account.clanGames))}
-                            {@render tile(TablerPick, "Capital looted", fmt(account.capitalGoldLooted))}
-                            {#if playerLoading}
-                                {@render tileSkeleton(TablerBuildingBank, "Capital contributed")}
-                            {:else}
-                                {@render tile(TablerBuildingBank, "Capital contributed", fmt(capitalContributed))}
-                            {/if}
-                        </div>
-                    </div>
+                {#if ownerId}
+                    <span class="pointer-events-none grid size-5 shrink-0 place-items-center text-taupe-400">
+                        {#if openingOwner}<Spinner class="size-4.5" />{:else}<SolarAltArrowRight class="size-4.5" />{/if}
+                    </span>
                 {/if}
             </div>
-        {:else if activeTab === "profile"}
-            {#await playerRequest}
-                {@render profileSkeleton()}
-            {:then res}
-                {#if res.data}
-                    {const player = $derived(res.data.data.player)}
-                    <div class="space-y-4">
-                        <div class="space-y-2">
-                            {@render sectionTitle(TablerStar, "Profile")}
-                            <div class="flex items-center gap-3 rounded-lg bg-stone-800 px-3 py-2">
-                                {#if player.leagueTier}
-                                    <div
-                                        class="size-10 shrink-0 bg-contain bg-center bg-no-repeat"
-                                        style="background-image: url({player.leagueTier.iconUrls.small})"
-                                    ></div>
-                                {/if}
-                                <div class="min-w-0 flex-1">
-                                    <span class="block truncate text-sm font-medium text-stone-50">{player.name}</span>
-                                    <span class="block truncate text-xs text-stone-400">{player.leagueTier?.name ?? "Unranked"}</span>
-                                </div>
-                                {#if player.warPreference}
-                                    <Badge
-                                        variant={player.warPreference === "in" ? "green" : "ghost"}
-                                        content={player.warPreference === "in" ? "War in" : "War out"}
-                                        icon={TablerSwords}
-                                    />
-                                {/if}
-                            </div>
-                            <div class="grid grid-cols-2 gap-2">
-                                {@render tile(
-                                    TablerBuildingCastle,
-                                    "Town Hall",
-                                    String(player.townHallLevel) + (player.townHallWeaponLevel ? ` (w${player.townHallWeaponLevel})` : ""),
-                                )}
-                                {@render tile(TablerStar, "Experience", fmt(player.expLevel))}
-                            </div>
-                        </div>
-
-                        <div class="space-y-2">
-                            {@render sectionTitle(TablerTrophy, "Trophies")}
-                            <div class="grid grid-cols-2 gap-2">
-                                {@render tile(TablerTrophy, "Trophies", fmt(player.trophies))}
-                                {@render tile(TablerTrophy, "Best", fmt(player.bestTrophies))}
-                                {#if player.legendStatistics?.legendTrophies}
-                                    {@render tile(TablerSparkles, "Legend trophies", fmt(player.legendStatistics.legendTrophies))}
-                                {/if}
-                            </div>
-                        </div>
-
-                        <div class="space-y-2">
-                            {@render sectionTitle(TablerSwords, "Combat")}
-                            <div class="grid grid-cols-2 gap-2">
-                                {@render tile(TablerStar, "War stars", fmt(player.warStars))}
-                                {@render tile(TablerSwords, "Attack wins", fmt(player.attackWins))}
-                                {@render tile(TablerShieldCheck, "Defense wins", fmt(player.defenseWins))}
-                            </div>
-                        </div>
-
-                        <div class="space-y-2">
-                            {@render sectionTitle(TablerGift, "Donations & capital")}
-                            <div class="grid grid-cols-2 gap-2">
-                                {@render tile(TablerGift, "Donated", fmt(player.donations))}
-                                {@render tile(TablerGift, "Received", fmt(player.donationsReceived))}
-                                {@render tile(TablerCoins, "Capital", fmt(player.clanCapitalContributions))}
-                            </div>
-                        </div>
-
-                        {#if player.builderHallLevel}
-                            <div class="space-y-2">
-                                {@render sectionTitle(TablerBuildingCastle, "Builder base")}
-                                <div class="grid grid-cols-2 gap-2">
-                                    {@render tile(TablerBuildingCastle, "Builder Hall", fmt(player.builderHallLevel))}
-                                    {#if player.builderBaseTrophies != null}
-                                        {@render tile(TablerTrophy, "Builder trophies", fmt(player.builderBaseTrophies))}
-                                    {/if}
-                                </div>
-                            </div>
-                        {/if}
-
-                        {#if player.clan}
-                            <div class="space-y-2">
-                                {@render sectionTitle(TablerBuildingCastle, "Clan")}
-                                <div class="flex items-center gap-3 rounded-lg bg-stone-800 px-3 py-2">
-                                    <div
-                                        class="size-10 shrink-0 bg-contain bg-center bg-no-repeat"
-                                        style="background-image: url({player.clan.badgeUrls.medium})"
-                                    ></div>
-                                    <div class="flex min-w-0 flex-col">
-                                        <span class="truncate text-sm font-medium text-stone-200">{player.clan.name}</span>
-                                        <span class="truncate font-mono text-xs text-stone-400">{player.clan.tag} · Lvl {player.clan.clanLevel}</span>
-                                    </div>
-                                </div>
-                            </div>
-                        {/if}
+        </section>
+        {#if player || playerLoading}
+            {@render statCard("In game", inGame)}
+        {:else}
+            <p class="rounded-2xl bg-taupe-800 p-3 text-sm text-taupe-400">Couldn't load live data from Clash of Clans.</p>
+        {/if}
+        {#if heroes.length || playerLoading}
+            <section class="flex flex-col gap-2">
+                <h3 class="text-sm font-semibold text-taupe-50">Heroes</h3>
+                {#if playerLoading}
+                    <div class="flex gap-1.5">
+                        {#each { length: 6 }, i (i)}<div class="h-13 w-10 skeleton rounded-xl"></div>{/each}
                     </div>
                 {:else}
-                    {@render stateBox(TablerWorldX, "Couldn't load live data")}
+                    <HeroTiles {heroes} />
                 {/if}
-            {:catch}
-                {@render stateBox(TablerWorldX, "Couldn't load live data")}
-            {/await}
-        {:else if activeTab === "army"}
-            {#await playerRequest}
-                <div class="space-y-2" aria-busy="true">
-                    {@render titleSkeleton()}
-                    {#each { length: 6 }, i (i)}
-                        <div class="space-y-2 rounded-lg bg-stone-800 px-3 py-2">
-                            <div class="flex h-5.5 items-center justify-between gap-3">
-                                <div class="h-3.5 w-28 skeleton"></div>
-                                <div class="h-5.5 w-16 skeleton rounded-full"></div>
-                            </div>
-                            <div class="flex gap-1">
-                                <div class="h-5.5 w-32 skeleton rounded-full"></div>
-                                <div class="h-5.5 w-36 skeleton rounded-full"></div>
-                            </div>
-                        </div>
-                    {/each}
+            </section>
+        {/if}
+        <section class="flex flex-col gap-2">
+            <h3 class="text-sm font-semibold text-taupe-50">Staff records</h3>
+            <dl class="grid grid-cols-2 gap-x-4 gap-y-3 rounded-2xl bg-taupe-800 p-3">
+                {#each records as record, i (record.label)}
+                    {const wide = $derived(i === 0 && records.length % 2 === 1)}
+                    <div class={cn("flex min-w-0", wide ? "col-span-2 items-center justify-between gap-4" : "flex-col")}>
+                        <dt class="truncate text-xs text-taupe-400">{record.label}</dt>
+                        <dd class="truncate text-sm font-medium text-taupe-100 tabular-nums">{record.value}</dd>
+                    </div>
+                {/each}
+            </dl>
+        </section>
+    {:else if !player && !playerLoading}
+        {@render message("Couldn't load live data from Clash of Clans.")}
+    {:else if activeTab === "profile"}
+        {#each profile as group (group.title)}
+            {@render statCard(group.title, group.stats)}
+        {/each}
+        {#if player?.clan}
+            <!-- `player` is already null while this is removed, and props get read once more then. -->
+            <section class="flex flex-col gap-2">
+                <h3 class="text-sm font-semibold text-taupe-50">Clan</h3>
+                <div class="flex items-center gap-3 rounded-2xl bg-taupe-800 p-3">
+                    <img src={player.clan.badgeUrls.medium} alt="" class="size-10 shrink-0 object-contain" />
+                    <div class="flex min-w-0 flex-1 flex-col">
+                        <span class="truncate text-sm font-medium text-taupe-100">{player.clan.name}</span>
+                        <span class="flex items-center gap-2 text-xs text-taupe-400">
+                            <CopyTag value={player?.clan?.tag ?? ""} /> Level {player.clan.clanLevel}
+                        </span>
+                    </div>
+                    {#if player.warPreference}
+                        <Badge
+                            variant={player?.warPreference === "in" ? "green" : "ghost"}
+                            content={player?.warPreference === "in" ? "In for war" : "Out of war"}
+                        />
+                    {/if}
                 </div>
-            {:then res}
-                {#if res.data && res.data.data.player.heroes?.filter((h) => h.village === "home").length}
-                    {const heroes = $derived(res.data.data.player.heroes.filter((h) => h.village === "home"))}
-                    <div class="space-y-2">
-                        {@render sectionTitle(TablerSparkles, "Heroes")}
-                        {#each heroes as hero (hero.name)}
-                            <div class="space-y-2 rounded-lg bg-stone-800 px-3 py-2">
-                                <div class="flex items-center justify-between gap-3">
-                                    <span class="truncate text-sm font-medium text-stone-200">{hero.name}</span>
-                                    <Badge variant={hero.level === hero.maxLevel ? "green" : "ghost"} content="{hero.level} / {hero.maxLevel}" />
-                                </div>
-                                {#if hero.equipment?.length}
-                                    <div class="flex flex-wrap gap-1">
-                                        {#each hero.equipment as eq (eq.name)}
-                                            <Badge variant="ghost" content="{eq.name} · {eq.level}/{eq.maxLevel}" />
-                                        {/each}
-                                    </div>
-                                {/if}
-                            </div>
+            </section>
+        {/if}
+    {:else if playerLoading}
+        <div class="flex flex-col gap-2" aria-busy="true">
+            {#each { length: 5 }, i (i)}<div class="h-19 skeleton rounded-2xl"></div>{/each}
+        </div>
+    {:else if heroes.length === 0}
+        {@render message("No heroes yet.")}
+    {:else}
+        <ul class="flex flex-col gap-2">
+            {#each heroes as hero (hero.name)}
+                {const maxed = $derived(hero.level === hero.maxLevel)}
+                <li class="flex h-19 items-center gap-3 rounded-2xl bg-taupe-800 px-3">
+                    <img
+                        src={heroUrl(hero.name)}
+                        alt=""
+                        class="size-12 shrink-0 object-contain"
+                        loading="lazy"
+                        onerror={(e) => e.currentTarget.classList.add("invisible")}
+                    />
+                    <div class="flex min-w-0 flex-1 flex-col">
+                        <span class="truncate text-sm font-medium text-taupe-100">{hero.name}</span>
+                        <span class={cn("text-xs tabular-nums", maxed ? TONE_TEXT.green : "text-taupe-400")}>
+                            {maxed ? `Level ${hero.level}, maxed` : `Level ${hero.level} of ${hero.maxLevel}`}
+                        </span>
+                    </div>
+                    <div class="flex shrink-0 gap-1.5">
+                        {#each hero.equipment ?? [] as item (item.name)}
+                            <GameTile src={equipmentUrl(item.name)} name={item.name} level={item.level} maxLevel={item.maxLevel} />
                         {/each}
                     </div>
-                {:else if res.data}
-                    {@render stateBox(TablerSwords, "No heroes yet")}
-                {:else}
-                    {@render stateBox(TablerWorldX, "Couldn't load live data")}
-                {/if}
-            {:catch}
-                {@render stateBox(TablerWorldX, "Couldn't load live data")}
-            {/await}
-        {/if}
-    </ScrollArea>
+                </li>
+            {/each}
+        </ul>
+    {/if}
 </div>

@@ -1,6 +1,7 @@
 <script lang="ts">
     import Badge from "#lib/components/ui/Badge.svelte";
     import RawPopup from "#lib/components/ui/RawPopup.svelte";
+    import { TONE, TONE_HOVER } from "#lib/components/ui/tones.js";
 
     type Season = { id: number; name: string };
 
@@ -22,7 +23,7 @@
 {/snippet}
 
 {#if seasons.length === 0}
-    <span class="text-xs text-stone-500">—</span>
+    <span class="text-taupe-500">-</span>
 {:else}
     <div class="flex items-center gap-1.5">
         {#each shown as s (s.id)}
@@ -32,15 +33,15 @@
             <RawPopup placement="bottom-end" maxWidth="max-w-sm">
                 {#snippet trigger()}
                     <span
-                        class="flex items-center gap-1 rounded border px-2 py-1 font-rubik text-xs {olderAwarded > 0
-                            ? 'border-green-700/50 bg-green-900 text-green-200 hover:bg-green-700 hover:text-green-50'
-                            : 'border-stone-700/50 bg-stone-900 text-stone-200 hover:bg-stone-700 hover:text-stone-50'}"
+                        class="flex rounded-lg px-2.5 py-1 text-xs {olderAwarded > 0
+                            ? `${TONE.green} ${TONE_HOVER.green}`
+                            : 'bg-taupe-800 text-taupe-300 hover:bg-taupe-700 hover:text-taupe-50'}"
                     >
                         +{older.length} more
                     </span>
                 {/snippet}
                 <div class="flex flex-col gap-2">
-                    <span class="text-xs font-semibold text-stone-400">
+                    <span class="text-xs font-medium text-taupe-400">
                         Older seasons{#if olderAwarded > 0}&nbsp;· {olderAwarded} awarded{/if}
                     </span>
                     <div class="flex flex-wrap gap-1.5">

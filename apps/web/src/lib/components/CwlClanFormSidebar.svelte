@@ -1,52 +1,39 @@
 <script lang="ts">
+    import Field from "#lib/components/form/Field.svelte";
+    import FormError from "#lib/components/form/FormError.svelte";
+    import { spaForm } from "#lib/components/form/spaForm.js";
+    import SubmitButton from "#lib/components/form/SubmitButton.svelte";
     import Button from "#lib/components/ui/Button.svelte";
     import Input from "#lib/components/ui/Input.svelte";
-    import ScrollArea from "#lib/components/ui/ScrollArea.svelte";
-    import Spinner from "#lib/components/ui/Spinner.svelte";
-    import TablerPlus from "~icons/tabler/plus";
+    import { untrack } from "svelte";
+    import { z } from "zod";
+    import SolarAdd from "~icons/solar/add-linear";
 
-    interface ClanForm {
-        cocClanTag: string;
-    }
+    let { onSubmit, onCancel }: { onSubmit: (tag: string) => Promise<string | void>; onCancel: () => void } = $props();
 
-    interface Props {
-        form: ClanForm;
-        saving?: boolean;
-        onSubmit: () => void;
-        onCancel: () => void;
-    }
+    const schema = z.object({
+        tag: z
+            .string()
+            .trim()
+            .toUpperCase()
+            .transform((tag) => (tag && !tag.startsWith("#") ? `#${tag}` : tag))
+            .pipe(z.string().regex(/^#[0289PYLQGRJCUV]{3,12}$/, "Enter a valid clan tag, like #2PP0JCCL"))
+            .default(""),
+    });
 
-    let { form = $bindable(), saving = false, onSubmit, onCancel }: Props = $props();
+    const form = spaForm(schema, { onSubmit: ({ tag }) => untrack(() => onSubmit)(tag) });
+    const { form: values, attach, submitting } = form;
 </script>
 
-<div class="flex size-full flex-col">
-    <div class="flex items-center gap-4">
-        <div class="flex-1 overflow-hidden">
-            <h3 class="truncate text-xl font-medium text-stone-50">Add CWL Clan</h3>
-            <p class="truncate text-xs text-stone-400">Register a clan so it can be assigned CWL applications.</p>
-        </div>
+<form {@attach attach} method="POST" class="flex flex-col gap-5">
+    <Field {form} name="tag" label="Clan tag" help="The name, league and leader are fetched from Clash of Clans.">
+        {#snippet children(props)}
+            <Input {...props} placeholder="#2PP0JCCL" autocomplete="off" bind:value={$values.tag} disabled={$submitting} />
+        {/snippet}
+    </Field>
+    <FormError {form} />
+    <div class="flex gap-2">
+        <SubmitButton {form} icon={SolarAdd} class="flex-1">Add clan</SubmitButton>
+        <Button variant="ghost" disabled={$submitting} onclick={onCancel}>Cancel</Button>
     </div>
-
-    <ScrollArea wrapperClass="-ml-1 -mr-4 flex min-h-0 flex-1 flex-col" class="min-h-0 flex-1 overflow-x-hidden py-4 pr-4 pl-1">
-        <div class="flex flex-col gap-4">
-            <div class="flex flex-col items-start justify-center gap-1">
-                <p class="text-sm font-medium">Clan tag</p>
-                <Input placeholder="#ABC123" bind:value={form.cocClanTag} disabled={saving} />
-                <p class="text-xs text-stone-400">Clan name, league, and leader are fetched automatically from the Clash of Clans API.</p>
-            </div>
-        </div>
-    </ScrollArea>
-
-    <div class="space-y-2 border-t border-stone-700/50 pt-4">
-        <Button class="w-full gap-2" variant="base" disabled={saving} onclick={onSubmit}>
-            {#if saving}
-                <Spinner class="size-5" />
-                Saving...
-            {:else}
-                <TablerPlus class="size-5" />
-                Add Clan
-            {/if}
-        </Button>
-        <Button class="w-full" variant="ghost" disabled={saving} onclick={onCancel}>Cancel</Button>
-    </div>
-</div>
+</form>

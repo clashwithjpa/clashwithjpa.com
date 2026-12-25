@@ -6,14 +6,9 @@
     import Tooltip from "#lib/components/ui/Tooltip.svelte";
     import { cn, formatDateTime, formatRelativeTime, formatTimeLeft } from "#lib/utils.js";
     import { describeClient, isExpired, type SessionRow } from "#lib/utils/sessions.js";
-    import TablerCalendarClock from "~icons/tabler/calendar-clock";
-    import TablerCalendarX from "~icons/tabler/calendar-x";
-    import TablerClock from "~icons/tabler/clock";
-    import TablerLogout2 from "~icons/tabler/logout-2";
-    import TablerMapPin from "~icons/tabler/map-pin";
-    import TablerPointFilled from "~icons/tabler/point-filled";
-    import TablerSpy from "~icons/tabler/spy";
-    import TablerTrash from "~icons/tabler/trash";
+    import SolarIncognito from "~icons/solar/incognito-bold-duotone";
+    import SolarLogout2 from "~icons/solar/logout-2-bold-duotone";
+    import SolarTrashBinTrash from "~icons/solar/trash-bin-trash-bold-duotone";
 
     interface Props {
         session: SessionRow;
@@ -27,157 +22,73 @@
     const DAY_MS = 24 * 60 * 60 * 1000;
 
     const client = $derived(describeClient(session.userAgent));
-    const location = $derived(session.location ?? "Unknown location");
     const expired = $derived(isExpired(session));
     // The server only touches `updatedAt` once a day, so anything more precise within that day would be wrong.
     const lastActive = $derived.by(() => {
-        if (isCurrent) return "Now";
-        if (Date.now() - new Date(session.updatedAt).getTime() < DAY_MS) return "Within a day";
-        return formatRelativeTime(session.updatedAt);
+        if (isCurrent) return "Active now";
+        if (Date.now() - new Date(session.updatedAt).getTime() < DAY_MS) return "Active within a day";
+        return `Active ${formatRelativeTime(session.updatedAt)}`;
     });
-    const details = $derived([
-        { label: "Last Active", Icon: TablerClock, value: lastActive, date: session.updatedAt },
-        { label: "Signed In", Icon: TablerCalendarClock, value: formatRelativeTime(session.createdAt), date: session.createdAt },
-        {
-            label: expired ? "Expired" : "Expires",
-            Icon: TablerCalendarX,
-            value: expired ? formatRelativeTime(session.expiresAt) : formatTimeLeft(session.expiresAt),
-            date: session.expiresAt,
-        },
-    ]);
-
+    const place = $derived([session.location !== undefined && (session.location ?? "Unknown location"), client.device].filter(Boolean).join(" · "));
     const action = $derived(
         isCurrent
-            ? { label: "Log out", title: "Log out?", description: "You'll be signed out on this device.", Icon: TablerLogout2 }
+            ? { label: "Log out", title: "Log out?", description: "You'll be signed out on this device.", Icon: SolarLogout2 }
             : {
                   label: "Revoke",
                   title: "Revoke session?",
                   description: `${client.browser} on ${client.os} will be signed out and has to log in again.`,
-                  Icon: TablerTrash,
+                  Icon: SolarTrashBinTrash,
               },
     );
 
     let revoking = $state(false);
 
-    async function handleRevoke() {
+    async function revoke() {
         revoking = true;
         await onRevoke(session);
         revoking = false;
     }
 </script>
 
-{#snippet place()}
-    {#if session.location !== undefined}
-        <Tooltip title={location} placement="top" class="flex max-w-full items-center gap-1 text-xs text-stone-400">
-            <TablerMapPin class="size-3.5 shrink-0" />
-            <span class="truncate">{location}</span>
-        </Tooltip>
-    {/if}
-{/snippet}
-
-{#snippet rows()}
-    {#each details as { label, Icon, value, date } (label)}
-        <div class="flex items-center justify-between gap-2 text-stone-200">
-            <span class="flex items-center gap-1 font-medium text-stone-400">
-                <Icon class="size-4" />
-                {label}
-            </span>
-            <Tooltip title={formatDateTime(date)} placement="top">
-                <span class="cursor-help">{value}</span>
-            </Tooltip>
+<article
+    class={cn("flex items-center gap-3", compact ? "rounded-2xl bg-taupe-800 p-3" : "h-full rounded-3xl bg-taupe-900 p-4", expired && "opacity-60")}
+>
+    <div class={cn("grid size-10 shrink-0 place-items-center rounded-2xl", compact ? "bg-taupe-700" : "bg-taupe-800")}>
+        <client.BrowserIcon class="size-5.5 text-taupe-300" />
+    </div>
+    <div class="min-w-0 flex-1">
+        <div class="flex min-h-6 items-center gap-2">
+            <h3 class="truncate text-sm font-medium text-taupe-50">{client.browser} on {client.os}</h3>
+            {#if isCurrent}<Badge variant="green" content="This device" />{/if}
+            {#if session.impersonatedBy}
+                <Tooltip title="An admin impersonating this user" placement="top">
+                    <Badge variant="purple" icon={SolarIncognito} iconSize="size-4" />
+                </Tooltip>
+            {/if}
         </div>
-    {/each}
-{/snippet}
-
-{#snippet actions()}
-    {#if !expired}
-        <ConfirmationDialog
-            title={action.title}
-            class={compact ? "" : "w-full"}
-            description={action.description}
-            confirmText={action.label}
-            onConfirm={handleRevoke}
-        >
-            <Button
-                size={compact ? "icon" : "base"}
-                variant="danger"
-                class={compact ? "" : "w-full gap-2"}
-                disabled={revoking}
-                tooltip={compact ? action.label : ""}
-                tooltipPlacement="bottom"
+        <p class="truncate text-xs text-taupe-400">{place}</p>
+        <p class="text-xs text-taupe-400">
+            <Tooltip title={formatDateTime(session.updatedAt)} placement="top"><span>{lastActive}</span></Tooltip> ·
+            <Tooltip
+                title="Signed in {formatDateTime(session.createdAt)}, {expired ? 'expired' : 'expires'} {formatDateTime(session.expiresAt)}"
+                placement="top"
             >
-                {#if revoking}
-                    <Spinner class="size-5" />
-                {:else}
-                    <action.Icon class="size-5" />
-                {/if}
-                {#if !compact}
-                    {action.label}
-                {/if}
+                <span>{expired ? `expired ${formatRelativeTime(session.expiresAt)}` : `expires ${formatTimeLeft(session.expiresAt)}`}</span>
+            </Tooltip>
+        </p>
+    </div>
+    {#if !expired}
+        <ConfirmationDialog title={action.title} description={action.description} confirmText={action.label} tone="danger" onConfirm={revoke}>
+            <Button
+                size="icon"
+                variant="ghost-danger"
+                class="text-taupe-400 hover:text-red-400"
+                disabled={revoking}
+                tooltip={action.label}
+                tooltipPlacement="top"
+            >
+                {#if revoking}<Spinner />{:else}<action.Icon />{/if}
             </Button>
         </ConfirmationDialog>
     {/if}
-{/snippet}
-
-{#if compact}
-    <div class={cn("rounded-lg bg-stone-800 px-3 py-2", expired && "opacity-60")}>
-        <div class="flex flex-wrap items-start justify-between gap-2">
-            <div class="flex min-w-28 flex-1 items-center gap-2">
-                <div class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-stone-700/50 text-stone-300">
-                    <client.BrowserIcon class="size-6" />
-                </div>
-                <div class="min-w-0">
-                    <div class="flex items-center gap-2">
-                        <p class="flex min-w-0 items-center gap-1 text-sm font-medium text-stone-50">
-                            <client.DeviceIcon class="size-4 shrink-0 text-stone-400" />
-                            <span class="truncate">{client.os} • {client.browser}</span>
-                        </p>
-                        {#if isCurrent}
-                            <Badge variant="green" content="Current" icon={TablerPointFilled} />
-                        {/if}
-                        {#if session.impersonatedBy}
-                            <Tooltip title="An admin impersonating this user" placement="top" class="cursor-help">
-                                <Badge variant="purple" icon={TablerSpy} iconSize="size-4" />
-                            </Tooltip>
-                        {/if}
-                    </div>
-                    {@render place()}
-                </div>
-            </div>
-            <div class="ml-auto flex shrink-0 items-center gap-2">
-                {@render actions()}
-            </div>
-        </div>
-        <div class="mt-2 flex flex-col gap-1 border-t border-stone-700/50 pt-2 text-xs">
-            {@render rows()}
-        </div>
-    </div>
-{:else}
-    <div class="flex h-full min-h-40 min-w-0 flex-col gap-4 rounded-lg border-2 border-stone-700/50 bg-stone-900 p-4">
-        <div class="flex items-start justify-between gap-4">
-            <div class="flex min-w-0 flex-col items-start justify-center gap-1">
-                <h3 class="flex w-full min-w-0 items-center gap-2 text-lg font-semibold">
-                    <client.DeviceIcon class="size-6 shrink-0 text-stone-200" />
-                    <span class="truncate">{client.os}</span>
-                    <span class="select-none">•</span>
-                    <client.BrowserIcon class="size-6 shrink-0" />
-                    <span class="truncate">{client.browser}</span>
-                </h3>
-                {@render place()}
-            </div>
-            {#if isCurrent}
-                <Badge variant="green" content="Current" icon={TablerPointFilled} />
-            {/if}
-        </div>
-
-        <hr class="border-stone-700/50" />
-
-        <div class="flex flex-col gap-2 text-sm">
-            {@render rows()}
-        </div>
-
-        <div class="mt-auto flex gap-2 pt-2">
-            {@render actions()}
-        </div>
-    </div>
-{/if}
+</article>

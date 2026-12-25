@@ -1,49 +1,92 @@
+<script lang="ts" module>
+    import type { CreateAdminClanData, GetAdminClansResponse } from "@repo/clashofclans-client";
+    import { z } from "zod";
+
+    export type Clan = GetAdminClansResponse["data"]["clans"][number];
+    export type ClanPayload = CreateAdminClanData["body"];
+
+    const picked = (what: string) => z.string().trim().min(1, `Pick ${what}`).default("");
+    const requirement = z
+        .number()
+        .int("Use a whole number")
+        .min(0, "Can't be negative")
+        .nullable()
+        .transform((value) => value ?? 0)
+        .default(0);
+
+    const schema = z.object({
+        cocClanCode: z.string().trim().min(1, "Enter a clan code").default(""),
+        cocClanLevel: z.number().int("Use a whole number").nullable().default(null),
+        cocClanTag: z
+            .string()
+            .trim()
+            .toUpperCase()
+            .transform((tag) => (tag && !tag.startsWith("#") ? `#${tag}` : tag))
+            .pipe(z.string().min(2, "Enter a clan tag"))
+            .default(""),
+        cocClanName: z.string().trim().default(""),
+        discordClanRoleId: picked("a clan role"),
+        discordClanChannelId: picked("a clan channel"),
+        discordStrikeChannelId: z.string().default(""),
+        discordMemberRoleId: picked("a member role"),
+        discordElderRoleId: picked("an elder role"),
+        discordColeaderRoleId: picked("a co-leader role"),
+        discordLeaderRoleId: picked("a leader role"),
+        discordLeaderId: picked("a leader"),
+        attacksRequirement: requirement,
+        donationsRequirement: requirement,
+        clangamesRequirement: requirement,
+    });
+</script>
+
 <script lang="ts">
+    import Field from "#lib/components/form/Field.svelte";
+    import FormError from "#lib/components/form/FormError.svelte";
+    import { spaForm } from "#lib/components/form/spaForm.js";
+    import SubmitButton from "#lib/components/form/SubmitButton.svelte";
     import Button from "#lib/components/ui/Button.svelte";
     import Input from "#lib/components/ui/Input.svelte";
-    import ScrollArea from "#lib/components/ui/ScrollArea.svelte";
     import Select, { type Option } from "#lib/components/ui/Select.svelte";
-    import Spinner from "#lib/components/ui/Spinner.svelte";
+    import { TONE } from "#lib/components/ui/tones.js";
     import UserCombobox, { type ComboboxUser } from "#lib/components/ui/UserCombobox.svelte";
     import { channelOptions, roleOptions, type GuildChannel, type GuildRole } from "#lib/discord/options.js";
+    import { cn } from "#lib/utils.js";
     import { errorMessage } from "#lib/utils.js";
     import { getAdminClanDiscordOptions, searchAdminClanDiscordMembers } from "@repo/clashofclans-client";
-    import type { Component } from "svelte";
-    import SimpleIconsDiscord from "~icons/simple-icons/discord";
-    import TablerDeviceFloppy from "~icons/tabler/device-floppy";
-    import TablerFlag from "~icons/tabler/flag";
-    import TablerPlus from "~icons/tabler/plus";
-    import TablerTargetArrow from "~icons/tabler/target-arrow";
-
-    export interface ClanForm {
-        cocClanCode: string;
-        cocClanName: string;
-        cocClanLevel: string | number | null;
-        cocClanTag: string;
-        discordClanRoleId: string;
-        discordClanChannelId: string;
-        discordMemberRoleId: string;
-        discordElderRoleId: string;
-        discordColeaderRoleId: string;
-        discordLeaderRoleId: string;
-        discordLeaderId: string;
-        attacksRequirement: number;
-        donationsRequirement: number;
-        clangamesRequirement: number;
-    }
+    import { untrack } from "svelte";
+    import SolarAdd from "~icons/solar/add-linear";
+    import SolarDiskette from "~icons/solar/diskette-bold-duotone";
 
     interface Props {
-        editingId: number | null;
-        form: ClanForm;
-        hasChanges?: boolean;
-        saving?: boolean;
-        onSubmit: () => void;
+        clan: Clan | null;
+        onSubmit: (payload: ClanPayload) => Promise<string | void>;
         onCancel: () => void;
+        /** Not a `bind:this`, which the previous form would clear as it fades out. */
+        onOpen: (hasEdits: () => boolean) => void;
     }
 
-    let { editingId, form = $bindable(), hasChanges = false, saving = false, onSubmit, onCancel }: Props = $props();
+    let { clan, onSubmit, onCancel, onOpen }: Props = $props();
 
     type RoleField = "discordClanRoleId" | "discordMemberRoleId" | "discordElderRoleId" | "discordColeaderRoleId" | "discordLeaderRoleId";
+
+    // Every starting key is submitted, and table rows also carry live clan data.
+    function editable(source: Clan) {
+        const picks = Object.keys(schema.shape).map((key) => [key, source[key as keyof Clan]]);
+        return {
+            ...(Object.fromEntries(picks) as z.input<typeof schema>),
+            cocClanName: source.cocClanName ?? "",
+            discordStrikeChannelId: source.discordStrikeChannelId ?? "",
+        };
+    }
+
+    const form = spaForm(schema, {
+        initial: untrack(() => clan && editable(clan)) ?? undefined,
+        onSubmit: (data) => onSubmit({ ...data, cocClanName: data.cocClanName || null, discordStrikeChannelId: data.discordStrikeChannelId || null }),
+    });
+    const { form: values, attach, submitting } = form;
+
+    const saved = JSON.stringify($values);
+    untrack(() => onOpen(() => JSON.stringify($values) !== saved));
 
     let roles = $state.raw<GuildRole[]>([]);
     let channels = $state.raw<GuildChannel[]>([]);
@@ -67,7 +110,6 @@
     }
     loadDiscordOptions();
 
-    // A saved ID that Discord no longer lists still needs an option, or the field would look empty while holding a value.
     function withSaved(options: Option[], id: string, kind: string): Option[] {
         if (!id || options.some((option) => option.value === id)) return options;
         return [{ value: id, label: `Unknown ${kind}`, hint: id }, ...options];
@@ -84,175 +126,170 @@
     }
 
     $effect(() => {
-        const id = form.discordLeaderId;
+        const id = $values.discordLeaderId;
         if (!id || members[id]) return;
         searchMembers(id)
             .then(([member]) => (members[id] = member ?? { id, discordId: id, name: "Not in the server" }))
             .catch(() => (members[id] = { id, discordId: id, name: `User ${id}` }));
     });
 
-    const leader = $derived(members[form.discordLeaderId] ?? null);
+    const leader = $derived(members[$values.discordLeaderId] ?? null);
 
     function setLeader(member: ComboboxUser | null) {
         if (member) members[member.id] = member;
-        form.discordLeaderId = member?.id ?? "";
+        $values.discordLeaderId = member?.id ?? "";
     }
-
-    let isEditing = $derived(editingId !== null);
-
-    let discordFilled = $derived(
-        [
-            form.discordClanRoleId,
-            form.discordClanChannelId,
-            form.discordMemberRoleId,
-            form.discordElderRoleId,
-            form.discordColeaderRoleId,
-            form.discordLeaderRoleId,
-            form.discordLeaderId,
-        ].every((v) => v.trim() !== ""),
-    );
 </script>
 
-{#snippet sectionHeader(icon: Component, title: string)}
-    {const SectionIcon = $derived(icon)}
-    <div class="flex items-center gap-2 text-stone-400">
-        <SectionIcon class="size-5 shrink-0" />
-        <h4 class="text-xs font-semibold tracking-wide uppercase">{title}</h4>
-    </div>
+{#snippet heading(title: string)}
+    <h3 class="text-sm font-semibold text-taupe-50">{title}</h3>
 {/snippet}
 
 {#snippet fieldSkeleton()}
-    <div class="h-10 w-full skeleton rounded-lg"></div>
+    <div class="h-10 w-full skeleton rounded-2xl"></div>
 {/snippet}
 
-{#snippet roleField(label: string, field: RoleField)}
-    <div class="flex min-w-0 flex-col items-start gap-1">
-        <p class="text-sm font-medium">{label}</p>
-        {#if discordStatus === "loading"}
-            {@render fieldSkeleton()}
-        {:else}
-            <Select
-                options={discordStatus === "ready" ? rolesFor(form[field]) : []}
-                bind:value={form[field]}
-                placeholder={placeholder("Pick a role")}
-                disabled={saving || discordStatus !== "ready"}
-            />
-        {/if}
-    </div>
-{/snippet}
-
-<div class="flex size-full flex-col">
-    <div class="flex items-center gap-4">
-        <div class="flex-1 overflow-hidden">
-            <h3 class="truncate text-xl font-medium text-stone-50">{isEditing ? "Edit Clan" : "Add Clan"}</h3>
-            <p class="truncate text-xs text-stone-400">
-                {isEditing
-                    ? "Update this clan's details, Discord links and requirements."
-                    : "Register a JPA clan with its Discord links and requirements."}
-            </p>
-        </div>
-    </div>
-
-    <ScrollArea wrapperClass="-ml-1 -mr-4 flex min-h-0 flex-1 flex-col" class="min-h-0 flex-1 overflow-x-hidden py-4 pr-4 pl-1">
-        <div class="flex flex-col gap-6">
-            <section class="flex flex-col gap-3">
-                {@render sectionHeader(TablerFlag, "Clan details")}
-                <div class="grid grid-cols-2 gap-3">
-                    <div class="flex flex-col items-start gap-1">
-                        <p class="text-sm font-medium">Clan code</p>
-                        <Input placeholder="e.g. main" bind:value={form.cocClanCode} disabled={saving} />
-                    </div>
-                    <div class="flex flex-col items-start gap-1">
-                        <p class="text-sm font-medium">Clan level</p>
-                        <Input type="number" min={0} placeholder="e.g. 20" bind:value={form.cocClanLevel} disabled={saving} />
-                    </div>
-                    <div class="col-span-2 flex flex-col items-start gap-1">
-                        <p class="text-sm font-medium">Clan tag</p>
-                        <Input placeholder="#ABC123" bind:value={form.cocClanTag} disabled={saving} />
-                    </div>
-                    <div class="col-span-2 flex flex-col items-start gap-1">
-                        <p class="text-sm font-medium">Clan name</p>
-                        <Input placeholder="Clan name" bind:value={form.cocClanName} disabled={saving} />
-                    </div>
-                </div>
-            </section>
-
-            <section class="flex flex-col gap-3">
-                {@render sectionHeader(SimpleIconsDiscord, "Discord")}
-                {#if discordStatus === "error"}
-                    <div class="flex items-center justify-between gap-3">
-                        <p class="text-xs text-red-400">{discordError}</p>
-                        <Button size="sm" variant="ghost" class="shrink-0" onclick={loadDiscordOptions}>Retry</Button>
-                    </div>
-                {/if}
-                <div class="grid grid-cols-2 gap-3">
-                    {@render roleField("Clan role", "discordClanRoleId")}
-                    <div class="flex min-w-0 flex-col items-start gap-1">
-                        <p class="text-sm font-medium">Clan channel</p>
-                        {#if discordStatus === "loading"}
-                            {@render fieldSkeleton()}
-                        {:else}
-                            <Select
-                                options={discordStatus === "ready" ? withSaved(channelOptions(channels), form.discordClanChannelId, "channel") : []}
-                                bind:value={form.discordClanChannelId}
-                                placeholder={placeholder("Pick a channel")}
-                                disabled={saving || discordStatus !== "ready"}
-                            />
-                        {/if}
-                    </div>
-                    {@render roleField("Member role", "discordMemberRoleId")}
-                    {@render roleField("Elder role", "discordElderRoleId")}
-                    {@render roleField("Co-leader role", "discordColeaderRoleId")}
-                    {@render roleField("Leader role", "discordLeaderRoleId")}
-                    <div class="col-span-2 flex min-w-0 flex-col items-start gap-1">
-                        <p class="text-sm font-medium">Leader</p>
-                        {#if form.discordLeaderId && !leader}
-                            {@render fieldSkeleton()}
-                        {:else}
-                            <UserCombobox
-                                bind:value={() => leader, setLeader}
-                                search={searchMembers}
-                                placeholder="Search by name, username or ID…"
-                                disabled={saving}
-                            />
-                        {/if}
-                    </div>
-                </div>
-            </section>
-
-            <section class="flex flex-col gap-3">
-                {@render sectionHeader(TablerTargetArrow, "Requirements")}
-                <div class="grid grid-cols-2 gap-3">
-                    <div class="flex flex-col items-start gap-1">
-                        <p class="text-sm font-medium">Attacks</p>
-                        <Input type="number" min={0} placeholder="0" bind:value={form.attacksRequirement} disabled={saving} />
-                    </div>
-                    <div class="flex flex-col items-start gap-1">
-                        <p class="text-sm font-medium">Donations</p>
-                        <Input type="number" min={0} placeholder="0" bind:value={form.donationsRequirement} disabled={saving} />
-                    </div>
-                    <div class="col-span-2 flex flex-col items-start gap-1">
-                        <p class="text-sm font-medium">Clan games</p>
-                        <Input type="number" min={0} placeholder="0" bind:value={form.clangamesRequirement} disabled={saving} />
-                    </div>
-                </div>
-            </section>
-        </div>
-    </ScrollArea>
-
-    <div class="space-y-2 border-t border-stone-700/50 pt-4">
-        <Button class="w-full gap-2" variant={hasChanges ? "waiting" : "success"} disabled={saving || !discordFilled} onclick={onSubmit}>
-            {#if saving}
-                <Spinner class="size-5" />
-                Saving...
-            {:else if isEditing}
-                <TablerDeviceFloppy class="size-5" />
-                Save Changes
+{#snippet roleField(label: string, name: RoleField)}
+    <Field {form} {name} {label}>
+        {#snippet children(props)}
+            {#if discordStatus === "loading"}
+                {@render fieldSkeleton()}
             {:else}
-                <TablerPlus class="size-5" />
-                Add Clan
+                <Select
+                    {...props}
+                    options={discordStatus === "ready" ? rolesFor($values[name]) : []}
+                    bind:value={$values[name]}
+                    placeholder={placeholder("Pick a role")}
+                    disabled={$submitting || discordStatus !== "ready"}
+                />
             {/if}
-        </Button>
-        <Button class="w-full" variant="ghost" disabled={saving} onclick={onCancel}>Cancel</Button>
+        {/snippet}
+    </Field>
+{/snippet}
+
+<form {@attach attach} method="POST" class="flex flex-col gap-7">
+    <section class="flex flex-col gap-3">
+        {@render heading("Clan")}
+        <Field {form} name="cocClanName" label="Name">
+            {#snippet children(props)}
+                <Input {...props} placeholder="Clan name" autocomplete="off" bind:value={$values.cocClanName} disabled={$submitting} />
+            {/snippet}
+        </Field>
+        <Field {form} name="cocClanTag" label="Tag">
+            {#snippet children(props)}
+                <Input {...props} placeholder="#2PP0JCCL" autocomplete="off" bind:value={$values.cocClanTag} disabled={$submitting} />
+            {/snippet}
+        </Field>
+        <div class="grid grid-cols-2 items-start gap-3">
+            <Field {form} name="cocClanCode" label="Code">
+                {#snippet children(props)}
+                    <Input {...props} placeholder="main" autocomplete="off" bind:value={$values.cocClanCode} disabled={$submitting} />
+                {/snippet}
+            </Field>
+            <Field {form} name="cocClanLevel" label="Level">
+                {#snippet children(props)}
+                    <Input {...props} type="number" min={0} placeholder="20" bind:value={$values.cocClanLevel} disabled={$submitting} />
+                {/snippet}
+            </Field>
+        </div>
+    </section>
+
+    <section class="flex flex-col gap-3">
+        {@render heading("Discord")}
+        {#if discordStatus === "error"}
+            <div class={cn("flex items-center justify-between gap-3 rounded-2xl py-1.5 pr-1.5 pl-3.5 text-sm", TONE.red)} role="alert">
+                {discordError}
+                <Button size="sm" onclick={loadDiscordOptions}>Try again</Button>
+            </div>
+        {/if}
+        <Field {form} name="discordLeaderId" label="Leader">
+            {#snippet children(props)}
+                {#if $values.discordLeaderId && !leader}
+                    {@render fieldSkeleton()}
+                {:else}
+                    <UserCombobox
+                        {...props}
+                        bind:value={() => leader, setLeader}
+                        search={searchMembers}
+                        placeholder="Name, username or ID"
+                        disabled={$submitting}
+                    />
+                {/if}
+            {/snippet}
+        </Field>
+        <Field {form} name="discordClanChannelId" label="Clan channel">
+            {#snippet children(props)}
+                {#if discordStatus === "loading"}
+                    {@render fieldSkeleton()}
+                {:else}
+                    <Select
+                        {...props}
+                        options={discordStatus === "ready" ? withSaved(channelOptions(channels), $values.discordClanChannelId, "channel") : []}
+                        bind:value={$values.discordClanChannelId}
+                        placeholder={placeholder("Pick a channel")}
+                        disabled={$submitting || discordStatus !== "ready"}
+                    />
+                {/if}
+            {/snippet}
+        </Field>
+        <Field {form} name="discordStrikeChannelId" label="Strike log channel" help="Strikes and season reminders get posted here.">
+            {#snippet children(props)}
+                {#if discordStatus === "loading"}
+                    {@render fieldSkeleton()}
+                {:else}
+                    <Select
+                        {...props}
+                        options={discordStatus === "ready"
+                            ? [{ value: "", label: "None" }, ...withSaved(channelOptions(channels), $values.discordStrikeChannelId, "channel")]
+                            : []}
+                        bind:value={$values.discordStrikeChannelId}
+                        placeholder={placeholder("None")}
+                        disabled={$submitting || discordStatus !== "ready"}
+                    />
+                {/if}
+            {/snippet}
+        </Field>
+    </section>
+
+    <section class="flex flex-col gap-3">
+        {@render heading("Discord roles")}
+        {@render roleField("Clan role", "discordClanRoleId")}
+        <div class="grid grid-cols-2 items-start gap-3">
+            {@render roleField("Member", "discordMemberRoleId")}
+            {@render roleField("Elder", "discordElderRoleId")}
+            {@render roleField("Co-leader", "discordColeaderRoleId")}
+            {@render roleField("Leader", "discordLeaderRoleId")}
+        </div>
+    </section>
+
+    <section class="flex flex-col gap-3">
+        {@render heading("Requirements")}
+        <div class="grid grid-cols-3 items-start gap-3">
+            <Field {form} name="attacksRequirement" label="Attacks">
+                {#snippet children(props)}
+                    <Input {...props} type="number" min={0} bind:value={$values.attacksRequirement} disabled={$submitting} />
+                {/snippet}
+            </Field>
+            <Field {form} name="donationsRequirement" label="Donations">
+                {#snippet children(props)}
+                    <Input {...props} type="number" min={0} bind:value={$values.donationsRequirement} disabled={$submitting} />
+                {/snippet}
+            </Field>
+            <Field {form} name="clangamesRequirement" label="Clan games">
+                {#snippet children(props)}
+                    <Input {...props} type="number" min={0} bind:value={$values.clangamesRequirement} disabled={$submitting} />
+                {/snippet}
+            </Field>
+        </div>
+    </section>
+
+    <div class="sticky bottom-0 z-10 -my-3 flex flex-col gap-3 bg-taupe-900 py-3 shadow-[0_1.5rem_0_var(--color-taupe-900)]">
+        <FormError {form} />
+        <div class="flex gap-2">
+            <SubmitButton {form} icon={clan ? SolarDiskette : SolarAdd} class="flex-1">
+                {clan ? "Save changes" : "Add clan"}
+            </SubmitButton>
+            <Button variant="ghost" disabled={$submitting} onclick={onCancel}>Cancel</Button>
+        </div>
     </div>
-</div>
+</form>

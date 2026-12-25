@@ -1,18 +1,15 @@
-import type Badge from "#lib/components/ui/Badge.svelte";
 import { ROLE_DETAILS } from "#lib/components/ui/RoleBadge.svelte";
+import type { Tone } from "#lib/components/ui/tones.js";
 import { maxPermLevel, statement, type JpaPermission } from "@repo/auth-shared";
-import type { Component, ComponentProps } from "svelte";
-import TablerWorld from "~icons/tabler/world";
+import type { Component } from "svelte";
+import SolarGlobal from "~icons/solar/global-bold-duotone";
 
 /** `writes` drives the create form's warning, so it has to track what the routes at that level really do. */
-export const SCOPE_LABELS: Record<
-    JpaPermission,
-    { label: string; variant: ComponentProps<typeof Badge>["variant"]; icon: Component; description: string; writes: boolean }
-> = {
+export const SCOPE_LABELS: Record<JpaPermission, { label: string; variant: Tone; icon: Component; description: string; writes: boolean }> = {
     apply: {
         label: "Public",
         variant: "ghost",
-        icon: TablerWorld,
+        icon: SolarGlobal,
         description: "Clan, player, war and CWL lookups, plus the rules page.",
         writes: false,
     },
@@ -80,9 +77,9 @@ export function maskedKey(apiKey: ApiKeyRow): string {
 }
 
 export const STATUS_CLASS_COLORS: Record<string, string> = {
-    "2xx": "#22c55e",
-    "3xx": "#3b82f6",
-    "4xx": "#eab308",
-    "429": "#f97316",
-    "5xx": "#ef4444",
+    "2xx": "var(--color-emerald-500)",
+    "3xx": "var(--color-sky-500)",
+    "4xx": "var(--color-amber-500)",
+    "429": "var(--color-orange-500)",
+    "5xx": "var(--color-red-500)",
 };

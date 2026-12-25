@@ -5,5 +5,5 @@
 {#if loading && !value}
     <span class="block h-3.5 w-20 skeleton"></span>
 {:else}
-    <span class="block truncate">{value ?? "—"}</span>
+    <span class="block truncate {value ? '' : 'text-taupe-500'}">{value ?? "-"}</span>
 {/if}

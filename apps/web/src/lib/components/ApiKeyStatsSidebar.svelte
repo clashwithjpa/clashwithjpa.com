@@ -1,9 +1,9 @@
 <script lang="ts">
     import Badge from "#lib/components/ui/Badge.svelte";
     import Button from "#lib/components/ui/Button.svelte";
-    import ChartPanel from "#lib/components/ui/chart/ChartPanel.svelte";
+    import { TONE_TEXT } from "#lib/components/ui/tones.js";
     import Tooltip from "#lib/components/ui/Tooltip.svelte";
-    import { keyLevel, maskedKey, SCOPE_LABELS, scopesUpTo, STATUS_CLASS_COLORS, type ApiKeyRow } from "#lib/config/apiKeys.js";
+    import { keyLevel, SCOPE_LABELS, scopesUpTo, STATUS_CLASS_COLORS, type ApiKeyRow } from "#lib/config/apiKeys.js";
     import { formatDateTime, formatRelativeTime } from "#lib/utils.js";
     import {
         getApiKeyUsageDaily,
@@ -16,9 +16,8 @@
         type GetApiKeyUsageSummaryResponse,
     } from "@repo/clashofclans-client";
     import { curveMonotoneX } from "d3-shape";
-    import { AreaChart, BarChart, PieChart } from "layerchart";
-    import TablerChartBarPopular from "~icons/tabler/chart-bar-popular";
-    import TablerRefresh from "~icons/tabler/refresh";
+    import { AreaChart } from "layerchart";
+    import SolarRefresh from "~icons/solar/refresh-linear";
 
     let { apiKey }: { apiKey: ApiKeyRow } = $props();
 
@@ -39,7 +38,11 @@
     let refreshing = $state(false);
 
     const level = $derived(keyLevel(apiKey));
-    const included = $derived(level ? scopesUpTo(level).filter((scope) => scope !== level) : []);
+    const includedLabel = $derived.by(() => {
+        const included = level ? scopesUpTo(level).filter((scope) => scope !== level) : [];
+        return included.length ? `Includes ${included.map((scope) => SCOPE_LABELS[scope].label).join(", ")}` : "";
+    });
+    const statusColor = (statusClass: string) => STATUS_CLASS_COLORS[statusClass] ?? "var(--color-taupe-400)";
 
     async function load(keyId: string) {
         const [summaryResp, dailyResp, endpointsResp, statusResp] = await Promise.allSettled([
@@ -56,7 +59,6 @@
         if (statusResp.status === "fulfilled" && statusResp.value.data) statuses = statusResp.value.data.data.data;
     }
 
-    // Refetches on key change: the sidebar is reused, not remounted.
     $effect(() => {
         const keyId = apiKey.id;
         loading = true;
@@ -78,11 +80,13 @@
     }
 
     const shortDate = (d: Date) => d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
-    const dailyData = $derived(daily ? daily.map((p) => ({ date: new Date(p.date), count: p.count })) : null);
-    const endpointData = $derived(endpoints?.length ? endpoints.map((e) => ({ endpoint: `${e.method} ${e.path}`, count: e.count })) : null);
-    const statusData = $derived(statuses?.length ? statuses : null);
-    const statusColors = $derived((statuses ?? []).map((s) => STATUS_CLASS_COLORS[s.statusClass] ?? "var(--color-stone-400)"));
-    const truncate = (text: string, max = 22) => (text.length > max ? `${text.slice(0, max - 1)}…` : text);
+    const dailyData = $derived(daily?.length ? daily.map((p) => ({ date: new Date(p.date), count: p.count })) : null);
+    const topCount = $derived(Math.max(1, ...(endpoints ?? []).map((e) => e.count)));
+    const statusTotal = $derived((statuses ?? []).reduce((sum, s) => sum + s.count, 0));
+    const share = (count: number) => {
+        const percent = (count / statusTotal) * 100;
+        return percent > 0 && percent < 1 ? "<1%" : `${Math.round(percent)}%`;
+    };
 
     let now = $state(Date.now());
     $effect(() => {
@@ -125,177 +129,164 @@
             : null,
     );
 
-    const meterColor = $derived(usedPercent === null ? "" : usedPercent >= 90 ? "bg-red-700" : usedPercent >= 70 ? "bg-yellow-700" : "bg-green-700");
+    const meterColor = $derived(usedPercent === null ? "" : usedPercent >= 90 ? "bg-red-500" : usedPercent >= 70 ? "bg-amber-500" : "bg-emerald-500");
 </script>
 
-<div class="flex flex-col gap-6">
-    <div class="flex flex-col gap-1 pr-10">
-        <h2 class="truncate text-2xl font-bold">{apiKey.name ?? "Unnamed key"}</h2>
-        <span class="font-mono text-xs text-stone-400">{maskedKey(apiKey)}</span>
+{#snippet stat(label: string, value: string, valueClass = "")}
+    <div class="flex min-w-0 flex-col">
+        <dt class="truncate text-xs text-taupe-400">{label}</dt>
+        <dd class="truncate text-sm font-semibold text-taupe-50 tabular-nums {valueClass}">{value}</dd>
     </div>
+{/snippet}
 
-    <div class="flex flex-wrap gap-2">
-        {#if level}
-            <Badge variant={SCOPE_LABELS[level]?.writes ? "orange" : "blue"} content={SCOPE_LABELS[level]?.label ?? level} />
-            {#each included as scope (scope)}
-                <Badge variant="ghost" content={SCOPE_LABELS[scope]?.label ?? scope} />
-            {/each}
-        {/if}
-    </div>
-
-    <div class="flex items-center justify-between gap-2">
-        <span class="text-lg font-bold text-stone-50">Usage</span>
-        <Button size="icon" variant="ghost" disabled={loading || refreshing} tooltip="Refresh stats" tooltipPlacement="left" onclick={refresh}>
-            <TablerRefresh class={refreshing ? "animate-spin" : ""} />
-        </Button>
-    </div>
-
-    {#if loading}
-        <div class="grid grid-cols-2 gap-4" aria-busy="true">
-            {#each { length: 4 }, i (i)}
-                <div class="flex flex-col gap-1 rounded-lg border-2 border-stone-700/50 bg-stone-900 p-4">
-                    <div class="flex h-4 items-center"><div class="h-3 w-16 skeleton"></div></div>
+<div class="flex flex-col gap-5">
+    <section class="flex flex-col overflow-clip rounded-3xl bg-taupe-800" aria-busy={loading}>
+        <div class="flex items-start justify-between gap-2 p-4 pb-0">
+            <div>
+                {#if loading}
                     <div class="flex h-8 items-center"><div class="h-6 w-20 skeleton"></div></div>
-                    <div class="flex h-4 items-center"><div class="h-3 w-24 max-w-full skeleton"></div></div>
-                </div>
-            {/each}
-        </div>
-        <div class="flex flex-col gap-2 rounded-lg border-2 border-stone-700/50 bg-stone-900 p-4">
-            <div class="flex h-5 items-center justify-between">
-                <div class="h-3.5 w-20 skeleton"></div>
-                <div class="h-3.5 w-28 skeleton"></div>
-            </div>
-            {#if apiKey.rateLimitMax != null}
-                <div class="h-2 skeleton rounded-full"></div>
-                <div class="flex h-4 items-center justify-between">
-                    <div class="h-3 w-20 skeleton"></div>
-                    <div class="h-3 w-24 skeleton"></div>
-                </div>
-            {/if}
-            <div class="flex h-5 items-center justify-between">
-                <div class="h-3.5 w-16 skeleton"></div>
-                <div class="h-3.5 w-20 skeleton"></div>
-            </div>
-        </div>
-        {#if hadRecentTraffic}
-            {#each ["h-64", "h-72", "h-64"] as height, i (i)}
-                <div class="flex w-full flex-col gap-2 {height}">
-                    <div class="flex h-5 justify-center"><div class="h-3.5 w-40 skeleton"></div></div>
-                    <div class="min-h-0 flex-1 skeleton rounded-lg"></div>
-                </div>
-            {/each}
-        {:else}
-            <div class="flex items-center gap-2">
-                <div class="size-5 shrink-0 skeleton rounded"></div>
-                <div class="flex flex-1 flex-col">
-                    <div class="flex h-6 items-center"><div class="h-3.5 w-full skeleton"></div></div>
-                    <div class="flex h-6 items-center"><div class="h-3.5 w-2/5 skeleton"></div></div>
-                </div>
-            </div>
-        {/if}
-    {:else}
-        <div class="grid grid-cols-2 gap-4">
-            {#snippet stat(label: string, value: string, hint?: string)}
-                <div class="flex flex-col gap-1 rounded-lg border-2 border-stone-700/50 bg-stone-900 p-4">
-                    <span class="text-xs font-medium text-stone-400">{label}</span>
-                    <span class="text-2xl font-bold text-stone-50">{value}</span>
-                    {#if hint}<span class="text-xs text-stone-400">{hint}</span>{/if}
-                </div>
-            {/snippet}
-
-            {@render stat("Requests", (summary?.requests ?? 0).toLocaleString(), `last ${WINDOW_DAYS} days`)}
-            {@render stat(
-                "Requests left",
-                summary?.rateLimitRemaining?.toLocaleString() ?? "∞",
-                summary?.rateLimitRemaining == null
-                    ? "no rate limit"
-                    : (resetLabel ?? `of ${summary.rateLimitMax?.toLocaleString()} per ${windowLabel}`),
-            )}
-            {@render stat("Error rate", `${Math.round((summary?.errorRate ?? 0) * 100)}%`, `${(summary?.errors ?? 0).toLocaleString()} failed`)}
-            {@render stat("Latency", `${summary?.p50DurationMs ?? 0}ms`, `p95 ${summary?.p95DurationMs ?? 0}ms`)}
-        </div>
-
-        <div class="flex flex-col gap-2 rounded-lg border-2 border-stone-700/50 bg-stone-900 p-4">
-            <div class="flex items-center justify-between gap-2 text-sm">
-                <span class="font-medium text-stone-400">Rate limit</span>
-                <span class="text-stone-200">
-                    {summary?.rateLimitMax?.toLocaleString() ?? "—"} requests{windowLabel ? ` / ${windowLabel}` : ""}
-                </span>
-            </div>
-            {#if usedPercent !== null}
-                <div class="h-2 w-full overflow-hidden rounded-full bg-stone-800">
-                    <div class="h-full rounded-full {meterColor} transition-all duration-200 ease-in-out" style="width: {usedPercent}%"></div>
-                </div>
-                <div class="flex items-center justify-between gap-2 text-xs text-stone-400">
-                    <span>{summary?.windowRequests.toLocaleString()}/{summary?.rateLimitMax?.toLocaleString()} used</span>
-                    {#if resetLabel}
-                        <Tooltip title={resetTooltip} placement="top">
-                            <span>{resetLabel}</span>
-                        </Tooltip>
-                    {/if}
-                </div>
-            {/if}
-            <div class="flex items-center justify-between gap-2 text-sm">
-                <span class="font-medium text-stone-400">Last used</span>
-                {#if summary?.lastRequest}
-                    <Tooltip title={formatDateTime(summary.lastRequest)} placement="top">
-                        <span class="text-stone-200">{lastUsedLabel}</span>
-                    </Tooltip>
                 {:else}
-                    <span class="text-stone-200">Never</span>
+                    <p class="text-2xl font-semibold text-taupe-50 tabular-nums">{(summary?.requests ?? 0).toLocaleString()}</p>
                 {/if}
+                <p class="text-xs text-taupe-400">requests in {WINDOW_DAYS} days</p>
             </div>
+            <Button
+                size="icon"
+                variant="ghost"
+                class="-mt-1 -mr-1"
+                disabled={loading || refreshing}
+                tooltip="Refresh"
+                tooltipPlacement="left"
+                onclick={refresh}
+            >
+                <SolarRefresh class={refreshing ? "animate-spin" : ""} />
+            </Button>
         </div>
-
-        {#if (summary?.requests ?? 0) === 0}
-            <div class="flex items-center justify-start gap-2 text-stone-400">
-                <TablerChartBarPopular />
-                <span>No requests recorded in the last {WINDOW_DAYS} days.</span>
-            </div>
-        {:else}
-            {#if dailyData}
-                <ChartPanel title="Requests (Last {WINDOW_DAYS} Days)" class="h-64">
+        {#if loading ? hadRecentTraffic : dailyData && summary?.requests}
+            <div class="h-24">
+                {#if dailyData}
                     <AreaChart
                         data={dailyData}
                         x="date"
                         y="count"
-                        series={[{ key: "count", label: "Requests", color: "var(--color-blue-500)" }]}
+                        axis={false}
+                        grid={false}
+                        padding={{ top: 12, bottom: 0, left: 0, right: 0 }}
+                        series={[{ key: "count", label: "Requests", color: "var(--color-sky-500)" }]}
                         props={{
-                            area: { curve: curveMonotoneX, fillOpacity: 0.25, line: { curve: curveMonotoneX, strokeWidth: 2 } },
-                            xAxis: { format: shortDate },
+                            area: { curve: curveMonotoneX, fillOpacity: 0.2, line: { curve: curveMonotoneX, strokeWidth: 2 } },
                             tooltip: { header: { format: shortDate } },
                         }}
                     />
-                </ChartPanel>
-            {/if}
-            {#if endpointData}
-                <ChartPanel title="Top Endpoints" class="h-72">
-                    <BarChart
-                        data={endpointData}
-                        orientation="horizontal"
-                        x="count"
-                        y="endpoint"
-                        series={[{ key: "count", label: "Requests", color: "var(--color-blue-500)" }]}
-                        padding={{ left: 150 }}
-                        props={{ bars: { radius: 4, rounded: "edge" }, yAxis: { format: (v: string) => truncate(v) } }}
-                    />
-                </ChartPanel>
-            {/if}
-            {#if statusData}
-                <ChartPanel title="Response Status" class="h-64">
-                    <PieChart
-                        data={statusData}
-                        key="statusClass"
-                        value="count"
-                        c="statusClass"
-                        cRange={statusColors}
-                        innerRadius={0.6}
-                        padAngle={0.02}
-                        cornerRadius={4}
-                        legend
-                    />
-                </ChartPanel>
-            {/if}
+                {/if}
+            </div>
         {/if}
+        <dl class="grid grid-cols-3 gap-3 p-4">
+            {#if loading}
+                {#each { length: 3 }, i (i)}
+                    <div class="flex h-9 flex-col justify-center gap-2">
+                        <div class="h-3 w-12 skeleton"></div>
+                        <div class="h-3.5 w-14 skeleton"></div>
+                    </div>
+                {/each}
+            {:else}
+                {@render stat("Failed", `${Math.round((summary?.errorRate ?? 0) * 100)}%`, summary?.errors ? TONE_TEXT.red : "")}
+                {@render stat("Typical speed", `${summary?.p50DurationMs ?? 0} ms`)}
+                {@render stat("Slowest 5%", `${summary?.p95DurationMs ?? 0} ms`)}
+            {/if}
+        </dl>
+    </section>
+
+    {#if !loading}
+        <section class="flex flex-col gap-2">
+            <div class="flex items-baseline justify-between gap-2 text-sm">
+                <h3 class="font-medium text-taupe-100">Rate limit</h3>
+                <span class="text-xs text-taupe-400 tabular-nums">
+                    {#if usedPercent !== null}
+                        {summary?.windowRequests.toLocaleString()} of {summary?.rateLimitMax?.toLocaleString()} used
+                    {:else if summary?.rateLimitMax}
+                        {summary.rateLimitMax.toLocaleString()} per {windowLabel}
+                    {:else}
+                        None
+                    {/if}
+                </span>
+            </div>
+            {#if usedPercent !== null}
+                <div class="h-2 overflow-hidden rounded-full bg-taupe-800">
+                    <div class="h-full rounded-full transition-[width] duration-300 {meterColor}" style:width="{usedPercent}%"></div>
+                </div>
+                {#if resetLabel}
+                    <Tooltip title={resetTooltip} placement="bottom">
+                        <span class="text-xs text-taupe-400 first-letter:uppercase">{resetLabel}</span>
+                    </Tooltip>
+                {/if}
+            {/if}
+        </section>
+
+        {#if statuses?.length && statusTotal}
+            <section class="flex flex-col gap-2">
+                <h3 class="text-sm font-medium text-taupe-100">Responses</h3>
+                <div class="flex h-2 gap-0.5 overflow-hidden rounded-full" aria-hidden="true">
+                    {#each statuses as status (status.statusClass)}
+                        <div class="min-w-1" style:flex="{status.count} 0 0" style:background-color={statusColor(status.statusClass)}></div>
+                    {/each}
+                </div>
+                <ul class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-taupe-400">
+                    {#each statuses as status (status.statusClass)}
+                        <li class="flex items-center gap-1.5 tabular-nums" data-tip="{status.count.toLocaleString()} requests">
+                            <span class="size-2 rounded-full" style:background-color={statusColor(status.statusClass)}></span>
+                            <span class="font-medium text-taupe-200">{status.statusClass}</span>
+                            {share(status.count)}
+                        </li>
+                    {/each}
+                </ul>
+            </section>
+        {/if}
+
+        {#if endpoints?.length}
+            <section class="flex flex-col gap-2">
+                <h3 class="text-sm font-medium text-taupe-100">Top endpoints</h3>
+                <ol class="flex flex-col gap-1">
+                    {#each endpoints as endpoint (`${endpoint.method} ${endpoint.path}`)}
+                        <li class="relative isolate flex h-8 items-center gap-2 overflow-clip rounded-xl px-2.5 text-xs">
+                            <span
+                                class="absolute inset-y-0 left-0 -z-10 rounded-xl bg-sky-500/20"
+                                style:width="{(endpoint.count / topCount) * 100}%"
+                                aria-hidden="true"
+                            ></span>
+                            <span class="shrink-0 font-mono font-medium text-taupe-400">{endpoint.method}</span>
+                            <span class="min-w-0 flex-1 truncate font-mono text-taupe-100" data-tip={endpoint.path}>{endpoint.path}</span>
+                            <span class="shrink-0 font-medium text-taupe-200 tabular-nums">{endpoint.count.toLocaleString()}</span>
+                        </li>
+                    {/each}
+                </ol>
+            </section>
+        {/if}
+
+        <section class="flex flex-col gap-2 text-sm">
+            <div class="flex items-center justify-between gap-2">
+                <h3 class="font-medium text-taupe-100">Last used</h3>
+                <Tooltip title={formatDateTime(summary?.lastRequest)} disabled={!summary?.lastRequest} placement="top">
+                    <span class="text-xs text-taupe-400">{lastUsedLabel}</span>
+                </Tooltip>
+            </div>
+            {#if level}
+                <div class="flex items-center justify-between gap-2">
+                    <h3 class="font-medium text-taupe-100">Access</h3>
+                    <Tooltip title={includedLabel} disabled={!includedLabel} placement="top">
+                        <Badge variant={SCOPE_LABELS[level].variant} icon={SCOPE_LABELS[level].icon} content={SCOPE_LABELS[level].label} />
+                    </Tooltip>
+                </div>
+            {/if}
+        </section>
+    {:else}
+        {#each [["h-2 rounded-full", 1], ["h-2 rounded-full", 1], ["h-8 rounded-xl", hadRecentTraffic ? 5 : 0]] as [shape, rows], i (i)}
+            {#if rows}
+                <div class="flex flex-col gap-2" aria-hidden="true">
+                    <div class="flex h-5 items-center"><div class="h-3.5 w-20 skeleton"></div></div>
+                    {#each { length: Number(rows) }, row (row)}<div class="skeleton {shape}"></div>{/each}
+                </div>
+            {/if}
+        {/each}
     {/if}
 </div>

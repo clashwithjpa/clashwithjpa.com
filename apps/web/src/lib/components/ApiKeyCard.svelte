@@ -4,14 +4,10 @@
     import ConfirmationDialog from "#lib/components/ui/ConfirmationDialog.svelte";
     import Tooltip from "#lib/components/ui/Tooltip.svelte";
     import { keyLevel, maskedKey, SCOPE_LABELS, scopesUpTo, type ApiKeyRow } from "#lib/config/apiKeys.js";
-    import { formatDateTime, formatRelativeTime } from "#lib/utils.js";
-    import TablerActivity from "~icons/tabler/activity";
-    import TablerCalendarPlus from "~icons/tabler/calendar-plus";
-    import TablerCalendarX from "~icons/tabler/calendar-x";
-    import TablerChartBar from "~icons/tabler/chart-bar";
-    import TablerClock from "~icons/tabler/clock";
-    import TablerPencil from "~icons/tabler/pencil";
-    import TablerTrash from "~icons/tabler/trash";
+    import { formatDate, formatDateTime, formatRelativeTime } from "#lib/utils.js";
+    import SolarChart2 from "~icons/solar/chart-2-bold-duotone";
+    import SolarPen from "~icons/solar/pen-bold-duotone";
+    import SolarTrashBinTrash from "~icons/solar/trash-bin-trash-bold-duotone";
 
     let {
         apiKey,
@@ -19,114 +15,83 @@
         onViewStats,
     }: {
         apiKey: ApiKeyRow;
-        onRevoke: (keyId: string) => void | Promise<void>;
+        onRevoke: (keyId: string) => unknown;
         onViewStats: (apiKey: ApiKeyRow) => void;
     } = $props();
 
     const level = $derived(keyLevel(apiKey));
-    const included = $derived(level ? scopesUpTo(level).filter((scope) => scope !== level) : []);
     const levelTooltip = $derived.by(() => {
         if (!level) return "";
+        const included = scopesUpTo(level).filter((scope) => scope !== level);
         const { description } = SCOPE_LABELS[level];
-        if (included.length === 0) return description;
-        return `${description} Includes ${included.map((scope) => SCOPE_LABELS[scope].label).join(", ")}.`;
+        return included.length ? `${description} Includes ${included.map((scope) => SCOPE_LABELS[scope].label).join(", ")}.` : description;
     });
-    const isExpired = $derived(!!apiKey.expiresAt && new Date(apiKey.expiresAt).getTime() < Date.now());
-    const isDisabled = $derived(!apiKey.enabled);
+    const EXPIRING_MS = 7 * 24 * 60 * 60 * 1000;
+    const timeLeft = $derived(apiKey.expiresAt ? new Date(apiKey.expiresAt).getTime() - Date.now() : Infinity);
+    const expired = $derived(timeLeft < 0);
+    const status = $derived(
+        expired
+            ? ({ label: "Expired", variant: "red", hint: "" } as const)
+            : !apiKey.enabled
+              ? ({ label: "Disabled", variant: "red", hint: "Turned off because API access was revoked" } as const)
+              : timeLeft < EXPIRING_MS
+                ? ({ label: "Expires soon", variant: "amber", hint: "" } as const)
+                : ({ label: "Active", variant: "green", hint: "" } as const),
+    );
 </script>
 
-<div class="flex h-full min-h-40 min-w-0 flex-col gap-4 rounded-lg border-2 border-stone-700/50 bg-stone-900 p-4">
-    <div class="flex items-start justify-between gap-4">
-        <div class="flex min-w-0 flex-col items-start justify-center gap-1">
-            <h3 class="truncate text-lg font-semibold">{apiKey.name ?? "Unnamed key"}</h3>
-            <span class="block w-full truncate font-mono text-xs text-stone-400">{maskedKey(apiKey)}</span>
-        </div>
-
-        {#if isExpired}
-            <Badge variant="red" content="Expired" icon={TablerCalendarX} />
-        {:else if isDisabled}
-            <Tooltip title="Disabled — the owner's API access was revoked" placement="top">
-                <Badge variant="red" content="Disabled" />
-            </Tooltip>
-        {:else}
-            <Badge variant="green" content="Active" />
-        {/if}
+{#snippet fact(label: string, value: string, date?: string | Date | null)}
+    <div class="flex min-w-0 flex-col">
+        <dt class="text-xs text-taupe-400">{label}</dt>
+        <dd class="truncate text-sm text-taupe-100">
+            <Tooltip title={formatDateTime(date)} disabled={!date} placement="top"><span>{value}</span></Tooltip>
+        </dd>
     </div>
+{/snippet}
 
-    <div class="flex flex-wrap gap-2">
-        {#if !level}
-            <span class="text-sm text-stone-400">No access level — this key cannot call anything.</span>
-        {:else}
+<article class="flex h-full min-w-0 flex-col gap-4 rounded-3xl bg-taupe-900 p-5">
+    <header class="flex items-start justify-between gap-3">
+        <div class="min-w-0">
+            <h3 class="truncate font-semibold text-taupe-50">{apiKey.name ?? "Unnamed key"}</h3>
+            <p class="truncate font-mono text-xs text-taupe-400">{maskedKey(apiKey)}</p>
+        </div>
+        <Tooltip title={status.hint} disabled={!status.hint} placement="top"><Badge variant={status.variant} content={status.label} /></Tooltip>
+    </header>
+
+    <div class="flex flex-wrap gap-1.5">
+        {#if level}
             <Tooltip title={levelTooltip} placement="top">
                 <Badge variant={SCOPE_LABELS[level].variant} icon={SCOPE_LABELS[level].icon} content={SCOPE_LABELS[level].label} />
             </Tooltip>
             {#if SCOPE_LABELS[level].writes}
-                <Tooltip title="This key can change data, not just read it" placement="top">
-                    <Badge variant="orange" content="writes" icon={TablerPencil} />
+                <Tooltip title="Can change data, not just read it" placement="top">
+                    <Badge variant="amber" content="Writes" icon={SolarPen} />
                 </Tooltip>
             {/if}
+        {:else}
+            <p class="text-sm text-taupe-400">No access level, so it can't call anything.</p>
         {/if}
     </div>
 
-    <hr class="border-stone-700/50" />
+    <dl class="grid grid-cols-2 gap-x-4 gap-y-3">
+        {@render fact("Requests", (apiKey.requestCount ?? 0).toLocaleString())}
+        {@render fact("Last used", apiKey.lastRequest ? formatRelativeTime(apiKey.lastRequest) : "Never", apiKey.lastRequest)}
+        {@render fact("Created", formatDate(apiKey.createdAt), apiKey.createdAt)}
+        {@render fact(expired ? "Expired" : "Expires", apiKey.expiresAt ? formatDate(apiKey.expiresAt) : "Never", apiKey.expiresAt)}
+    </dl>
 
-    <div class="flex flex-col gap-2">
-        <div class="flex items-center justify-between gap-2 text-sm text-stone-200">
-            <span class="flex items-center gap-1 font-medium text-stone-400">
-                <TablerActivity class="size-4" /> Requests
-            </span>
-            <span>{(apiKey.requestCount ?? 0).toLocaleString()}</span>
-        </div>
-
-        <div class="flex items-center justify-between gap-2 text-sm text-stone-200">
-            <span class="flex items-center gap-1 font-medium text-stone-400">
-                <TablerClock class="size-4" /> Last used
-            </span>
-            {#if apiKey.lastRequest}
-                <Tooltip title={formatDateTime(apiKey.lastRequest)} placement="top">
-                    <span class="cursor-help">{formatRelativeTime(apiKey.lastRequest)}</span>
-                </Tooltip>
-            {:else}
-                <span class="text-stone-400">Never</span>
-            {/if}
-        </div>
-
-        <div class="flex items-center justify-between gap-2 text-sm text-stone-200">
-            <span class="flex items-center gap-1 font-medium text-stone-400">
-                <TablerCalendarPlus class="size-4" /> Created
-            </span>
-            <Tooltip title={formatDateTime(apiKey.createdAt)} placement="top">
-                <span class="cursor-help">{new Date(apiKey.createdAt).toLocaleDateString()}</span>
-            </Tooltip>
-        </div>
-
-        {#if apiKey.expiresAt}
-            <div class="flex items-center justify-between gap-2 text-sm text-stone-200">
-                <span class="flex items-center gap-1 font-medium text-stone-400">
-                    <TablerCalendarX class="size-4" /> Expires
-                </span>
-                <Tooltip title={formatDateTime(apiKey.expiresAt)} placement="top">
-                    <span class="cursor-help">{new Date(apiKey.expiresAt).toLocaleDateString()}</span>
-                </Tooltip>
-            </div>
-        {/if}
-    </div>
-
-    <div class="mt-auto flex gap-2 pt-2">
-        <Button class="w-full gap-2" onclick={() => onViewStats(apiKey)}>
-            <TablerChartBar class="size-5" />
-            Stats
-        </Button>
+    <div class="mt-auto flex gap-2">
+        <Button class="flex-1" onclick={() => onViewStats(apiKey)}><SolarChart2 class="size-4.5" />Usage</Button>
         <ConfirmationDialog
-            title="Revoke API Key"
-            class="w-full"
-            description="Are you sure you want to revoke this key? Anything using it will stop working immediately. This action cannot be undone."
+            title="Revoke this key?"
+            description="Anything using {apiKey.name ?? 'it'} stops working right away. This cannot be undone."
+            confirmText="Revoke"
+            tone="danger"
             onConfirm={() => onRevoke(apiKey.id)}
         >
-            <Button variant="danger" class="w-full gap-2">
-                <TablerTrash class="size-5" />
-                Revoke
+            <Button variant="ghost-danger" class="px-3 text-taupe-400 hover:text-red-400" tooltip="Revoke key">
+                <SolarTrashBinTrash class="size-4.5" />
             </Button>
         </ConfirmationDialog>
     </div>
-</div>
+</article>
