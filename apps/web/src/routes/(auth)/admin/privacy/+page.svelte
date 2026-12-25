@@ -3,35 +3,23 @@
     import Seo from "#lib/components/ui/Seo.svelte";
     import { toast } from "#lib/toast.js";
     import { errorMessage } from "#lib/utils.js";
-    import { createMobileMediaQuery } from "#lib/utils/mobile.js";
     import { setPrivacy } from "@repo/clashofclans-client";
-    import { onMount } from "svelte";
-    import type { PageData } from "./$types";
+    import type { PageProps } from "./$types";
 
-    let { data }: { data: PageData } = $props();
+    let { data }: PageProps = $props();
 
-    let privacyContent = $derived(data.privacy.data.privacy || "");
-    let isMobile = $state(false);
-
-    onMount(() => {
-        return createMobileMediaQuery((m) => {
-            isMobile = m;
-        }, "lg");
-    });
-
-    async function handleSave() {
+    async function save(privacy: string) {
         try {
-            const saved = (await setPrivacy({ body: { privacy: privacyContent }, throwOnError: true })).data;
-            privacyContent = saved.data.privacy;
-            toast.success("Privacy policy updated successfully");
+            await setPrivacy({ body: { privacy }, throwOnError: true });
+            toast.success("Privacy policy saved");
+            return true;
         } catch (e) {
-            toast.error("Failed to update privacy policy", { description: errorMessage(e) || "An error occurred" });
+            toast.error("Failed to save the privacy policy", { description: errorMessage(e) || "Something went wrong" });
+            return false;
         }
     }
 </script>
 
 <Seo title="Admin Privacy Policy" description="Edit the site privacy policy" />
 
-<div class="size-full overflow-hidden">
-    <ReadmeEditor bind:value={privacyContent} {isMobile} onSave={handleSave} />
-</div>
+<ReadmeEditor title="Privacy policy" value={data.privacy.data.privacy || ""} onSave={save} />

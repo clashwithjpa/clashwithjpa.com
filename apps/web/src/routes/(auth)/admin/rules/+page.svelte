@@ -3,35 +3,23 @@
     import Seo from "#lib/components/ui/Seo.svelte";
     import { toast } from "#lib/toast.js";
     import { errorMessage } from "#lib/utils.js";
-    import { createMobileMediaQuery } from "#lib/utils/mobile.js";
     import { setRules } from "@repo/clashofclans-client";
-    import { onMount } from "svelte";
-    import type { PageData } from "./$types";
+    import type { PageProps } from "./$types";
 
-    let { data }: { data: PageData } = $props();
+    let { data }: PageProps = $props();
 
-    let rulesContent = $derived(data.rules.data.rules || "");
-    let isMobile = $state(false);
-
-    onMount(() => {
-        return createMobileMediaQuery((m) => {
-            isMobile = m;
-        }, "lg");
-    });
-
-    async function handleSave() {
+    async function save(rules: string) {
         try {
-            const saved = (await setRules({ body: { rules: rulesContent }, throwOnError: true })).data;
-            rulesContent = saved.data.rules;
-            toast.success("Rules updated successfully");
+            await setRules({ body: { rules }, throwOnError: true });
+            toast.success("Rules saved");
+            return true;
         } catch (e) {
-            toast.error("Failed to update rules", { description: errorMessage(e) || "An error occurred" });
+            toast.error("Failed to save the rules", { description: errorMessage(e) || "Something went wrong" });
+            return false;
         }
     }
 </script>
 
 <Seo title="Admin Rules" description="Edit the rules for your server" />
 
-<div class="size-full overflow-hidden">
-    <ReadmeEditor bind:value={rulesContent} {isMobile} onSave={handleSave} />
-</div>
+<ReadmeEditor title="Rules" value={data.rules.data.rules || ""} onSave={save} />
