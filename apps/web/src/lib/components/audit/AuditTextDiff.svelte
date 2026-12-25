@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { TONE } from "#lib/components/ui/tones.js";
     import { cn } from "#lib/utils.js";
 
     type Hunk = { oldStart: number; oldLines: number; newStart: number; newLines: number; lines: string[] };
@@ -6,17 +7,17 @@
     let { hunks, truncated = false }: { hunks: Hunk[]; truncated?: boolean } = $props();
 </script>
 
-<div class="overflow-hidden rounded-lg border-2 border-stone-700/50 font-mono text-xs">
+<div class="overflow-hidden rounded-2xl bg-taupe-800 py-2 font-mono text-xs">
     {#each hunks as hunk, h (h)}
-        <div class="bg-stone-800 px-3 py-1 text-stone-500">@@ −{hunk.oldStart},{hunk.oldLines} +{hunk.newStart},{hunk.newLines} @@</div>
+        <div class="px-4 py-1 text-taupe-500">@@ −{hunk.oldStart},{hunk.oldLines} +{hunk.newStart},{hunk.newLines} @@</div>
         {#each hunk.lines as line, i (i)}
             {const sign = $derived(line[0])}
             <div
                 class={cn(
-                    "flex gap-2 px-3 py-px whitespace-pre-wrap",
-                    sign === "+" && "bg-green-950/50 text-green-200",
-                    sign === "-" && "bg-red-950/50 text-red-200",
-                    sign !== "+" && sign !== "-" && "text-stone-400",
+                    "flex gap-2 px-4 py-0.5 whitespace-pre-wrap",
+                    sign === "+" && TONE.green,
+                    sign === "-" && TONE.red,
+                    sign !== "+" && sign !== "-" && "text-taupe-400",
                 )}
             >
                 <span class="w-2 shrink-0 select-none">{sign === " " ? "" : sign}</span>
@@ -25,6 +26,6 @@
         {/each}
     {/each}
     {#if truncated}
-        <div class="bg-stone-800 px-3 py-1.5 text-stone-400">Diff truncated. Very large edits keep only the first few hundred lines.</div>
+        <div class="px-4 pt-2 font-sans text-taupe-400">Only the first few hundred lines of very large edits are kept.</div>
     {/if}
 </div>

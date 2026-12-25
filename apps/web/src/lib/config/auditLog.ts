@@ -1,49 +1,49 @@
 import type { Option } from "#lib/components/ui/Select.svelte";
+import type { Tone } from "#lib/components/ui/tones.js";
 import type { Role } from "#lib/config/roles.js";
 import type { GetAuditLogResponse } from "@repo/clashofclans-client";
 import type { Component } from "svelte";
-import TablerArrowBackUp from "~icons/tabler/arrow-back-up";
-import TablerArrowRight from "~icons/tabler/arrow-right";
-import TablerArrowsLeft from "~icons/tabler/arrows-left";
-import TablerArrowsRight from "~icons/tabler/arrows-right";
-import TablerBan from "~icons/tabler/ban";
-import TablerBellRinging from "~icons/tabler/bell-ringing";
-import TablerCalendarCheck from "~icons/tabler/calendar-check";
-import TablerCalendarMinus from "~icons/tabler/calendar-minus";
-import TablerCalendarX from "~icons/tabler/calendar-x";
-import TablerCheck from "~icons/tabler/check";
-import TablerClock from "~icons/tabler/clock";
-import TablerCoin from "~icons/tabler/coin";
-import TablerDownload from "~icons/tabler/download";
-import TablerEdit from "~icons/tabler/edit";
-import TablerGavel from "~icons/tabler/gavel";
-import TablerKey from "~icons/tabler/key";
-import TablerKeyOff from "~icons/tabler/key-off";
-import TablerList from "~icons/tabler/list";
-import TablerLogout from "~icons/tabler/logout";
-import TablerLogout2 from "~icons/tabler/logout-2";
-import TablerMask from "~icons/tabler/mask";
-import TablerMaskOff from "~icons/tabler/mask-off";
-import TablerPin from "~icons/tabler/pin";
-import TablerPinnedOff from "~icons/tabler/pinned-off";
-import TablerPlayerPlay from "~icons/tabler/player-play";
-import TablerPlus from "~icons/tabler/plus";
-import TablerRefresh from "~icons/tabler/refresh";
-import TablerSend from "~icons/tabler/send";
-import TablerSettings from "~icons/tabler/settings";
-import TablerShieldCheck from "~icons/tabler/shield-check";
-import TablerShieldHalf from "~icons/tabler/shield-half";
-import TablerShieldLock from "~icons/tabler/shield-lock";
-import TablerSwords from "~icons/tabler/swords";
-import TablerTrash from "~icons/tabler/trash";
-import TablerUser from "~icons/tabler/user";
-import TablerUserCheck from "~icons/tabler/user-check";
-import TablerUserMinus from "~icons/tabler/user-minus";
-import TablerUserPlus from "~icons/tabler/user-plus";
-import TablerUsers from "~icons/tabler/users";
-import TablerWeight from "~icons/tabler/weight";
-import TablerWorld from "~icons/tabler/world";
-import TablerX from "~icons/tabler/x";
+import SolarAdd from "~icons/solar/add-linear";
+import SolarArrowRight from "~icons/solar/arrow-right-linear";
+import SolarBellBing from "~icons/solar/bell-bing-bold-duotone";
+import SolarCalendarCheck from "~icons/solar/calendar-check-bold-duotone";
+import SolarCalendarMinimalistic from "~icons/solar/calendar-minimalistic-bold-duotone";
+import SolarCalendarX from "~icons/solar/calendar-x-bold-duotone";
+import SolarCheck from "~icons/solar/check-linear";
+import SolarClockCircle from "~icons/solar/clock-circle-bold-duotone";
+import SolarClose from "~icons/solar/close-linear";
+import SolarCupStar from "~icons/solar/cup-star-bold-duotone";
+import SolarDangerTriangle from "~icons/solar/danger-triangle-bold-duotone";
+import SolarDollarMinimalistic from "~icons/solar/dollar-minimalistic-bold-duotone";
+import SolarDoubleAltArrowLeft from "~icons/solar/double-alt-arrow-left-linear";
+import SolarDoubleAltArrowRight from "~icons/solar/double-alt-arrow-right-linear";
+import SolarDownloadMinimalistic from "~icons/solar/download-minimalistic-bold-duotone";
+import SolarDumbbell from "~icons/solar/dumbbell-bold-duotone";
+import SolarForbiddenCircle from "~icons/solar/forbidden-circle-bold-duotone";
+import SolarGlobal from "~icons/solar/global-bold-duotone";
+import SolarIncognito from "~icons/solar/incognito-bold-duotone";
+import SolarKey from "~icons/solar/key-bold-duotone";
+import SolarList from "~icons/solar/list-bold-duotone";
+import SolarLogout2 from "~icons/solar/logout-2-bold-duotone";
+import SolarPenNewSquare from "~icons/solar/pen-new-square-bold-duotone";
+import SolarPin from "~icons/solar/pin-bold-duotone";
+import SolarPinOff from "~icons/solar/pin-off-bold-duotone";
+import SolarPlain from "~icons/solar/plain-bold-duotone";
+import SolarPlay from "~icons/solar/play-bold-duotone";
+import SolarRefresh from "~icons/solar/refresh-linear";
+import SolarSettings from "~icons/solar/settings-bold-duotone";
+import SolarShieldCheck from "~icons/solar/shield-check-bold-duotone";
+import SolarShieldKeyhole from "~icons/solar/shield-keyhole-bold-duotone";
+import SolarShieldMinimalistic from "~icons/solar/shield-minimalistic-bold-duotone";
+import SolarSledgehammer from "~icons/solar/sledgehammer-bold-duotone";
+import SolarTrashBinTrash from "~icons/solar/trash-bin-trash-bold-duotone";
+import SolarUndoLeftRound from "~icons/solar/undo-left-round-linear";
+import SolarUserCheck from "~icons/solar/user-check-bold-duotone";
+import SolarUserCheckRounded from "~icons/solar/user-check-rounded-bold-duotone";
+import SolarUserMinusRounded from "~icons/solar/user-minus-rounded-bold-duotone";
+import SolarUserPlusRounded from "~icons/solar/user-plus-rounded-bold-duotone";
+import SolarUserRounded from "~icons/solar/user-rounded-bold-duotone";
+import SolarUsersGroupRounded from "~icons/solar/users-group-rounded-bold-duotone";
 
 export type AuditLogData = GetAuditLogResponse["data"];
 export type AuditEntry = AuditLogData["entries"][number];
@@ -57,25 +57,8 @@ export type AuditValue = AuditChange["before"];
 export type AuditItem = NonNullable<AuditEntry["items"]>[number];
 export type AuditRef = { ref: AuditEntityType; id: string };
 
-export type AuditVariant = "blue" | "green" | "red" | "yellow" | "purple" | "ghost";
-
-export const VARIANT_TEXT: Record<AuditVariant, string> = {
-    blue: "text-blue-400",
-    green: "text-green-400",
-    red: "text-red-400",
-    yellow: "text-yellow-400",
-    purple: "text-purple-400",
-    ghost: "text-stone-400",
-};
-
-export const VARIANT_TILE: Record<AuditVariant, string> = {
-    blue: "border-blue-700/50 bg-blue-900 text-blue-200",
-    green: "border-green-700/50 bg-green-900 text-green-200",
-    red: "border-red-700/50 bg-red-900 text-red-200",
-    yellow: "border-yellow-700/50 bg-yellow-900 text-yellow-200",
-    purple: "border-purple-700/50 bg-purple-900 text-purple-200",
-    ghost: "border-stone-700/50 bg-stone-800 text-stone-300",
-};
+export type AuditVariant = Exclude<Tone, "orange">;
+export { TONE as VARIANT_TILE, TONE_TEXT as VARIANT_TEXT } from "#lib/components/ui/tones.js";
 
 export const GHOST_NAME = "Ghost";
 
@@ -219,6 +202,7 @@ export const FIELDS: Record<string, { label: string; kind?: FieldKind; suffix?: 
     cocClanLeader: { label: "Leader" },
     discordClanRoleId: { label: "Clan role", kind: "id" },
     discordClanChannelId: { label: "Clan channel", kind: "id" },
+    discordStrikeChannelId: { label: "Strike log channel", kind: "id" },
     discordMemberRoleId: { label: "Member role", kind: "id" },
     discordElderRoleId: { label: "Elder role", kind: "id" },
     discordColeaderRoleId: { label: "Co-leader role", kind: "id" },
@@ -227,6 +211,13 @@ export const FIELDS: Record<string, { label: string; kind?: FieldKind; suffix?: 
     attacksRequirement: { label: "Attacks required", kind: "number" },
     donationsRequirement: { label: "Donations required", kind: "number" },
     clangamesRequirement: { label: "Clan games required", kind: "number" },
+    strikes: { label: "Strikes", kind: "number" },
+    points: { label: "Points", kind: "number" },
+    reason: { label: "Reason" },
+    kickAt: { label: "Kick limit", kind: "number" },
+    reduceDays: { label: "Strike comes off on day", kind: "list" },
+    resetMonths: { label: "Back to zero every", kind: "number", suffix: " months" },
+    strikeRules: { label: "Rules", kind: "list" },
     warWeight: { label: "War weight", kind: "number" },
     isExternal: { label: "Account type", kind: "accountType" },
     currentClan: { label: "Current clan" },
@@ -254,7 +245,6 @@ export const FIELDS: Record<string, { label: string; kind?: FieldKind; suffix?: 
     createdAt: { label: "Created", kind: "date" },
 };
 
-// For mid-sentence use: "Clan applications" becomes "clan applications", but "CWL signups" keeps its acronym.
 const inline = (label: string) => (/^[A-Z]{2}/.test(label) ? label : label.charAt(0).toLowerCase() + label.slice(1));
 
 export const fieldLabel = (field: string) => FIELDS[field]?.label ?? field.replace(/([A-Z])/g, " $1").replace(/^./, (c) => c.toUpperCase());
@@ -312,9 +302,11 @@ const snapshot = (e: AuditEntry, field: string) => {
     return typeof v === "string" ? v : null;
 };
 
-/** The name the entry itself recorded, for when the thing has since been deleted. */
 export function savedName(e: AuditEntry, s: NonNullable<AuditEntry["subjects"]>[number]): string | null {
-    if (s.relation === "account") return snapshot(e, "cocAccountTag");
+    if (s.relation === "account") {
+        const player = meta(e, "player");
+        return typeof player === "string" ? player : snapshot(e, "cocAccountTag");
+    }
     if (s.relation !== "target") return null;
     switch (s.type) {
         case "api_key":
@@ -390,43 +382,43 @@ export interface AuditActionConfig {
 export const AUDIT_ACTION_CONFIG: Record<AuditAction, AuditActionConfig> = {
     "clan_application.create": {
         label: "Clan application · submitted",
-        icon: TablerSend,
+        icon: SolarPlain,
         variant: "blue",
         describe: (e) => ["applied to join with ", ...ent(e, "account")],
     },
     "clan_application.accepted": {
         label: "Clan application · accepted",
-        icon: TablerCheck,
+        icon: SolarCheck,
         variant: "green",
         describe: (e) => ["accepted ", ...applicationOf(e, "clan application")],
     },
     "clan_application.rejected": {
         label: "Clan application · rejected",
-        icon: TablerX,
+        icon: SolarClose,
         variant: "red",
         describe: (e) => ["rejected ", ...applicationOf(e, "clan application")],
     },
     "clan_application.pending": {
         label: "Clan application · pending",
-        icon: TablerClock,
-        variant: "yellow",
+        icon: SolarClockCircle,
+        variant: "amber",
         describe: (e) => ["moved ", ...applicationOf(e, "clan application"), " back to pending"],
     },
     "clan_application.delete": {
         label: "Clan application · deleted",
-        icon: TablerTrash,
+        icon: SolarTrashBinTrash,
         variant: "red",
         describe: (e) => ["deleted ", ...applicationOf(e, "clan application")],
     },
     "clan_application.clear_accepted": {
         label: "Clan application · cleared accepted",
-        icon: TablerTrash,
+        icon: SolarTrashBinTrash,
         variant: "red",
         describe: (e) => [`cleared ${plural(metaNum(e, "deleted") || itemCount(e), "accepted clan application")}`],
     },
     "cwl_application.create": {
         label: "CWL application · submitted",
-        icon: TablerSend,
+        icon: SolarPlain,
         variant: "blue",
         describe: (e) => [
             ...(e.subjects?.find((s) => s.relation === "applicant")?.id === e.actorId
@@ -439,7 +431,7 @@ export const AUDIT_ACTION_CONFIG: Record<AuditAction, AuditActionConfig> = {
     },
     "cwl_application.assign": {
         label: "CWL application · assigned",
-        icon: TablerArrowRight,
+        icon: SolarArrowRight,
         variant: "blue",
         describe: (e) => {
             const to = refEntity(change(e, "assignedTo")?.after);
@@ -448,7 +440,7 @@ export const AUDIT_ACTION_CONFIG: Record<AuditAction, AuditActionConfig> = {
     },
     "cwl_application.unassign": {
         label: "CWL application · unassigned",
-        icon: TablerArrowBackUp,
+        icon: SolarUndoLeftRound,
         variant: "ghost",
         describe: (e) => {
             const from = refEntity(change(e, "assignedTo")?.before);
@@ -457,31 +449,37 @@ export const AUDIT_ACTION_CONFIG: Record<AuditAction, AuditActionConfig> = {
     },
     "cwl_application.bulk_assign": {
         label: "CWL application · bulk assigned",
-        icon: TablerArrowsRight,
+        icon: SolarDoubleAltArrowRight,
         variant: "blue",
         describe: (e) => [`assigned ${plural(itemCount(e), "account")} to `, ...ent(e, "assigned clan")],
     },
     "cwl_application.bulk_unassign": {
         label: "CWL application · bulk unassigned",
-        icon: TablerArrowsLeft,
+        icon: SolarDoubleAltArrowLeft,
         variant: "ghost",
         describe: (e) => [`unassigned ${plural(itemCount(e), "account")} from their CWL clans`],
     },
     "cwl_application.bulk_delete": {
         label: "CWL application · bulk deleted",
-        icon: TablerTrash,
+        icon: SolarTrashBinTrash,
         variant: "red",
         describe: (e) => [`deleted ${plural(metaNum(e, "count") || itemCount(e), "CWL application")}`],
     },
+    "cwl_application.withdraw": {
+        label: "CWL application · withdrawn",
+        icon: SolarUndoLeftRound,
+        variant: "ghost",
+        describe: (e) => ["withdrew ", ...ent(e, "account"), " from CWL in ", ...ent(e, "season")],
+    },
     "cwl_application.update_notes": {
         label: "CWL application · notes updated",
-        icon: TablerEdit,
-        variant: "yellow",
+        icon: SolarPenNewSquare,
+        variant: "amber",
         describe: () => ["updated CWL application notes"],
     },
     "cwl_bonus.tick": {
         label: "CWL bonus · awarded",
-        icon: TablerCalendarCheck,
+        icon: SolarCalendarCheck,
         variant: "green",
         describe: (e) => [
             "awarded ",
@@ -494,20 +492,20 @@ export const AUDIT_ACTION_CONFIG: Record<AuditAction, AuditActionConfig> = {
     },
     "cwl_bonus.untick": {
         label: "CWL bonus · removed",
-        icon: TablerCalendarMinus,
+        icon: SolarCalendarMinimalistic,
         variant: "ghost",
         describe: (e) => ["removed ", ...ent(e, "member"), "'s CWL bonus in ", ...ent(e, "season")],
     },
     "cwl_season.create": {
         label: "CWL season · created",
-        icon: TablerCalendarCheck,
+        icon: SolarCalendarCheck,
         variant: "green",
         describe: (e) => ["created CWL season ", ...ent(e, "target")],
     },
     "cwl_season.rename": {
         label: "CWL season · renamed",
-        icon: TablerEdit,
-        variant: "yellow",
+        icon: SolarPenNewSquare,
+        variant: "amber",
         describe: (e) => [
             "renamed CWL season ",
             { field: "name", value: change(e, "name")?.before },
@@ -517,20 +515,20 @@ export const AUDIT_ACTION_CONFIG: Record<AuditAction, AuditActionConfig> = {
     },
     "cwl_season.delete": {
         label: "CWL season · deleted",
-        icon: TablerCalendarX,
+        icon: SolarCalendarX,
         variant: "red",
         describe: (e) => ["deleted CWL season ", { field: "name", value: snapshot(e, "name") }],
     },
     "settings.update": {
         label: "Settings · updated",
-        icon: TablerSettings,
-        variant: "yellow",
+        icon: SolarSettings,
+        variant: "amber",
         describe: (e) => toggleSummary(e, "settings"),
     },
     "cwl_ping.settings_update": {
         label: "CWL ping · settings updated",
-        icon: TablerBellRinging,
-        variant: "yellow",
+        icon: SolarBellBing,
+        variant: "amber",
         describe: (e) => {
             const only = e.changes?.length === 1 ? e.changes[0] : null;
             if (only?.field === "enabled") return [`turned ${only.after ? "on" : "off"} the CWL ping`];
@@ -539,7 +537,7 @@ export const AUDIT_ACTION_CONFIG: Record<AuditAction, AuditActionConfig> = {
     },
     "cwl_ping.manual_run": {
         label: "CWL ping · manual run",
-        icon: TablerPlayerPlay,
+        icon: SolarPlay,
         variant: "blue",
         describe: (e) =>
             meta(e, "skippedReason")
@@ -548,55 +546,97 @@ export const AUDIT_ACTION_CONFIG: Record<AuditAction, AuditActionConfig> = {
     },
     "rules.update": {
         label: "Rules · updated",
-        icon: TablerGavel,
-        variant: "yellow",
+        icon: SolarSledgehammer,
+        variant: "amber",
         describe: (e) => textEdit(e, "rules"),
     },
     "privacy.update": {
         label: "Privacy policy · updated",
-        icon: TablerShieldLock,
-        variant: "yellow",
+        icon: SolarShieldKeyhole,
+        variant: "amber",
         describe: (e) => textEdit(e, "privacy policy"),
+    },
+    "strike.post": {
+        label: "Strikes · posted",
+        icon: SolarDangerTriangle,
+        variant: "red",
+        describe: (e) => [`posted ${plural(metaNum(e, "count"), "strike")} in `, ...ent(e, "clan")],
+    },
+    "strike.notice": {
+        label: "Strikes · reminder sent",
+        icon: SolarBellBing,
+        variant: "amber",
+        describe: (e) => [`reminded ${plural(metaNum(e, "count"), "member")} in `, ...ent(e, "clan"), " about this season"],
+    },
+    "strike.remove": {
+        label: "Strikes · removed",
+        icon: SolarTrashBinTrash,
+        variant: "green",
+        describe: (e) => ["removed a strike from ", ...ent(e, "account"), " in ", ...ent(e, "clan")],
+    },
+    "strike.clear": {
+        label: "Strikes · all cleared",
+        icon: SolarTrashBinTrash,
+        variant: "red",
+        describe: (e) => [`cleared the strikes of ${plural(metaNum(e, "count"), "member")} in `, ...ent(e, "clan")],
+    },
+    "strike.skip": {
+        label: "Strikes · suggestions skipped",
+        icon: SolarClose,
+        variant: "ghost",
+        describe: (e) => [`skipped ${plural(metaNum(e, "count"), "suggested strike")} in `, ...ent(e, "clan")],
+    },
+    "strike.unskip": {
+        label: "Strikes · suggestions brought back",
+        icon: SolarUndoLeftRound,
+        variant: "ghost",
+        describe: (e) => [`brought back ${plural(metaNum(e, "count"), "suggested strike")} in `, ...ent(e, "clan")],
+    },
+    "strike.rules": {
+        label: "Strikes · rules changed",
+        icon: SolarSledgehammer,
+        variant: "amber",
+        describe: (e) => ["changed the strike rules of ", ...ent(e, "clan")],
     },
     "clan.create": {
         label: "Clan · created",
-        icon: TablerPlus,
+        icon: SolarAdd,
         variant: "green",
         describe: (e) => ["added family clan ", ...ent(e, "target")],
     },
     "clan.update": {
         label: "Clan · updated",
-        icon: TablerEdit,
-        variant: "yellow",
+        icon: SolarPenNewSquare,
+        variant: "amber",
         describe: (e) => changeSummary(e, ent(e, "target")),
     },
     "clan.delete": {
         label: "Clan · deleted",
-        icon: TablerTrash,
+        icon: SolarTrashBinTrash,
         variant: "red",
         describe: (e) => ["removed family clan ", ...ent(e, "target")],
     },
     "cwl_clan.create": {
         label: "CWL clan · created",
-        icon: TablerPlus,
+        icon: SolarAdd,
         variant: "green",
         describe: (e) => ["added CWL clan ", ...ent(e, "target")],
     },
     "cwl_clan.update": {
         label: "CWL clan · updated",
-        icon: TablerEdit,
-        variant: "yellow",
+        icon: SolarPenNewSquare,
+        variant: "amber",
         describe: (e) => changeSummary(e, ent(e, "target")),
     },
     "cwl_clan.delete": {
         label: "CWL clan · deleted",
-        icon: TablerTrash,
+        icon: SolarTrashBinTrash,
         variant: "red",
         describe: (e) => ["removed CWL clan ", ...ent(e, "target")],
     },
     "cwl_clan.sync_leagues": {
         label: "CWL clan · leagues synced",
-        icon: TablerRefresh,
+        icon: SolarRefresh,
         variant: "blue",
         describe: (e) => [
             `synced CWL clans from the game, ${plural(metaNum(e, "updated"), "clan")} changed`,
@@ -605,7 +645,7 @@ export const AUDIT_ACTION_CONFIG: Record<AuditAction, AuditActionConfig> = {
     },
     "coc_account.create": {
         label: "COC account · added",
-        icon: TablerUserPlus,
+        icon: SolarUserPlusRounded,
         variant: "green",
         describe: (e) =>
             subject(e, "owner")?.id === e.actorId
@@ -614,37 +654,37 @@ export const AUDIT_ACTION_CONFIG: Record<AuditAction, AuditActionConfig> = {
     },
     "coc_account.import": {
         label: "COC account · imported",
-        icon: TablerDownload,
+        icon: SolarDownloadMinimalistic,
         variant: "blue",
         describe: (e) => [`imported ${plural(metaNum(e, "count") || itemCount(e), "account")}`],
     },
     "coc_account.stats_update": {
         label: "COC account · stats edited",
-        icon: TablerEdit,
-        variant: "yellow",
+        icon: SolarPenNewSquare,
+        variant: "amber",
         describe: (e) => changeSummary(e, ent(e, "target")),
     },
     "coc_account.weight_update": {
         label: "COC account · war weight",
-        icon: TablerWeight,
-        variant: "yellow",
+        icon: SolarDumbbell,
+        variant: "amber",
         describe: (e) => changeSummary(e, ent(e, "target")),
     },
     "coc_account.mark_external": {
         label: "COC account · marked external",
-        icon: TablerWorld,
-        variant: "yellow",
+        icon: SolarGlobal,
+        variant: "amber",
         describe: (e) => ["marked ", ...ent(e, "target"), " as external"],
     },
     "coc_account.mark_main": {
         label: "COC account · marked main",
-        icon: TablerShieldCheck,
+        icon: SolarShieldCheck,
         variant: "green",
         describe: (e) => ["marked ", ...ent(e, "target"), " as main"],
     },
     "coc_account.sync": {
         label: "COC account · synced",
-        icon: TablerRefresh,
+        icon: SolarRefresh,
         variant: "blue",
         describe: (e) => [
             `synced stats from a Google Sheet, ${plural(metaNum(e, "changed"), "account")} changed of ${metaNum(e, "updated").toLocaleString()} matched`,
@@ -652,26 +692,26 @@ export const AUDIT_ACTION_CONFIG: Record<AuditAction, AuditActionConfig> = {
     },
     "coc_account.sync_war_weights": {
         label: "COC account · war weights synced",
-        icon: TablerRefresh,
+        icon: SolarRefresh,
         variant: "blue",
         describe: (e) => [`synced war weights from FWA, ${plural(metaNum(e, "changed"), "weight")} changed`],
     },
     "coc_account.delete": {
         label: "COC account · deleted",
-        icon: TablerTrash,
+        icon: SolarTrashBinTrash,
         variant: "red",
         describe: (e) => ["deleted ", ...ent(e, "target"), ...(subject(e, "owner") ? [" owned by ", ...ent(e, "owner")] : [])],
     },
     "coc_account.bulk_delete": {
         label: "COC account · bulk deleted",
-        icon: TablerTrash,
+        icon: SolarTrashBinTrash,
         variant: "red",
         describe: (e) => [`deleted ${plural(metaNum(e, "count") || itemCount(e), "account")}`],
     },
     "user.role_set": {
         label: "User · role set",
-        icon: TablerShieldHalf,
-        variant: "yellow",
+        icon: SolarShieldMinimalistic,
+        variant: "amber",
         describe: (e) => {
             const c = change(e, "role");
             return c
@@ -681,19 +721,19 @@ export const AUDIT_ACTION_CONFIG: Record<AuditAction, AuditActionConfig> = {
     },
     "user.create": {
         label: "User · created",
-        icon: TablerUserPlus,
+        icon: SolarUserPlusRounded,
         variant: "green",
         describe: (e) => ["created ", ...userTarget(e)],
     },
     "user.update": {
         label: "User · updated",
-        icon: TablerEdit,
-        variant: "yellow",
+        icon: SolarPenNewSquare,
+        variant: "amber",
         describe: (e) => ["updated ", ...userTarget(e), e.changes?.length ? ` (${fieldList(e.changes)})` : ""],
     },
     "user.ban": {
         label: "User · banned",
-        icon: TablerBan,
+        icon: SolarForbiddenCircle,
         variant: "red",
         describe: (e) => {
             const reason = change(e, "banReason")?.after;
@@ -702,31 +742,31 @@ export const AUDIT_ACTION_CONFIG: Record<AuditAction, AuditActionConfig> = {
     },
     "user.unban": {
         label: "User · unbanned",
-        icon: TablerUserCheck,
+        icon: SolarUserCheckRounded,
         variant: "green",
         describe: (e) => ["unbanned ", ...userTarget(e)],
     },
     "user.remove": {
         label: "User · removed",
-        icon: TablerUserMinus,
+        icon: SolarUserMinusRounded,
         variant: "red",
         describe: (e) => ["removed ", ...userTarget(e)],
     },
     "user.password_set": {
         label: "User · password set",
-        icon: TablerKey,
-        variant: "yellow",
+        icon: SolarKey,
+        variant: "amber",
         describe: (e) => ["set the password for ", ...userTarget(e)],
     },
     "user.session_revoked": {
         label: "User · session revoked",
-        icon: TablerLogout,
+        icon: SolarLogout2,
         variant: "red",
         describe: (e) => ["signed ", ...userTarget(e), " out of one session"],
     },
     "user.sessions_revoked": {
         label: "User · all sessions revoked",
-        icon: TablerLogout2,
+        icon: SolarLogout2,
         variant: "red",
         describe: (e) => [
             "signed ",
@@ -737,25 +777,25 @@ export const AUDIT_ACTION_CONFIG: Record<AuditAction, AuditActionConfig> = {
     },
     "user.impersonate": {
         label: "User · impersonation started",
-        icon: TablerMask,
+        icon: SolarIncognito,
         variant: "purple",
         describe: (e) => ["started impersonating ", ...userTarget(e)],
     },
     "user.impersonate_stop": {
         label: "User · impersonation stopped",
-        icon: TablerMaskOff,
+        icon: SolarUserCheck,
         variant: "ghost",
         describe: (e) => ["stopped impersonating ", ...userTarget(e)],
     },
     "user.api_access_granted": {
         label: "User · API access granted",
-        icon: TablerKey,
+        icon: SolarKey,
         variant: "green",
         describe: (e) => ["granted API access to ", ...userTarget(e)],
     },
     "user.api_access_revoked": {
         label: "User · API access revoked",
-        icon: TablerKeyOff,
+        icon: SolarShieldKeyhole,
         variant: "red",
         describe: (e) => [
             "revoked API access from ",
@@ -765,63 +805,68 @@ export const AUDIT_ACTION_CONFIG: Record<AuditAction, AuditActionConfig> = {
     },
     "user.usernames_refreshed": {
         label: "User · Discord usernames refreshed",
-        icon: TablerRefresh,
+        icon: SolarRefresh,
         variant: "blue",
         describe: (e) => [`refreshed Discord usernames, ${plural(metaNum(e, "updated"), "user")} changed`],
     },
-    "community.pin": { label: "Community · pinned", icon: TablerPin, variant: "yellow", describe: (e) => [`pinned community post #${e.targetId}`] },
+    "community.pin": { label: "Community · pinned", icon: SolarPin, variant: "amber", describe: (e) => [`pinned community post #${e.targetId}`] },
     "community.unpin": {
         label: "Community · unpinned",
-        icon: TablerPinnedOff,
+        icon: SolarPinOff,
         variant: "ghost",
         describe: (e) => [`unpinned community post #${e.targetId}`],
     },
     "community.comment.hide": {
         label: "Community · comment hidden",
-        icon: TablerBan,
+        icon: SolarForbiddenCircle,
         variant: "red",
         describe: (e) => [`hid community comment #${e.targetId}`],
     },
     "community.comment.restore": {
         label: "Community · comment restored",
-        icon: TablerArrowBackUp,
+        icon: SolarUndoLeftRound,
         variant: "green",
         describe: (e) => [`restored community comment #${e.targetId}`],
     },
     "community.comment.resolve": {
         label: "Community · comment reports resolved",
-        icon: TablerCheck,
+        icon: SolarCheck,
         variant: "blue",
         describe: (e) => [`resolved reports for community comment #${e.targetId}`],
     },
-    "community.hide": { label: "Community · hidden", icon: TablerBan, variant: "red", describe: (e) => [`hid community post #${e.targetId}`] },
+    "community.hide": {
+        label: "Community · hidden",
+        icon: SolarForbiddenCircle,
+        variant: "red",
+        describe: (e) => [`hid community post #${e.targetId}`],
+    },
     "community.restore": {
         label: "Community · restored",
-        icon: TablerArrowBackUp,
+        icon: SolarUndoLeftRound,
         variant: "green",
         describe: (e) => [`restored community post #${e.targetId}`],
     },
     "community.resolve": {
         label: "Community · reports resolved",
-        icon: TablerCheck,
+        icon: SolarCheck,
         variant: "blue",
         describe: (e) => [`resolved reports for community post #${e.targetId}`],
     },
     "api_key.create": {
         label: "API key · created",
-        icon: TablerPlus,
+        icon: SolarAdd,
         variant: "green",
         describe: (e) => ["created the API key ", ...ent(e, "target")],
     },
     "api_key.update": {
         label: "API key · updated",
-        icon: TablerEdit,
-        variant: "yellow",
+        icon: SolarPenNewSquare,
+        variant: "amber",
         describe: (e) => changeSummary(e, ["the API key ", ...ent(e, "target")]),
     },
     "api_key.delete": {
         label: "API key · revoked",
-        icon: TablerTrash,
+        icon: SolarTrashBinTrash,
         variant: "red",
         describe: (e) => ["revoked the API key ", ...ent(e, "target")],
     },
@@ -829,7 +874,7 @@ export const AUDIT_ACTION_CONFIG: Record<AuditAction, AuditActionConfig> = {
 
 const FALLBACK_CONFIG: AuditActionConfig = {
     label: "Unknown action",
-    icon: TablerSettings,
+    icon: SolarSettings,
     variant: "ghost",
     describe: (e) => [`${e.action}${e.targetType ? ` on ${e.targetType}` : ""}${e.targetId ? ` #${e.targetId}` : ""}`],
 };
@@ -888,6 +933,7 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
     cwl_application: "CWL applications",
     cwl_bonus: "CWL bonus",
     cwl_season: "CWL seasons",
+    strike: "Strikes",
     settings: "Settings",
     rules: "Rules",
     privacy: "Privacy",
@@ -901,24 +947,25 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
 };
 
 export const AUDIT_TARGET_ICONS: Record<AuditTargetType, Component> = {
-    clan_application: TablerUserPlus,
-    cwl_application: TablerSwords,
-    cwl_bonus: TablerCoin,
-    cwl_season: TablerCalendarCheck,
-    settings: TablerSettings,
-    rules: TablerGavel,
-    privacy: TablerShieldLock,
-    clan: TablerShieldHalf,
-    cwl_clan: TablerSwords,
-    coc_account: TablerUser,
-    user: TablerUsers,
-    api_key: TablerKey,
-    community_post: TablerGavel,
-    community_comment: TablerGavel,
+    clan_application: SolarUserPlusRounded,
+    cwl_application: SolarCupStar,
+    cwl_bonus: SolarDollarMinimalistic,
+    cwl_season: SolarCalendarCheck,
+    strike: SolarDangerTriangle,
+    settings: SolarSettings,
+    rules: SolarSledgehammer,
+    privacy: SolarShieldKeyhole,
+    clan: SolarShieldMinimalistic,
+    cwl_clan: SolarCupStar,
+    coc_account: SolarUserRounded,
+    user: SolarUsersGroupRounded,
+    api_key: SolarKey,
+    community_post: SolarSledgehammer,
+    community_comment: SolarSledgehammer,
 };
 
 export const auditActionOptions: Option[] = [
-    { label: "All actions", value: "", icon: TablerList },
+    { label: "All actions", value: "", icon: SolarList },
     ...(Object.entries(AUDIT_ACTION_CONFIG) as [AuditAction, AuditActionConfig][]).map(([value, cfg]) => ({
         label: cfg.label,
         value,
@@ -927,7 +974,7 @@ export const auditActionOptions: Option[] = [
 ];
 
 export const auditTargetOptions: Option[] = [
-    { label: "All targets", value: "", icon: TablerList },
+    { label: "All targets", value: "", icon: SolarList },
     ...(Object.entries(AUDIT_TARGET_LABELS) as [AuditTargetType, string][]).map(([value, label]) => ({
         label,
         value,
@@ -936,13 +983,13 @@ export const auditTargetOptions: Option[] = [
 ];
 
 export const auditSourceOptions: Option[] = [
-    { label: "All sources", value: "", icon: TablerList },
-    { label: "Web", value: "web", icon: TablerWorld },
-    { label: "API", value: "api", icon: TablerKey },
+    { label: "All sources", value: "", icon: SolarList },
+    { label: "Web", value: "web", icon: SolarGlobal },
+    { label: "API", value: "api", icon: SolarKey },
 ];
 
 export const auditRangeOptions: Option[] = [
-    { label: "Any time", value: "", icon: TablerClock },
-    { label: "Last 24 hours", value: "1", icon: TablerClock },
-    { label: "Last 7 days", value: "7", icon: TablerClock },
+    { label: "Any time", value: "", icon: SolarClockCircle },
+    { label: "Last 24 hours", value: "1", icon: SolarClockCircle },
+    { label: "Last 7 days", value: "7", icon: SolarClockCircle },
 ];

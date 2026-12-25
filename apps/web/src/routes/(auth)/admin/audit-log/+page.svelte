@@ -1,19 +1,24 @@
 <script lang="ts">
-    import { authClient } from "#lib/auth.js";
     import AuditActorAvatar from "#lib/components/audit/AuditActorAvatar.svelte";
     import AuditEventSidebar, { type AuditFilterRequest } from "#lib/components/audit/AuditEventSidebar.svelte";
     import AuditMention from "#lib/components/audit/AuditMention.svelte";
     import AuditSentence from "#lib/components/audit/AuditSentence.svelte";
+    import { setManageUser } from "#lib/components/audit/manageUser.js";
+    import SidePanel from "#lib/components/shell/SidePanel.svelte";
+    import { sidePanel } from "#lib/components/shell/sidePanel.svelte.js";
     import Button from "#lib/components/ui/Button.svelte";
-    import Dialog from "#lib/components/ui/Dialog.svelte";
+    import EmptyState from "#lib/components/ui/EmptyState.svelte";
     import Input from "#lib/components/ui/Input.svelte";
     import PageHeader from "#lib/components/ui/PageHeader.svelte";
+    import RawPopup from "#lib/components/ui/RawPopup.svelte";
     import Select from "#lib/components/ui/Select.svelte";
     import Seo from "#lib/components/ui/Seo.svelte";
-    import { Sidebar, sidebarStore } from "#lib/components/ui/sidebar/index.js";
+    import { TONE, TONE_HOVER, TONE_TEXT, type Tone } from "#lib/components/ui/tones.js";
+    import Tooltip from "#lib/components/ui/Tooltip.svelte";
     import UserCombobox, { type ComboboxUser } from "#lib/components/ui/UserCombobox.svelte";
-    import UserManagementSidebar from "#lib/components/UserManagementSidebar.svelte";
+    import UserPanel from "#lib/components/UserPanel.svelte";
     import {
+        actionConfig,
         auditActionOptions,
         auditRangeOptions,
         auditSourceOptions,
@@ -27,17 +32,18 @@
     } from "#lib/config/auditLog.js";
     import { toast } from "#lib/toast.js";
     import { cn, errorMessage, formatDate, formatDateTime } from "#lib/utils.js";
-    import { replaceState } from "$app/navigation";
+    import { infiniteScroll } from "#lib/utils/infiniteScroll.js";
+    import { compact } from "#lib/utils/viewport.svelte.js";
+    import { afterNavigate, replaceState } from "$app/navigation";
     import { page } from "$app/state";
     import { getAdminUsers, getAuditLog, getAuditLogEntry, type GetAuditLogData } from "@repo/clashofclans-client";
-    import type { UserWithRole } from "better-auth/plugins";
     import { onMount, untrack } from "svelte";
-    import TablerCheck from "~icons/tabler/check";
-    import TablerHistory from "~icons/tabler/history";
-    import TablerLink from "~icons/tabler/link";
-    import TablerRefresh from "~icons/tabler/refresh";
-    import TablerSearch from "~icons/tabler/search";
-    import TablerX from "~icons/tabler/x";
+    import SolarClose from "~icons/solar/close-linear";
+    import SolarFilter from "~icons/solar/filter-bold-duotone";
+    import SolarHistory from "~icons/solar/history-bold-duotone";
+    import SolarIncognito from "~icons/solar/incognito-bold-duotone";
+    import SolarKey from "~icons/solar/key-bold-duotone";
+    import SolarRefresh from "~icons/solar/refresh-linear";
 
     type AuditLogQuery = NonNullable<GetAuditLogData["query"]>;
 
@@ -48,6 +54,7 @@
     let total = $state(0);
     let loading = $state(true);
     let loadingMore = $state(false);
+    let failed = $state(false);
 
     let actionFilter = $state("");
     let targetTypeFilter = $state("");
@@ -81,20 +88,25 @@
         const seq = ++requestSeq;
         if (append) loadingMore = true;
         else loading = true;
+        failed = false;
         try {
             const resp = await getAuditLog({ query: query(append ? entries.length : 0) });
             if (seq !== requestSeq) return;
             if (!resp.data) {
-                toast.error("Failed to load audit log");
+                failed = true;
+                toast.error("Failed to load the audit log", { description: errorMessage(resp.error) });
                 return;
             }
             const data = resp.data.data;
-            entries = append ? [...entries, ...data.entries] : data.entries;
+            const known = new Set(append ? entries.map((e) => e.id) : []);
+            entries = append ? [...entries, ...data.entries.filter((e) => !known.has(e.id))] : data.entries;
             // Merged, not replaced, or people in the open event who aren't on the new page would show as ghosts.
             lookup = mergeLookups(lookup, data.lookup);
             total = data.total;
         } catch (e) {
-            if (seq === requestSeq) toast.error("Failed to load audit log", { description: errorMessage(e) });
+            if (seq !== requestSeq) return;
+            failed = true;
+            toast.error("Failed to load the audit log", { description: errorMessage(e) });
         } finally {
             if (seq === requestSeq) {
                 loading = false;
@@ -131,38 +143,15 @@
         scope = null;
     }
 
-    let sentinel = $state<HTMLDivElement | null>(null);
-
-    function scrollParent(el: HTMLElement): HTMLElement | null {
-        for (let p = el.parentElement; p; p = p.parentElement) {
-            if (/(auto|scroll)/.test(getComputedStyle(p).overflowY)) return p;
-        }
-        return null;
-    }
-
-    // Re-armed after every load: if the sentinel is still on screen then, the fresh observer fires again right away.
-    $effect(() => {
-        entries.length;
-        if (!sentinel) return;
-        const observer = new IntersectionObserver(
-            (seen) => {
-                if (seen[0]?.isIntersecting && !loading && !loadingMore && entries.length < total) load(true);
-            },
-            { root: scrollParent(sentinel), rootMargin: "600px 0px" },
-        );
-        observer.observe(sentinel);
-        return () => observer.disconnect();
-    });
-
+    const filterOn = (tone: Tone) => cn(TONE[tone], TONE_HOVER[tone], "[&_button]:text-inherit [&_input]:text-inherit");
+    const pickedFilters = $derived([actionFilter, targetTypeFilter, sourceFilter, rangeFilter, userFilter].filter(Boolean).length);
     const hasFilters = $derived(!!(actionFilter || targetTypeFilter || sourceFilter || rangeFilter || search || userFilter || scope));
 
     async function searchUsers(q: string): Promise<ComboboxUser[]> {
         try {
             const resp = await getAdminUsers({ query: { search: q, limit: 8 } });
             if (resp.data) return resp.data.data.users as ComboboxUser[];
-        } catch {
-            // return empty on failure
-        }
+        } catch {}
         return [];
     }
 
@@ -188,43 +177,32 @@
         return out;
     });
 
-    let eventSidebar: Sidebar | null = $state(null);
+    let eventSidebar: SidePanel | null = $state(null);
     let selected = $state<AuditEntry | null>(null);
+    let openId = $state<number | null>(null);
 
-    function setEventParam(id: number | null) {
-        const url = new URL(page.url.href);
-        if (id === null) url.searchParams.delete("event");
-        else url.searchParams.set("event", String(id));
-        if (url.href !== page.url.href) replaceState(url, page.state);
+    function setParam(name: "event" | "user", value: number | null) {
+        // `replaceState` doesn't update `page.url`.
+        const url = new URL(location.href);
+        if (value === null) url.searchParams.delete(name);
+        else url.searchParams.set(name, String(value));
+        if (url.href !== location.href) replaceState(url, page.state);
     }
 
-    let copiedId = $state<number | null>(null);
-
-    async function copyEventLink(id: number) {
-        const url = new URL(page.url.href);
-        url.search = "";
-        url.searchParams.set("event", String(id));
-        try {
-            await navigator.clipboard.writeText(url.href);
-            copiedId = id;
-            setTimeout(() => (copiedId = copiedId === id ? null : copiedId), 1500);
-        } catch {
-            toast.error("Couldn't copy to clipboard");
-        }
-    }
+    const eventLink = (id: number) => `${page.url.origin}${page.url.pathname}?event=${id}`;
 
     function openEvent(entry: AuditEntry) {
         selected = entry;
+        openId = entry.id;
         eventSidebar?.open(`event-${entry.id}`);
-        setEventParam(entry.id);
+        setParam("event", entry.id);
     }
 
-    // The layout's close button clears the store directly, so the URL follows the store.
     $effect(() => {
-        if (!sidebarStore.isOpen && selected) {
+        if (!sidePanel.isOpen && openId !== null) {
             untrack(() => {
-                selected = null;
-                setEventParam(null);
+                openId = null;
+                setParam("event", null);
             });
         }
     });
@@ -234,15 +212,30 @@
         if (!Number.isInteger(id) || id <= 0) return;
         const resp = await getAuditLogEntry({ path: { id } });
         if (!resp.data) {
-            toast.error("That audit event doesn't exist");
-            setEventParam(null);
+            toast.error(`Couldn't open event ${id}`, { description: errorMessage(resp.error) });
+            setParam("event", null);
             return;
         }
         lookup = mergeLookups(lookup, resp.data.data.lookup);
         openEvent(resp.data.data.entry);
     });
 
+    afterNavigate(async ({ to, shallow }) => {
+        const id = to?.url.searchParams.get("user");
+        if (!id || shallow) return;
+        const resp = await getAdminUsers({ query: { id, limit: 1 } });
+        setParam("user", null);
+        const [user] = (resp.data?.data.users ?? []) as ComboboxUser[];
+        if (!user) {
+            toast.error("Couldn't find that member", { description: errorMessage(resp.error) });
+            return;
+        }
+        resetFilters();
+        userFilter = user;
+    });
+
     function applyScope(filter: AuditFilterRequest, label: string) {
+        if (compact.current) eventSidebar?.close();
         if (filter.involvingUserId) {
             const u = resolver.user(filter.involvingUserId);
             userFilter = { id: filter.involvingUserId, name: u.name, image: u.image, role: u.role, discordId: u.discordId };
@@ -256,293 +249,208 @@
         debouncedSearch = "";
     }
 
-    const session = authClient.useSession();
-    let userSidebar: Sidebar | null = $state(null);
-    let selectedSidebarUser = $state<(UserWithRole & { discordId?: string }) | null>(null);
-    let isProcessing = $state<string | null>(null);
-    let banUserDialogOpen = $state(false);
-    let banTarget = $state<{ userId: string; reason: string; duration: Date[] }>({ userId: "", reason: "", duration: [] });
-
-    async function manageUser(userId: string) {
-        const { data, error } = await authClient.admin.getUser({ query: { id: userId } });
-        if (error || !data) {
-            toast.error("Failed to load user", { description: error?.message ?? "User no longer exists" });
-            return;
-        }
-        selectedSidebarUser = { ...(data as UserWithRole), discordId: resolver.user(userId).discordId ?? undefined };
-        userSidebar?.open(userId);
-    }
-
-    async function syncSidebarUser(userId: string) {
-        const { data } = await authClient.admin.getUser({ query: { id: userId } });
-        if (data && selectedSidebarUser?.id === userId) selectedSidebarUser = { ...selectedSidebarUser, ...data };
-        return data;
-    }
-
-    async function banUser(userId: string, reason: string, duration: Date[]) {
-        const { error } = await authClient.admin.banUser({
-            userId,
-            banReason: reason,
-            banExpiresIn: duration.length ? Math.floor((duration[0].getTime() - Date.now()) / 1000) : undefined,
-        });
-        if (error) {
-            toast.error("Failed to ban user", { description: error.message });
-            return;
-        }
-        banTarget = { userId: "", reason: "", duration: [] };
-        banUserDialogOpen = false;
-        const refreshed = await syncSidebarUser(userId);
-        toast.success(`${refreshed?.name ?? "User"} has been banned ${duration.length ? `until ${formatDate(duration[0])}` : "permanently"}`, {
-            description: reason,
-        });
-        load();
-    }
-
-    async function toggleBanUser(userId: string, isCurrentlyBanned: boolean) {
-        isProcessing = userId;
-        if (isCurrentlyBanned) {
-            const { error } = await authClient.admin.unbanUser({ userId });
-            if (error) toast.error("Failed to unban user", { description: error.message });
-            else {
-                const refreshed = await syncSidebarUser(userId);
-                toast.success(`${refreshed?.name ?? "User"} has been unbanned`);
-                load();
-            }
-        } else {
-            banTarget = { userId, reason: "", duration: [] };
-            banUserDialogOpen = true;
-        }
-        isProcessing = null;
-    }
-
-    async function removeUser(userId: string) {
-        isProcessing = userId;
-        const { error } = await authClient.admin.removeUser({ userId });
-        if (error) {
-            toast.error("Failed to remove user", { description: error.message });
-        } else {
-            toast.success("User removed successfully");
-            if (selectedSidebarUser?.id === userId) {
-                userSidebar?.close();
-                selectedSidebarUser = null;
-            }
-            load();
-        }
-        isProcessing = null;
-    }
-
-    function getMinDate(): string {
-        const tomorrow = new Date();
-        tomorrow.setDate(tomorrow.getDate() + 1);
-        return tomorrow.toISOString().split("T")[0];
-    }
+    let userPanel = $state<UserPanel>();
+    setManageUser((id) => userPanel?.open(id));
 </script>
 
-{#snippet dayHeading(label: string | null)}
-    <div class="flex items-center gap-3 pb-1">
-        {#if label}
-            <h2 class="shrink-0 text-xs font-medium tracking-wide text-stone-500 uppercase">{label}</h2>
-        {:else}
-            <div class="flex h-4 items-center"><div class="h-3 w-20 skeleton"></div></div>
-        {/if}
-        <div class="h-px flex-1 bg-stone-800"></div>
+{#snippet rowSkeleton(i: number)}
+    <div class="flex h-13 items-center gap-3.5 px-3">
+        <div class="size-8 shrink-0 skeleton rounded-full"></div>
+        <div class="h-3.5 w-16 skeleton"></div>
+        <div class="-ml-2 h-3.5 skeleton" style:width="{25 + ((i * 17) % 5) * 7}%"></div>
+        <div class="ml-auto h-3 w-12 shrink-0 skeleton"></div>
     </div>
 {/snippet}
 
-{#snippet rowSkeleton(i: number)}
-    <div class="-mx-2 flex items-start gap-3 px-2 py-2.5">
-        <div class="relative size-10 shrink-0">
-            <div class="size-10 skeleton rounded-full"></div>
-            <div class="absolute -right-1 -bottom-1 size-5 skeleton rounded-full ring-2 ring-stone-950"></div>
-        </div>
-        <div class="flex min-w-0 flex-1 flex-col">
-            <div class="flex h-6 items-center gap-1.5">
-                <div class="h-3.5 w-16 skeleton"></div>
-                <div class="h-3.5 skeleton" style:width="{30 + ((i * 17) % 5) * 9}%"></div>
-            </div>
-            <div class="flex h-4 items-center"><div class="h-3 w-14 skeleton"></div></div>
-        </div>
-    </div>
+{#snippet filters(select: string, user: string, off = "")}
+    <UserCombobox bind:value={userFilter} search={searchUsers} placeholder="Anyone" class={cn(user, off && "*:data-[part=control]:bg-taupe-700")} />
+    <Select
+        bind:value={() => actionFilter || undefined, (value) => (actionFilter = value ?? "")}
+        options={auditActionOptions}
+        placeholder="Action"
+        class={cn(select, actionFilter && !off && "w-56")}
+        triggerClass={actionFilter ? filterOn(actionConfig(actionFilter).variant) : off}
+    />
+    <Select
+        bind:value={() => targetTypeFilter || undefined, (value) => (targetTypeFilter = value ?? "")}
+        options={auditTargetOptions}
+        placeholder="Target"
+        class={select}
+        triggerClass={targetTypeFilter ? filterOn("blue") : off}
+        disabled={!!scope?.filter.targetType}
+    />
+    <Select
+        bind:value={() => sourceFilter || undefined, (value) => (sourceFilter = value ?? "")}
+        options={auditSourceOptions}
+        placeholder="Source"
+        class={select}
+        triggerClass={sourceFilter ? filterOn("blue") : off}
+    />
+    <Select
+        bind:value={() => rangeFilter || undefined, (value) => (rangeFilter = value ?? "")}
+        options={auditRangeOptions}
+        placeholder="Time"
+        class={select}
+        triggerClass={rangeFilter ? filterOn("blue") : off}
+    />
 {/snippet}
 
 <Seo title="Audit Log" description="View server actions audit log" />
 
-<div class="flex size-full flex-col gap-4">
+<div class="@container flex min-h-full flex-col gap-4">
     <PageHeader
-        title="Audit Log"
+        title="Audit log"
         subtitleLoading={loading && entries.length === 0}
-        subtitle="{total.toLocaleString()} event{total === 1 ? '' : 's'}{hasFilters ? ' match' : ' recorded'}"
-    >
-        {#snippet actions()}
-            <div class="relative min-w-48 flex-1 @4xl:max-w-64">
-                <TablerSearch class="pointer-events-none absolute top-1/2 left-3 z-10 size-4 -translate-y-1/2 text-stone-500" />
-                <Input bind:value={search} placeholder="Search names, tags, ids…" class="pl-9" disabled={!!scope} />
-            </div>
-            <UserCombobox bind:value={userFilter} search={searchUsers} placeholder="Filter by user…" class="w-full @md:w-56 @md:shrink-0" />
-            <Select bind:value={actionFilter} options={auditActionOptions} placeholder="Action" class="w-full @md:w-52 @md:shrink-0" />
-            <Select
-                bind:value={targetTypeFilter}
-                options={auditTargetOptions}
-                placeholder="Target"
-                class="w-full @md:w-44 @md:shrink-0"
-                disabled={!!scope?.filter.targetType}
-            />
-            <Select bind:value={sourceFilter} options={auditSourceOptions} placeholder="Source" class="w-full @md:w-36 @md:shrink-0" />
-            <Select bind:value={rangeFilter} options={auditRangeOptions} placeholder="Time" class="w-full @md:w-40 @md:shrink-0" />
-            <Button variant="base" class="shrink-0" tooltip="Refresh" tooltipPlacement="bottom" onclick={() => load()}>
-                <TablerRefresh class="size-5" />
-            </Button>
-            {#if hasFilters}
-                <Button variant="ghost" class="shrink-0" onclick={resetFilters}>Reset</Button>
-            {/if}
-        {/snippet}
-    </PageHeader>
+        subtitle="{total.toLocaleString()} event{total === 1 ? '' : 's'}{hasFilters ? ' found' : ' recorded'}"
+    />
+
+    <div class="flex items-center gap-2">
+        <Input
+            bind:value={search}
+            type="search"
+            placeholder="Search names, tags, IDs"
+            aria-label="Search the audit log"
+            class="min-w-0 flex-1"
+            disabled={!!scope}
+        />
+        <div class="hidden items-center gap-2 @5xl:flex">
+            {@render filters("w-36", "w-40")}
+        </div>
+        <RawPopup
+            placement="bottom-end"
+            label="Filters"
+            class="flex h-10 shrink-0 items-center gap-2 rounded-2xl bg-taupe-800 px-4 text-sm font-medium text-taupe-100 hover:bg-taupe-700 @5xl:hidden"
+            contentClass="w-72"
+        >
+            {#snippet trigger()}
+                <SolarFilter class="size-4.5" />Filters
+                {#if pickedFilters}<span class="tabular-nums {TONE_TEXT.blue}">{pickedFilters}</span>{/if}
+            {/snippet}
+            <div class="flex flex-col gap-2">{@render filters("w-full", "w-full", "bg-taupe-700 hover:bg-taupe-600")}</div>
+        </RawPopup>
+        {#if hasFilters}
+            <Button variant="ghost" class="px-3" onclick={resetFilters}>Clear</Button>
+        {/if}
+        <Button variant="ghost" class="px-3" tooltip="Refresh" tooltipPlacement="bottom" disabled={loading} onclick={() => load()}>
+            <SolarRefresh class="size-4.5" />
+        </Button>
+    </div>
 
     {#if scope}
-        <div class="flex flex-wrap items-center gap-2 text-sm">
-            <span class="text-stone-400">Showing events for</span>
+        <div class="flex items-center gap-2 text-sm">
+            <span class="text-taupe-400">Showing events for</span>
             <button
                 type="button"
-                class="press inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-blue-700/50 bg-blue-900 px-2 py-1 text-blue-200 transition-colors duration-200 hover:bg-blue-700 hover:text-blue-50"
+                class="tap inline-flex min-w-0 items-center gap-1.5 rounded-xl py-1 pr-2 pl-3 outline-none focus-visible:ring-2 focus-visible:ring-taupe-400/70 {TONE.blue} {TONE_HOVER.blue}"
+                aria-label="Stop filtering by {scope.label}"
                 onclick={() => (scope = null)}
             >
-                {scope.label}
-                <TablerX class="size-3.5" />
+                <span class="truncate">{scope.label}</span>
+                <SolarClose class="size-3.5 shrink-0" />
             </button>
         </div>
     {/if}
 
-    <div class="flex-1">
-        {#if loading && entries.length === 0}
-            <div class="flex flex-col gap-5" aria-busy="true">
-                {#each [6, 4] as rows, g (g)}
-                    <section class="flex flex-col gap-1">
-                        {@render dayHeading(null)}
-                        {#each { length: rows }, i (i)}
-                            {@render rowSkeleton(i + g * 7)}
-                        {/each}
-                    </section>
-                {/each}
-            </div>
-        {:else if entries.length === 0}
-            <div class="flex size-full flex-col items-center justify-center gap-2 pt-10 text-stone-400">
-                <TablerHistory class="size-12 lg:size-16" />
-                <span>{hasFilters ? "No events match these filters" : "No audit events yet"}</span>
-                {#if hasFilters}
-                    <Button variant="ghost" onclick={resetFilters}>Clear filters</Button>
-                {/if}
-            </div>
+    {#if loading && entries.length === 0}
+        <div class="flex flex-col gap-5" aria-busy="true">
+            {#each [6, 4] as rows, g (g)}
+                <section class="flex flex-col gap-2">
+                    <div class="flex h-5 items-center px-3"><div class="h-3.5 w-20 skeleton"></div></div>
+                    <div class="rounded-3xl bg-taupe-900 p-1.5">
+                        {#each { length: rows }, i (i)}{@render rowSkeleton(i + g * 7)}{/each}
+                    </div>
+                </section>
+            {/each}
+        </div>
+    {:else if entries.length === 0}
+        {#if failed}
+            <EmptyState role="alert" tone="red" icon={SolarHistory} title="Couldn't load the audit log">
+                <Button onclick={() => load()}><SolarRefresh class="size-4.5" />Try again</Button>
+            </EmptyState>
+        {:else if hasFilters}
+            <EmptyState icon={SolarHistory} title="No events match"><Button onclick={resetFilters}>Clear filters</Button></EmptyState>
         {:else}
-            <div class={cn("flex flex-col gap-5 transition-opacity duration-200", loading && "opacity-60")}>
-                {#each groups as group (group.label)}
-                    <section class="flex flex-col gap-1">
-                        {@render dayHeading(group.label)}
+            <EmptyState icon={SolarHistory} title="Nothing recorded yet" />
+        {/if}
+    {:else}
+        <div class={cn("flex flex-col gap-5 transition-opacity duration-200", loading && "opacity-60")}>
+            {#each groups as group (group.entries[0]!.id)}
+                <section class="flex flex-col gap-2">
+                    <h2 class="px-3 text-sm font-medium text-taupe-400">{group.label}</h2>
+                    <div class="rounded-3xl bg-taupe-900 p-1.5">
                         {#each group.entries as entry (entry.id)}
+                            <!-- Not a <button>, it holds other triggers. -->
                             <div
                                 role="button"
                                 tabindex="0"
                                 class={cn(
-                                    "group -mx-2 flex cursor-pointer items-start gap-3 rounded-lg px-2 py-2.5 transition-colors duration-200 hover:bg-stone-800/50",
-                                    selected?.id === entry.id && "bg-stone-800/70 hover:bg-stone-800/70",
+                                    "flex min-h-13 cursor-pointer items-center gap-3.5 rounded-2xl px-3 py-2 transition-colors duration-150 outline-none hover:bg-taupe-800 focus-visible:ring-2 focus-visible:ring-taupe-400/70",
+                                    openId === entry.id && "bg-taupe-800",
                                 )}
                                 onclick={() => openEvent(entry)}
                                 onkeydown={(e: KeyboardEvent) => {
-                                    if (e.key === "Enter" || e.key === " ") {
+                                    if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) {
                                         e.preventDefault();
                                         openEvent(entry);
                                     }
                                 }}
                             >
                                 <AuditActorAvatar {entry} {resolver} />
-                                <div class="flex min-w-0 flex-1 flex-col">
-                                    <p class="text-sm leading-6 wrap-break-word text-stone-300">
-                                        {#if entry.actorId}
-                                            <AuditMention entity={{ type: "user", id: entry.actorId }} {resolver} />
-                                        {:else}
-                                            <span class="font-semibold text-stone-50">System</span>
-                                        {/if}
-                                        <AuditSentence segments={describe(entry)} {resolver} />
-                                    </p>
-                                    <span class="text-xs leading-4 text-stone-500" title={formatDateTime(entry.createdAt)}>
-                                        {timeFmt.format(new Date(entry.createdAt))}{entry.source === "api"
-                                            ? ` · via API key ${entry.apiKeyName ?? ""}`
-                                            : ""}{entry.context?.impersonatorId && entry.context.impersonatorId !== entry.actorId
-                                            ? " · while impersonating"
-                                            : ""}
-                                    </span>
-                                </div>
-                                <button
-                                    type="button"
-                                    title={copiedId === entry.id ? "Link copied" : "Copy link to this event"}
-                                    aria-label="Copy link to this event"
-                                    class={cn(
-                                        "grid size-8 shrink-0 cursor-pointer place-items-center self-center rounded-lg text-stone-400 opacity-0 transition-all duration-200 group-hover:opacity-100 hover:bg-stone-700 hover:text-stone-50 focus-visible:opacity-100",
-                                        copiedId === entry.id && "text-green-400 opacity-100 hover:text-green-400",
-                                    )}
-                                    onclick={(e) => {
-                                        e.stopPropagation();
-                                        copyEventLink(entry.id);
-                                    }}
-                                    onkeydown={(e) => e.stopPropagation()}
-                                >
-                                    {#if copiedId === entry.id}<TablerCheck class="size-4" />{:else}<TablerLink class="size-4" />{/if}
-                                </button>
+                                <p class="line-clamp-2 min-w-0 flex-1 text-sm leading-5 text-taupe-300 @2xl:line-clamp-1">
+                                    {#if entry.actorId}
+                                        <AuditMention entity={{ type: "user", id: entry.actorId }} {resolver} nameOnly />
+                                    {:else}
+                                        <span class="font-medium text-taupe-50">System</span>
+                                    {/if}
+                                    <AuditSentence segments={describe(entry)} {resolver} />
+                                </p>
+                                <span class="flex shrink-0 items-center gap-2 text-xs text-taupe-400 tabular-nums">
+                                    {#if entry.context?.impersonatorId && entry.context.impersonatorId !== entry.actorId}
+                                        <Tooltip title="Done by someone impersonating them" placement="top">
+                                            <SolarIncognito class="size-4 {TONE_TEXT.purple}" aria-label="Impersonated" />
+                                        </Tooltip>
+                                    {/if}
+                                    {#if entry.source === "api"}
+                                        <Tooltip title="Through the API key {entry.apiKeyName ?? 'unnamed'}" placement="top">
+                                            <SolarKey class="size-4" aria-label="Through an API key" />
+                                        </Tooltip>
+                                    {/if}
+                                    <time datetime={new Date(entry.createdAt).toISOString()} data-tip={formatDateTime(entry.createdAt)}>
+                                        {timeFmt.format(new Date(entry.createdAt))}
+                                    </time>
+                                </span>
                             </div>
                         {/each}
-                    </section>
-                {/each}
-
-                {#if entries.length < total}
-                    <div bind:this={sentinel} class="flex flex-col gap-1" aria-busy="true">
-                        {#each { length: 3 }, i (i)}
-                            {@render rowSkeleton(i)}
-                        {/each}
                     </div>
-                {/if}
-            </div>
-        {/if}
-    </div>
+                </section>
+            {/each}
+
+            {#if failed}
+                <Button class="self-center" onclick={() => load(true)}><SolarRefresh class="size-4.5" />Try again</Button>
+            {:else if entries.length < total}
+                {#if !loadingMore}<div {@attach infiniteScroll(() => load(true))}></div>{/if}
+                <div class="rounded-3xl bg-taupe-900 p-1.5" aria-busy="true">
+                    {#each { length: 3 }, i (i)}{@render rowSkeleton(i)}{/each}
+                </div>
+            {/if}
+        </div>
+    {/if}
 </div>
 
-<Sidebar bind:this={eventSidebar}>
+<SidePanel
+    bind:this={eventSidebar}
+    title={selected ? actionConfig(selected.action).label : undefined}
+    description={selected ? formatDateTime(selected.createdAt) : undefined}
+>
     {#if selected}
-        <AuditEventSidebar entry={selected} {resolver} onFilter={applyScope} onManageUser={manageUser} />
-    {/if}
-</Sidebar>
-
-<Sidebar bind:this={userSidebar}>
-    {#if selectedSidebarUser}
-        <UserManagementSidebar
-            user={selectedSidebarUser}
-            onBanToggle={(userId, banned) => toggleBanUser(userId, banned)}
-            onRemove={(userId) => removeUser(userId)}
-            onUserUpdated={(userId) => syncSidebarUser(userId)}
-            isCurrentUser={selectedSidebarUser.id === $session.data?.user?.id}
-            isProcessing={isProcessing === selectedSidebarUser.id}
+        <AuditEventSidebar
+            entry={selected}
+            {resolver}
+            link={eventLink(selected.id)}
+            onFilter={applyScope}
+            onManageUser={(userId) => userPanel?.open(userId)}
         />
     {/if}
-</Sidebar>
+</SidePanel>
 
-<Dialog
-    bind:open={banUserDialogOpen}
-    title="Ban User"
-    description="Are you sure you want to ban this user?"
-    confirmText="Ban"
-    onConfirm={async () => {
-        await banUser(banTarget.userId, banTarget.reason, banTarget.duration);
-    }}
-    onClose={() => {
-        banTarget = { userId: "", reason: "", duration: [] };
-    }}
->
-    <div class="flex flex-col gap-4">
-        <div class="flex flex-col items-start justify-center gap-1">
-            <p class="text-sm font-medium">Reason</p>
-            <Input placeholder="Enter reason for ban (optional)" bind:value={banTarget.reason} />
-        </div>
-        <div class="flex flex-col items-start justify-center gap-1">
-            <p class="text-sm font-medium">Duration</p>
-            <Input type="date" bind:value={banTarget.duration} min={getMinDate()} />
-        </div>
-    </div>
-</Dialog>
+<UserPanel bind:this={userPanel} onChanged={() => load()} />
