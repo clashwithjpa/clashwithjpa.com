@@ -1,68 +1,62 @@
 <script lang="ts">
-    import Badge from "#lib/components/ui/Badge.svelte";
     import Button from "#lib/components/ui/Button.svelte";
     import ConfirmationDialog from "#lib/components/ui/ConfirmationDialog.svelte";
     import Dialog from "#lib/components/ui/Dialog.svelte";
+    import EmptyState from "#lib/components/ui/EmptyState.svelte";
+    import Input from "#lib/components/ui/Input.svelte";
+    import PageHeader from "#lib/components/ui/PageHeader.svelte";
     import Select from "#lib/components/ui/Select.svelte";
     import Seo from "#lib/components/ui/Seo.svelte";
+    import Spinner from "#lib/components/ui/Spinner.svelte";
     import Tabs from "#lib/components/ui/Tabs.svelte";
-    import TownHall from "#lib/components/ui/TownHall.svelte";
+    import { TONE, TONE_HOVER, TONE_TEXT } from "#lib/components/ui/tones.js";
     import { toast } from "#lib/toast.js";
-    import { errorMessage, formatRelativeTime } from "#lib/utils.js";
-    import { PUBLIC_SERVER_URL } from "$app/env/public";
+    import { errorMessage } from "#lib/utils.js";
+    import { infiniteScroll, scrollParent } from "#lib/utils/infiniteScroll.js";
+    import { MASONRY, masonry } from "#lib/utils/masonry.js";
+    import { spotlight } from "#lib/utils/spotlight.js";
+    import { replaceState } from "$app/navigation";
     import {
         deleteCommunityPost,
         getCommunityPosts,
-        getCommunityReview,
+        getNewerCommunityPosts,
         moderateCommunityPost,
         reportCommunityPost,
         setCommunityLike,
         setCommunityPin,
         type GetCommunityPostsQuery,
     } from "@repo/clashofclans-client";
-    import { onDestroy, untrack } from "svelte";
-    import TablerCheck from "~icons/tabler/check";
-    import TablerChevronDown from "~icons/tabler/chevron-down";
-    import TablerCopy from "~icons/tabler/copy";
-    import TablerExternalLink from "~icons/tabler/external-link";
-    import TablerHeart from "~icons/tabler/heart";
-    import TablerHeartFilled from "~icons/tabler/heart-filled";
-    import TablerMessageCircle from "~icons/tabler/message-circle";
-    import TablerNotes from "~icons/tabler/notes";
-    import TablerPhotoOff from "~icons/tabler/photo-off";
-    import TablerPin from "~icons/tabler/pin";
-    import TablerPlus from "~icons/tabler/plus";
-    import TablerSearch from "~icons/tabler/search";
-    import TablerShieldCheck from "~icons/tabler/shield-check";
-    import TablerUsersGroup from "~icons/tabler/users-group";
-    import TablerX from "~icons/tabler/x";
-    import TablerZoomIn from "~icons/tabler/zoom-in";
+    import { onMount, untrack } from "svelte";
+    import { fly } from "svelte/transition";
+    import SolarAdd from "~icons/solar/add-linear";
+    import SolarArrowUp from "~icons/solar/arrow-up-linear";
+    import SolarChatRoundDots from "~icons/solar/chat-round-dots-bold-duotone";
+    import SolarHeartFilled from "~icons/solar/heart-bold";
+    import SolarHeart from "~icons/solar/heart-linear";
+    import SolarHomeSmile from "~icons/solar/home-smile-bold-duotone";
+    import SolarRefresh from "~icons/solar/refresh-linear";
+    import SolarShieldStar from "~icons/solar/shield-star-bold-duotone";
+    import SolarSquareArrowRightUp from "~icons/solar/square-arrow-right-up-linear";
+    import SolarUsersGroupTwoRounded from "~icons/solar/users-group-two-rounded-bold-duotone";
     import type { PageProps } from "./$types";
-    import ArmyPreview from "./ArmyPreview.svelte";
     import BasePhotoViewer from "./BasePhotoViewer.svelte";
     import Comments from "./Comments.svelte";
-    import { halls, reportReasons, type Post } from "./community";
+    import { halls, postPath, reportReasons, type Post } from "./community";
     import Editor from "./Editor.svelte";
-    import Notes from "./Notes.svelte";
-    import PostActions from "./PostActions.svelte";
+    import PostActions, { type PostAction } from "./PostActions.svelte";
+    import PostCard from "./PostCard.svelte";
+    import PostCardSkeleton from "./PostCardSkeleton.svelte";
 
     let { data }: PageProps = $props();
-    type Tab = Post["kind"] | "review";
-    let tab = $state<Tab>("army");
+    let tab = $state<Post["kind"]>(untrack(() => data.jump?.kind ?? "army"));
     let comments: Comments;
-    let reviewType = $state<"posts" | "comments">("posts");
-    const commentReview = $derived(tab === "review" && reviewType === "comments");
     let sort = $state<"newest" | "liked">("newest");
     let liking = $state<Record<number, boolean>>({});
     let mine = $state(false);
     let hall = $state("");
     let layoutType = $state<"" | "WB" | "HV">("");
     let search = $state("");
-    let failedImages = $state<Record<number, number>>({});
     let term = $state("");
-    let copied = $state<number>();
-    let copyTimer: ReturnType<typeof setTimeout>;
-    onDestroy(() => clearTimeout(copyTimer));
     const filtered = $derived(!!(mine || hall || term || (tab === "base" && layoutType)));
     $effect(() => {
         const text = search.trim();
@@ -79,8 +73,14 @@
         layoutType = "";
         search = term = "";
     }
-    let posts = $state<Post[]>([]);
-    let cursor = $state<string | null>(null);
+    const jump = untrack(() => data.jump);
+    let posts = $state<Post[]>(jump?.posts ?? []);
+    let cursor = $state<string | null>(jump?.cursor ?? null);
+    let newer = $state<string | null>(jump?.newer ?? null);
+    let climb = $state<"waiting" | "ready" | "loading" | "failed">("waiting");
+    let addedAbove = $state(0);
+    let linkOpen = !!jump;
+    let page = $state<HTMLElement>();
     let loading = $state(false);
     let issue = $state("");
     let editor: Editor;
@@ -94,43 +94,43 @@
     let viewer: BasePhotoViewer;
     let busy = $state(false);
     let request = 0;
-    const tabs = $derived<{ key: Tab; label: string }[]>([
-        { key: "army", label: "Armies" },
-        { key: "base", label: "Bases" },
-        ...(data.canReview ? [{ key: "review" as const, label: "Review" }] : []),
-    ]);
-    const filters = $derived<GetCommunityPostsQuery>(
-        tab === "review"
-            ? {}
-            : {
-                  kind: tab,
-                  sort,
-                  search: term || undefined,
-                  layoutType: tab === "base" && layoutType ? layoutType : undefined,
-                  townHall: hall ? Number(hall) : undefined,
-                  mine: mine ? "true" : undefined,
-              },
-    );
+    const filters = $derived<GetCommunityPostsQuery>({
+        kind: tab,
+        sort,
+        search: term || undefined,
+        layoutType: tab === "base" && layoutType ? layoutType : undefined,
+        townHall: hall ? Number(hall) : undefined,
+        mine: mine ? "true" : undefined,
+    });
+    let ready = !!jump;
     $effect(() => {
         const query = filters;
-        const reviewing = tab === "review";
-        if (commentReview) {
-            request++;
-            return;
-        }
-        untrack(() => void loadPosts(query, reviewing));
+        if (ready) ready = false;
+        else untrack(() => void loadPosts(query));
     });
-    async function loadPosts(query = filters, reviewing = tab === "review", after?: string) {
-        const token = ++request;
+    onMount(() => {
+        if ("linkIssue" in data) toast.error("Couldn't open that post", { description: data.linkIssue });
+        if (!jump) return;
+        // The layout scrolls a new page to the top first.
+        const frame = requestAnimationFrame(() => {
+            const card = document.getElementById(`post-${jump.id}`);
+            if (card) spotlight(card, () => (climb = "ready"));
+        });
+        return () => cancelAnimationFrame(frame);
+    });
+    async function loadPosts(query = filters, after?: string) {
+        const token = after ? request : ++request;
         loading = true;
         issue = "";
         if (!after) {
             posts = [];
-            cursor = null;
+            cursor = newer = null;
+            addedAbove = 0;
+            if (linkOpen) replaceState(location.pathname, {});
+            linkOpen = false;
         }
         try {
-            const options = { query: { ...query, cursor: after } };
-            const response = reviewing ? await getCommunityReview(options) : await getCommunityPosts(options);
+            const response = await getCommunityPosts({ query: { ...query, cursor: after } });
             if (token !== request) return;
             if (!response.data) throw new Error(errorMessage(response.error) ?? "Unable to load posts.");
             const result = response.data.data;
@@ -143,6 +143,33 @@
             if (token === request) loading = false;
         }
     }
+    async function loadNewer() {
+        if (!newer) return;
+        const token = request;
+        climb = "loading";
+        try {
+            const response = await getNewerCommunityPosts({ query: { kind: tab, cursor: newer } });
+            if (token !== request) return;
+            if (!response.data) throw new Error(errorMessage(response.error) ?? "Unable to load posts.");
+            const loaded = new Set(posts.map((p) => p.id));
+            const added = response.data.data.posts.filter((p) => !loaded.has(p.id));
+            addedAbove += added.length;
+            posts = [...added, ...posts];
+            newer = response.data.data.newer;
+            climb = "ready";
+        } catch (e) {
+            if (token !== request) return;
+            climb = "failed";
+            toast.error("Couldn't load newer posts", { description: errorMessage(e) });
+        }
+    }
+    function backToNewest() {
+        void loadPosts();
+        if (page) scrollParent(page)?.scrollTo({ top: 0, behavior: "instant" });
+    }
+    $effect(() => {
+        if (!data.jump && linkOpen) untrack(backToNewest);
+    });
     function saved(kind: Post["kind"]) {
         if (tab === kind && !filtered && sort === "newest") void loadPosts();
         sort = "newest";
@@ -166,7 +193,7 @@
             if (current) Object.assign(current, result.data.data);
         } catch (e) {
             Object.assign(post, { liked, likeCount });
-            toast.error(errorMessage(e) ?? "Could not update like.");
+            toast.error(`Couldn't ${liked ? "unlike" : "like"} ${post.title}`, { description: errorMessage(e) });
         } finally {
             delete liking[post.id];
         }
@@ -180,26 +207,24 @@
                 body: { pinned: !post.pinnedAt, expectedPinnedAt: post.pinnedAt, revision: post.revision },
             });
             if (!result.data) throw new Error(errorMessage(result.error) ?? "Could not update pin.");
-            toast.success(post.pinnedAt ? "Post unpinned" : "Post pinned");
-            if (!commentReview) await loadPosts();
+            toast.success(post.pinnedAt ? "Post unpinned" : "Post pinned", { description: `${post.title} by ${post.author}` });
+            await loadPosts();
         } catch (e) {
-            toast.error(errorMessage(e) ?? "Could not update pin.");
+            toast.error(`Couldn't ${post.pinnedAt ? "unpin" : "pin"} ${post.title}`, { description: errorMessage(e) });
         } finally {
             busy = false;
         }
     }
-    async function copy(post: Post) {
+    async function copy(post: Post, link: string, label: string) {
         try {
-            await navigator.clipboard.writeText(post.link);
-            clearTimeout(copyTimer);
-            copied = post.id;
-            copyTimer = setTimeout(() => (copied = undefined), 2000);
+            await navigator.clipboard.writeText(link);
+            toast.success(`${label} copied`, { description: post.title });
         } catch {
-            toast.error("Could not copy the link. Use the Open in Clash button to copy its address.");
+            toast.error(`Couldn't copy the link to ${post.title}`, { description: "Your browser blocked access to the clipboard" });
         }
     }
-    async function act(post: Post, action: "hide" | "restore" | "resolve" | "delete" | "report") {
-        if (busy) return;
+    async function act(post: Post, action: "hide" | "delete" | "report") {
+        if (busy) return false;
         busy = true;
         const path = { id: post.id };
         const revision = post.revision;
@@ -211,316 +236,208 @@
                       ? await deleteCommunityPost({ path, query: { revision } })
                       : await moderateCommunityPost({ path, body: { action, revision } });
             if (!result.data) throw new Error(errorMessage(result.error) ?? "Unable to update post.");
-            toast.success(
-                { report: "Report submitted", delete: "Post deleted", resolve: "Reports resolved", hide: "Post hidden", restore: "Post restored" }[
-                    action
-                ],
-            );
+            toast.success({ report: "Report submitted", delete: "Post deleted", hide: "Post hidden" }[action], {
+                description:
+                    action === "report"
+                        ? `${post.title} · ${reportReasons[reason as keyof typeof reportReasons]}`
+                        : `${post.title} by ${post.author}`,
+            });
             if (action === "delete" || action === "hide") comments.close(post.id);
-            if (action !== "report" && !commentReview) await loadPosts();
+            if (action !== "report") await loadPosts();
         } catch (e) {
-            toast.error(errorMessage(e) ?? "Could not update post.");
+            toast.error(`Couldn't ${action} ${post.title}`, {
+                description: errorMessage(e),
+            });
+            return false;
         } finally {
             busy = false;
         }
     }
-    const media = (post: Post, size: string) => `${PUBLIC_SERVER_URL}/community/posts/${post.id}/media/${size}?v=${post.revision}`;
+    function onAction(post: Post, action: PostAction) {
+        if (action === "share") void copy(post, location.origin + postPath(post.id), "Post link");
+        if (action === "copy") void copy(post, post.link, "Clash link");
+        if (action === "edit") editor.open(post);
+        if (action === "pin") void pin(post);
+        if (action === "delete") {
+            deleting = post;
+            deleteOpen = true;
+        }
+        if (action === "report") {
+            reporting = post;
+            reason = "broken_link";
+            reportOpen = true;
+        }
+        if (action === "hide") {
+            hiding = post;
+            hideOpen = true;
+        }
+    }
+    const filterOn = `${TONE.blue} ${TONE_HOVER.blue} [&_button]:text-inherit [&_input]:text-inherit`;
 </script>
 
 <Seo title="Community" />
-<div class="@container flex min-w-0 flex-col gap-5">
-    <header class="flex items-center justify-between gap-3">
-        <div class="min-w-0">
-            <h1 class="text-2xl font-bold tracking-tight @lg:text-3xl">Community</h1>
-            <p class="mt-1 hidden text-sm text-stone-400 @lg:block">Find an army or base layout to try in Clash.</p>
-        </div>
-        <Button variant="success" size="sm" class="shrink-0 gap-1.5 whitespace-nowrap" onclick={() => editor.open()}>
-            <TablerPlus class="size-4" />Share a link
-        </Button>
-    </header>
-    <div class="flex flex-wrap items-center justify-between gap-3">
-        <Tabs label="Community posts" class="w-full @5xl:w-72" options={tabs} bind:value={tab} />
-        {#if tab !== "review"}
-            <div class="flex w-full flex-wrap items-center gap-2 @5xl:w-auto @5xl:flex-1 @5xl:justify-end">
-                <label
-                    class="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-lg border-2 border-stone-700/50 bg-stone-900 px-3 text-stone-400 focus-within:border-stone-500 @5xl:max-w-80"
-                >
-                    <TablerSearch class="size-4 shrink-0" />
-                    <input
-                        class="w-full min-w-0 border-0 bg-transparent p-0 text-sm text-stone-100 outline-none placeholder:text-stone-400 focus:ring-0"
-                        aria-label="Search by title or author"
-                        placeholder={tab === "base" ? "Search bases" : "Search by title or author"}
-                        bind:value={search}
-                        maxlength="100"
-                    />
-                    {#if search}<button
-                            type="button"
-                            aria-label="Clear search"
-                            class="cursor-pointer hover:text-stone-100"
-                            onclick={() => (search = "")}
-                        >
-                            <TablerX class="size-4" />
-                        </button>{/if}
-                </label>
-                {#if tab === "base"}
-                    <Select
-                        class="w-35"
-                        triggerClass="gap-1 px-2"
-                        options={[
-                            { label: "All layouts", value: "" },
-                            { label: "War Base", value: "WB" },
-                            { label: "Home Village", value: "HV" },
-                        ]}
-                        bind:value={layoutType}
-                    />
-                {/if}
-                <div class="flex w-full items-center gap-1.5 @2xl:w-auto">
-                    <Select
-                        class="w-28 flex-1 @2xl:flex-none"
-                        triggerClass="gap-1 px-2"
-                        options={[
-                            { label: "Newest", value: "newest" },
-                            { label: "Most liked", value: "liked" },
-                        ]}
-                        bind:value={sort}
-                    />
-                    <Select
-                        class="w-34 flex-[1.2] @2xl:flex-none"
-                        triggerClass="gap-1 px-2"
-                        options={[{ label: "All Town Halls", value: "" }, ...halls]}
-                        bind:value={hall}
-                    />
-                    <Button
-                        size="sm"
-                        class="shrink-0 px-2 whitespace-nowrap"
-                        aria-pressed={mine}
-                        variant={mine ? "success" : "ghost"}
-                        onclick={() => (mine = !mine)}
-                    >
-                        My posts
-                    </Button>
-                </div>
-            </div>
-        {:else}
-            <Tabs
-                label="Review queue"
-                class="w-full @lg:w-56"
+
+<div bind:this={page} class="@container flex min-w-0 flex-col gap-4">
+    <PageHeader inline title="Community" subtitle="Find an army or base layout to try in Clash.">
+        {#snippet actions()}
+            <Button variant="success" onclick={() => editor.open()}><SolarAdd class="size-5" />Share a link</Button>
+        {/snippet}
+    </PageHeader>
+
+    <div class="flex flex-col gap-2 @5xl:flex-row @5xl:items-center">
+        <Tabs
+            label="Community posts"
+            class="@5xl:w-auto @5xl:min-w-60"
+            options={[
+                { key: "army", label: "Armies", icon: SolarShieldStar },
+                { key: "base", label: "Bases", icon: SolarHomeSmile },
+            ]}
+            bind:value={tab}
+        />
+        <Input
+            type="search"
+            bind:value={search}
+            maxlength={100}
+            class="@5xl:ml-auto @5xl:max-w-72"
+            aria-label="Search by title or author"
+            placeholder="Search by title or author"
+        />
+        <div class="flex flex-wrap items-center gap-2 @5xl:flex-nowrap">
+            {#if tab === "base"}
+                <Select
+                    class="w-auto min-w-32 flex-1 @5xl:w-36 @5xl:flex-none"
+                    aria-label="Layout"
+                    triggerClass={layoutType ? filterOn : ""}
+                    options={[
+                        { label: "All layouts", value: "" },
+                        { label: "War Base", value: "WB" },
+                        { label: "Home Village", value: "HV" },
+                    ]}
+                    bind:value={layoutType}
+                />
+            {/if}
+            <Select
+                class="w-auto min-w-28 flex-1 @5xl:w-36 @5xl:flex-none"
+                aria-label="Town Hall"
+                triggerClass={hall ? filterOn : ""}
+                options={[{ label: "All levels", value: "" }, ...halls]}
+                bind:value={hall}
+            />
+            <Select
+                class="w-auto min-w-28 flex-1 @5xl:w-34 @5xl:flex-none"
+                aria-label="Sort by"
                 options={[
-                    { key: "posts", label: "Posts" },
-                    { key: "comments", label: "Comments" },
+                    { label: "Newest", value: "newest" },
+                    { label: "Most liked", value: "liked" },
                 ]}
-                bind:value={reviewType}
+                bind:value={sort}
+            />
+            <Button aria-pressed={mine} class={mine ? `${TONE.blue} ${TONE_HOVER.blue}` : ""} onclick={() => (mine = !mine)}>My posts</Button>
+        </div>
+    </div>
+
+    {#if !posts.length && !issue && !loading}
+        {#if filtered}
+            <EmptyState icon={SolarUsersGroupTwoRounded} title="No matching posts" text="Try another search or clear the filters.">
+                <Button onclick={clearFilters}>Clear filters</Button>
+            </EmptyState>
+        {:else}
+            <EmptyState
+                icon={SolarUsersGroupTwoRounded}
+                title={tab === "army" ? "Share the first army" : "Share the first base"}
+                text={tab === "army"
+                    ? "Paste an army link to preview the troops, spells and hero loadouts."
+                    : "Add a layout link and a screenshot of the entire base."}
             />
         {/if}
-    </div>
-    {#if commentReview}
-        <Comments review canReview={data.canReview} onCount={updateCount} />
-    {:else}
-        {#if !posts.length && !issue && !loading}
-            <div
-                class="flex flex-col items-center gap-3 rounded-lg border-2 border-dashed border-stone-700/50 bg-stone-900/50 px-4 py-14 text-center"
-            >
-                {#if tab === "review"}<TablerShieldCheck class="size-10 text-stone-500" />
-                    <h2 class="text-lg font-semibold">No open reports or hidden posts</h2>
-                {:else}
-                    <TablerUsersGroup class="size-10 text-stone-500" />
-                    <h2 class="text-lg font-semibold">
-                        {filtered ? "No matching posts" : tab === "army" ? "Share the first army" : "Share the first base"}
-                    </h2>
-                    <p class="max-w-sm text-sm text-stone-400">
-                        {filtered
-                            ? "Try another search or clear the filters."
-                            : tab === "army"
-                              ? "Paste an army link to preview the troops, spells and hero loadouts."
-                              : "Add a layout link and a screenshot of the entire base."}
-                    </p>
-                    {#if filtered}<Button size="sm" onclick={clearFilters}>Clear filters</Button>
-                    {:else}<Button class="gap-2" size="sm" onclick={() => editor.open()}>
-                            <TablerPlus class="size-4" />Share {tab === "army" ? "an army" : "a base"}
-                        </Button>{/if}
-                {/if}
+    {/if}
+    <div class="relative">
+        {#if newer}
+            {#if climb === "ready"}<div {@attach infiniteScroll(loadNewer)} class="absolute top-0"></div>{/if}
+            <div class="pointer-events-none sticky top-4 z-10 flex h-0 justify-center" transition:fly={{ y: -16, duration: 200 }}>
+                <Button size="sm" class="pointer-events-auto bg-taupe-700 shadow-lg shadow-black/40" onclick={backToNewest}>
+                    {#if climb === "loading"}<Spinner class="size-4" />{:else}<SolarArrowUp class="size-4" />{/if}Back to newest
+                </Button>
             </div>
         {/if}
-        <div class="grid min-w-0 grid-cols-1 items-start gap-4 @[760px]:grid-cols-2 @[1200px]:grid-cols-3 @[1700px]:grid-cols-4">
+        <div {@attach masonry} class={MASONRY} aria-busy={loading} data-more-above={newer ? "" : undefined}>
             {#each posts as post, i (post.id)}
-                <article
-                    class="stagger-card @container/card flex min-w-0 flex-col gap-3 rounded-xl border-2 {post.pinnedAt
-                        ? 'border-amber-600/60'
-                        : 'border-stone-700/50'} bg-stone-900 p-4"
-                    style="--i:{i % 12}"
-                >
-                    <header class="flex items-center gap-3">
-                        {#if post.townHall}<TownHall level={post.townHall} class="size-11" />{/if}
-                        <div class="min-w-0 flex-1">
-                            <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-medium">
-                                {#if post.pinnedAt}<span class="inline-flex items-center gap-1 text-amber-300">
-                                        <TablerPin class="size-3.5" />Pinned
-                                    </span>{/if}
-                                {#if post.townHall}<span class="text-stone-300">TH {post.townHall}</span>{/if}
-                                {#if post.kind === "base"}<span class="text-stone-400">
-                                        {post.layoutType === "WB" ? "War Base" : "Home Village"}
-                                    </span>{/if}
-                            </div>
-                            <h2 class="font-semibold wrap-anywhere text-stone-50">{post.title}</h2>
-                            <p class="truncate text-xs text-stone-400">{post.mine ? "You" : post.author} · {formatRelativeTime(post.createdAt)}</p>
-                        </div>
-                        {#if post.visibility === "published"}
-                            <PostActions
-                                {post}
-                                canReview={data.canReview}
-                                {busy}
-                                onAction={(action) => {
-                                    if (action === "edit") editor.open(post);
-                                    if (action === "pin") void pin(post);
-                                    if (action === "delete") {
-                                        deleting = post;
-                                        deleteOpen = true;
-                                    }
-                                    if (action === "report") {
-                                        reporting = post;
-                                        reason = "broken_link";
-                                        reportOpen = true;
-                                    }
-                                    if (action === "hide") {
-                                        hiding = post;
-                                        hideOpen = true;
-                                    }
-                                }}
-                            />
-                        {/if}
-                    </header>
-                    {#if post.visibility === "hidden"}<Badge content="Hidden" variant="red" class="self-start" />
-                    {:else if post.army}<ArmyPreview army={post.army} compact />
-                    {:else if post.kind === "base"}
-                        <button
-                            type="button"
-                            class="group relative cursor-zoom-in overflow-hidden rounded-lg bg-stone-950"
-                            onclick={() => viewer.open(media(post, "full"), post.title)}
+                <PostCard {post} index={Math.abs(i - addedAbove)} onView={() => viewer.open(post)}>
+                    {#snippet menu()}
+                        <PostActions {post} canReview={data.canReview} {busy} onAction={(action) => onAction(post, action)} />
+                    {/snippet}
+                    <footer class="flex items-center gap-1">
+                        <Button
+                            size="sm"
+                            variant="ghost"
+                            class="px-2.5 text-sm tabular-nums {post.liked ? TONE_TEXT.red : ''}"
+                            aria-label={`${post.liked ? "Unlike" : "Like"} post, ${post.likeCount} likes`}
+                            aria-pressed={post.liked}
+                            onclick={() => like(post)}
                         >
-                            {#if failedImages[post.id] === post.revision}
-                                <span class="flex aspect-video w-full flex-col items-center justify-center gap-2 text-sm text-stone-400">
-                                    <TablerPhotoOff class="size-7" />Open full image
-                                </span>
-                            {:else}
-                                <img
-                                    onerror={() => (failedImages[post.id] = post.revision)}
-                                    src={media(post, "thumbnail")}
-                                    alt="View {post.title} layout"
-                                    class="aspect-video w-full object-contain"
-                                    loading="lazy"
-                                />
-                            {/if}
-                            <span class="absolute right-2 bottom-2 rounded-lg bg-black/75 p-2"><TablerZoomIn class="size-4" /></span>
-                        </button>
-                    {/if}
-                    {#if post.notesMarkdown}
-                        <details class="group/notes rounded-lg bg-stone-950/50 text-sm">
-                            <summary class="flex cursor-pointer list-none items-center gap-2 px-3 py-2 text-stone-300 hover:text-white">
-                                <TablerNotes class="size-4" />Notes<TablerChevronDown
-                                    class="ml-auto size-4 transition-transform group-open/notes:rotate-180"
-                                />
-                            </summary>
-                            <div class="px-3 pb-3"><Notes text={post.notesMarkdown} /></div>
-                        </details>
-                    {/if}
-                    {#if post.visibility === "published"}
-                        <footer class="mt-auto flex flex-wrap items-center gap-1 border-t border-stone-700/50 pt-3">
-                            <Button
-                                size="sm"
-                                variant={null}
-                                class="flex cursor-pointer items-center gap-1.5 rounded-lg px-2 py-2 text-sm tabular-nums transition-colors hover:bg-rose-400/10 hover:text-rose-300 {post.liked
-                                    ? 'text-rose-300'
-                                    : 'text-stone-300'}"
-                                disabled={liking[post.id]}
-                                aria-label={`${post.liked ? "Unlike" : "Like"} post, ${post.likeCount} likes`}
-                                aria-pressed={post.liked}
-                                onclick={() => like(post)}
-                            >
-                                {#if post.liked}<TablerHeartFilled class="size-5" />{:else}<TablerHeart class="size-5" />{/if}{post.likeCount}
-                            </Button>
-                            <Button
-                                size="sm"
-                                variant={null}
-                                class="flex cursor-pointer items-center gap-1.5 rounded-lg px-2 py-2 text-sm text-stone-300 tabular-nums transition-colors hover:bg-stone-800 hover:text-white"
-                                aria-label={`View comments, ${post.commentCount} comments`}
-                                onclick={() => comments.open(post)}
-                            >
-                                <TablerMessageCircle class="size-5" />{post.commentCount}
-                            </Button>
-                            <div class="ml-auto flex items-center gap-2">
-                                <Button
-                                    size="sm"
-                                    class="gap-1.5 px-2.5"
-                                    aria-label={copied === post.id ? "Link copied" : "Copy link"}
-                                    title="Copy link"
-                                    onclick={() => copy(post)}
-                                >
-                                    {#if copied === post.id}<TablerCheck class="size-4 text-green-300" />{:else}<TablerCopy class="size-4" />{/if}
-                                    <span class="hidden @[390px]/card:inline">{copied === post.id ? "Copied" : "Copy link"}</span>
-                                </Button>
-                                <Button href={post.link} target="_blank" rel="noopener noreferrer" variant="success" size="sm" class="gap-1.5 px-2.5">
-                                    <TablerExternalLink class="size-4" />Open in Clash
-                                </Button>
-                            </div>
-                        </footer>
-                    {/if}
-                    {#if data.canReview && tab === "review"}
-                        {#each post.reports as report, j (j)}
-                            <p class="text-sm text-amber-300">
-                                {report.count} × {reportReasons[report.reason]}{report.postRevision !== post.revision
-                                    ? " · Post changed since report"
-                                    : ""}
-                            </p>
-                        {/each}
-                        <div class="flex flex-wrap justify-end gap-2">
-                            {#if post.reports.length}
-                                <Button size="sm" disabled={busy} onclick={() => act(post, "resolve")}>Resolve reports</Button>
-                            {/if}
-                            {#if post.visibility === "hidden"}
-                                <Button size="sm" disabled={busy} onclick={() => act(post, "restore")}>Restore post</Button>
-                            {/if}
-                        </div>
-                    {/if}
-                </article>
+                            {#if post.liked}<SolarHeartFilled
+                                    class={["size-5", liking[post.id] && "animate-in duration-300 ease-smooth zoom-in-50"]}
+                                />{:else}<SolarHeart class="size-5" />{/if}{post.likeCount}
+                        </Button>
+                        <Button
+                            size="sm"
+                            variant="ghost"
+                            class="px-2.5 text-sm tabular-nums"
+                            aria-label={`View comments, ${post.commentCount} comments`}
+                            onclick={() => comments.open(post)}
+                        >
+                            <SolarChatRoundDots class="size-5" />{post.commentCount}
+                        </Button>
+                        <Button href={post.link} target="_blank" rel="noopener noreferrer" size="sm" class="ml-auto">
+                            <SolarSquareArrowRightUp class="size-4" />Open in Clash
+                        </Button>
+                    </footer>
+                </PostCard>
             {/each}
-            {#if loading}{#each [0, 1, 2] as i (i)}<div class="h-72 skeleton rounded-lg"></div>{/each}{/if}
+            {#if loading}{#each { length: 3 }, i (i)}<PostCardSkeleton photo={tab === "base"} />{/each}{/if}
         </div>
-        {#if issue}<div class="flex flex-col items-center gap-3">
-                <p role="alert" class="text-sm text-red-300">{issue}</p>
-                <Button onclick={() => loadPosts(filters, tab === "review", cursor ?? undefined)}>Retry</Button>
-            </div>
-        {:else if cursor && !loading}<Button class="self-center" onclick={() => loadPosts(filters, tab === "review", cursor ?? undefined)}>
-                Load more
-            </Button>{/if}
+    </div>
+    {#if issue}
+        <div class="flex flex-col items-center gap-4 py-8 text-center" role="alert">
+            <p class="text-sm text-taupe-400">{issue}</p>
+            <Button onclick={() => loadPosts(filters, cursor ?? undefined)}><SolarRefresh class="size-4.5" />Try again</Button>
+        </div>
+    {:else if cursor && !loading}
+        <div {@attach infiniteScroll(() => loadPosts(filters, cursor ?? undefined))}></div>
     {/if}
 </div>
+
 <Comments bind:this={comments} canReview={data.canReview} onCount={updateCount} />
 <Editor bind:this={editor} onSaved={saved} />
 <ConfirmationDialog
     bind:open={hideOpen}
     title="Hide post?"
-    description={`Hide “${hiding?.title}” and resolve its open reports? You can restore it from Review.${hiding?.pinnedAt ? " Its pin will be removed." : ""}`}
+    description={`Members can't see "${hiding?.title}" anymore and its reports are cleared. You can restore it from Community in the admin panel.${hiding?.pinnedAt ? " It also loses its pin." : ""}`}
     confirmText="Hide post"
-    onConfirm={() => hiding && void act(hiding, "hide")}
+    tone="danger"
+    onConfirm={() => hiding && act(hiding, "hide")}
 />
 <ConfirmationDialog
     bind:open={deleteOpen}
     title="Delete post?"
-    description={`Remove “${deleting?.title}” and all its likes, comments and reports permanently?`}
+    description={`"${deleting?.title}" is deleted with its likes, comments and reports. This cannot be undone.`}
     confirmText="Delete"
-    onConfirm={() => deleting && void act(deleting, "delete")}
+    tone="danger"
+    onConfirm={() => deleting && act(deleting, "delete")}
 />
 <Dialog
     bind:open={reportOpen}
     title="Report post"
-    description="Choose a reason for the reviewers."
+    description="Tell the reviewers what's wrong."
     confirmText="Send report"
-    onConfirm={() => reporting && void act(reporting, "report")}
+    onConfirm={() => reporting && act(reporting, "report")}
 >
-    <select bind:value={reason} aria-label="Reason" class="w-full rounded-lg border border-stone-700 bg-stone-800 p-2 text-sm">
-        {#each Object.entries(reportReasons) as [key, label] (key)}{#if key !== "mismatched_image" || reporting?.kind === "base"}<option value={key}>
-                    {label}
-                </option>{/if}{/each}
-    </select>
+    <Select
+        aria-label="Reason"
+        options={Object.entries(reportReasons)
+            .filter(([key]) => key !== "mismatched_image" || reporting?.kind === "base")
+            .map(([value, label]) => ({ value, label }))}
+        bind:value={reason}
+    />
 </Dialog>
 <BasePhotoViewer bind:this={viewer} />

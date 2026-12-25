@@ -1,8 +1,9 @@
 <script lang="ts">
     import Select from "#lib/components/ui/Select.svelte";
+    import { TONE_TEXT } from "#lib/components/ui/tones.js";
     import { getCOCPlayerBattleLog, getUserAccounts } from "@repo/clashofclans-client";
     import { onMount } from "svelte";
-    import TablerStarFilled from "~icons/tabler/star-filled";
+    import SolarStarFilled from "~icons/solar/star-bold";
 
     let { onChoose }: { onChoose: (link: string) => void } = $props();
     let accounts = $state<{ label: string; value: string }[]>([]);
@@ -50,29 +51,29 @@
     });
 </script>
 
-<div class="flex flex-col gap-2 rounded-lg border border-stone-700/50 bg-stone-950/50 p-3">
+<div class="flex flex-col gap-2">
     {#if accounts.length > 1}
         <Select options={accounts} value={tag} onValueChange={loadAttacks} placeholder="Choose a linked account" />
     {:else if tag}
-        <span class="text-xs text-stone-400">{tag}</span>
+        <span class="text-xs text-taupe-400">{tag}</span>
     {/if}
     {#if loading}
-        <div class="h-9 skeleton rounded-lg"></div>
+        <div class="h-26 skeleton rounded-2xl"></div>
     {:else if issue}
-        <p class="text-sm text-stone-400">{issue}</p>
+        <p class="text-sm text-taupe-400">{issue}</p>
     {:else if attacks.length}
-        <div class="max-h-52 overflow-y-auto">
+        <div class="max-h-52 overflow-y-auto rounded-2xl bg-taupe-800 p-1.5">
             {#each attacks as attack, i (i)}
                 <button
                     type="button"
-                    class="flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg p-2 text-sm hover:bg-stone-800"
+                    class="tap flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-sm outline-none hover:bg-taupe-700 focus-visible:ring-2 focus-visible:ring-taupe-400/70"
                     onclick={() => onChoose(attack.link)}
                 >
                     <span>{attack.mode} · {attack.destruction}%</span>
-                    <span class="flex items-center gap-1">{attack.stars}<TablerStarFilled class="size-4 text-amber-400" /></span>
+                    <span class="flex items-center gap-1">{attack.stars}<SolarStarFilled class="size-4 {TONE_TEXT.amber}" /></span>
                 </button>
             {/each}
         </div>
-        <p class="text-xs text-stone-400">Choose an attack to preview its army. Battle results stay private.</p>
+        <p class="text-xs text-taupe-400">Pick an attack to use its army. The result stays private.</p>
     {/if}
 </div>
