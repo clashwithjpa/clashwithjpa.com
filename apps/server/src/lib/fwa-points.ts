@@ -1,9 +1,6 @@
-import { config } from "@/lib/config";
-import { Redis } from "ioredis";
+import { redis } from "@/lib/redis";
 import { parse, type HTMLElement } from "node-html-parser";
 import z4 from "zod/v4";
-
-const redis = new Redis(config.JPA_REDIS_URL);
 
 const SOURCE = "https://points.fwafarm.com";
 const TTL_SECONDS = 300;
@@ -56,7 +53,6 @@ const num = (s: string | undefined) => {
     return Number.isFinite(n) ? n : null;
 };
 
-// Fields are written as `<b>Label</b>: value<br>`, so the value is the text right after the label.
 function field(scope: HTMLElement, label: string) {
     const b = scope.querySelectorAll("b").find((el) => el.text.trim() === label);
     const value = b?.nextSibling?.text.replace(/^\s*:\s*/, "").trim();
@@ -92,7 +88,6 @@ export function parseFwaPoints(html: string, tag: string): FwaPoints | null {
             const weAreA = `#${aTag}` === clanTag;
             const opponent = weAreA ? { name: bName, tag: `#${bTag}` } : { name: aName, tag: `#${aTag}` };
             const winnerName = box.querySelector("b")?.text.trim();
-            // Mirror clans can share a name, in which case the winner can't be told apart by it.
             const winner =
                 !winnerName || name === opponent.name ? null : winnerName === name ? "clan" : winnerName === opponent.name ? "opponent" : null;
             matchup = {

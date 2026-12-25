@@ -1,6 +1,7 @@
 import { isApiKeyAllowedPath } from "@/lib/api-access";
 import { isAuthenticated, type AuthCheckFn } from "@/lib/auth/functions";
 import { getApiKeyOwner } from "@/lib/db/functions";
+import { API_KEY_HOURLY_LIMIT } from "@/lib/rate-limit";
 import type { AppEnv } from "@/lib/types";
 import { auth } from "@lib/auth";
 import { maxPermLevel, permLevel } from "@repo/auth-shared";
@@ -36,6 +37,7 @@ const resolveApiKey = createMiddleware<AppEnv>(async (c, next) => {
         name: result.key.name,
         userId: owner.id,
         permissions: result.key.permissions ?? null,
+        hourlyLimit: result.key.rateLimitMax ?? API_KEY_HOURLY_LIMIT,
     });
 
     await next();

@@ -2,6 +2,7 @@ import { diffFields, entity, logActionForActor, userEntity, type LogActionInput 
 import { config } from "@/lib/config";
 import { countApiKeysForUser, deleteUserRecords } from "@/lib/db/functions";
 import { apikey } from "@/lib/db/schema";
+import { API_KEY_HOURLY_LIMIT, API_KEY_WINDOW_MS } from "@/lib/rate-limit";
 import type { AppEnv } from "@/lib/types";
 import { visitorLocation } from "@/lib/utils/location";
 import { apiKey as apiKeyPlugin } from "@better-auth/api-key";
@@ -337,10 +338,11 @@ export const auth = betterAuth({
             defaultKeyLength: 48,
             enableMetadata: true,
             requireName: true,
+            // Enforced by `apiKeyHourlyLimit`. These are only stored on new keys.
             rateLimit: {
-                enabled: true,
-                maxRequests: 600,
-                timeWindow: 1000 * 60 * 60,
+                enabled: false,
+                maxRequests: API_KEY_HOURLY_LIMIT,
+                timeWindow: API_KEY_WINDOW_MS,
             },
         }),
     ],
@@ -386,7 +388,6 @@ export const auth = betterAuth({
                     });
                 }
 
-                // The plugin has no per-user key cap of its own.
                 if (ctx.path === "/api-key/create") {
                     const existing = await countApiKeysForUser(session.user.id);
                     if (existing >= MAX_API_KEYS_PER_USER) {
@@ -446,7 +447,6 @@ export const auth = betterAuth({
                 return;
             }
 
-            // ban / unban / remove / impersonate
             const body = ctx.body as { userId?: unknown } | undefined;
             const targetUserId = typeof body?.userId === "string" ? body.userId : undefined;
             if (!targetUserId) return;
@@ -496,6 +496,10 @@ export const auth = betterAuth({
             const actorId = ctx.path === "/admin/stop-impersonating" ? asString(before?.impersonatorId) : session?.user.id;
             logActionForActor(actorId ? { id: actorId } : null, input);
         }),
+    },
+    rateLimit: {
+        // Better Auth resets a count only after 10 quiet seconds, which a busy shared network never has. `networkLimit` covers this one.
+        customRules: { "/get-session": false },
     },
     advanced: {
         cookiePrefix: "jpa",

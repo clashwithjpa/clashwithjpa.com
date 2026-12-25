@@ -11,6 +11,7 @@ import {
 } from "@/lib/db/functions";
 import { hasAccessAuthMiddleware } from "@/lib/middlewares";
 import { describeRoute } from "@/lib/openapi";
+import { API_KEY_HOURLY_LIMIT, API_KEY_WINDOW_MS, apiKeyHour } from "@/lib/rate-limit";
 import { ErrorResponseSchema, SuccessResponseSchema, type AppEnv } from "@/lib/types";
 import { jpaPermsForRole, jpaPermsUpTo, statement } from "@repo/auth-shared";
 import * as Sentry from "@sentry/node";
@@ -108,7 +109,6 @@ app.post(
                 },
             });
 
-            // The auth `after` hook only sees an actor when there is a session, and this call carries none.
             logAction(c, {
                 action: "api_key.create",
                 targetType: "api_key",
@@ -126,23 +126,9 @@ app.post(
     },
 );
 
-/** Mirrors `isRateLimited` in the api-key plugin: the window starts at the last request, not on clock boundaries. */
-function rateLimitWindow(key: NonNullable<Awaited<ReturnType<typeof getOwnedApiKey>>>) {
-    const max = key.rateLimitMax;
-    const window = key.rateLimitTimeWindow;
-    if (key.rateLimitEnabled === false || max === null || window === null) {
-        return { windowRequests: 0, rateLimitRemaining: null, rateLimitResetAt: null };
-    }
-
-    const last = key.lastRequest ? new Date(key.lastRequest).getTime() : null;
-    const inWindow = last !== null && Date.now() - last <= window;
-    if (!inWindow) return { windowRequests: 0, rateLimitRemaining: max, rateLimitResetAt: null };
-
-    return {
-        windowRequests: key.requestCount ?? 0,
-        rateLimitRemaining: Math.max(0, max - (key.requestCount ?? 0)),
-        rateLimitResetAt: new Date(last + window),
-    };
+async function hourlyQuota(keyId: string, max: number) {
+    const { used, resetAt } = await apiKeyHour(keyId);
+    return { windowRequests: used, rateLimitRemaining: Math.max(0, max - used), rateLimitResetAt: resetAt };
 }
 
 const summaryData = z4.object({
@@ -180,15 +166,15 @@ app.get(
             if (!key) return c.json({ success: false, error: "API key not found" }, 404);
 
             const summary = await getApiKeyUsageSummary(keyId, days);
+            const max = key.rateLimitMax ?? API_KEY_HOURLY_LIMIT;
             return c.json({
                 success: true,
                 data: {
                     ...summary,
-                    // `key.requestCount` only counts the current rate-limit window, not the key's lifetime.
-                    ...rateLimitWindow(key),
+                    ...(await hourlyQuota(keyId, max)),
                     remaining: key.remaining,
-                    rateLimitMax: key.rateLimitMax,
-                    rateLimitTimeWindow: key.rateLimitTimeWindow,
+                    rateLimitMax: max,
+                    rateLimitTimeWindow: API_KEY_WINDOW_MS,
                     lastRequest: key.lastRequest,
                 },
             });

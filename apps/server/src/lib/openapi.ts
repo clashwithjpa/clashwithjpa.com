@@ -1,6 +1,5 @@
 import { describeRoute as baseDescribeRoute, type DescribeRouteOptions } from "hono-openapi";
 
-/** `Public` only means no role is needed, some of those still need a signed-in user. Colours mirror the web app's RoleBadge. */
 export const API_ROLES = {
     Public: { name: "Public" },
     Verified: { name: "Verified", color: "#22c55e" },

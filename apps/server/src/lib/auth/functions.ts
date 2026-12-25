@@ -1,7 +1,6 @@
 import { auth } from "@lib/auth";
 import { statement, type JpaPermission } from "@repo/auth-shared";
 
-/** The permission travels with the guard so `hasAccessAuthMiddleware` can also require it as the API key's scope. */
 export type AuthCheckFn = ((userId: string | null | undefined) => Promise<{ success: boolean }>) & {
     perm: JpaPermission;
 };

@@ -2,7 +2,7 @@ import { db } from "@/lib/db";
 import { apikey, apiKeyUsageTable } from "@/lib/db/schema";
 import type { AppEnv } from "@/lib/types";
 import * as Sentry from "@sentry/node";
-import { lt, sql } from "drizzle-orm";
+import { eq, lt, sql } from "drizzle-orm";
 import { createMiddleware } from "hono/factory";
 import { routePath } from "hono/route";
 
@@ -12,7 +12,6 @@ const FLUSH_INTERVAL_MS = 5_000;
 const FLUSH_MAX_ROWS = 200;
 const PRUNE_INTERVAL_MS = 60 * 60 * 1000;
 const RETENTION_DAYS = 30;
-// If the database is unreachable the oldest rows are dropped, rather than growing until OOM.
 const BUFFER_CAP = 5_000;
 
 let buffer: UsageRow[] = [];
@@ -21,7 +20,7 @@ let flushing = false;
 const column = (col: { name: string }) => sql.raw(`"${col.name}"`);
 
 /** `WHERE EXISTS` skips revoked keys, since one foreign key failure would abort the whole batch. Arrays need `sql.param`, or drizzle expands them. */
-async function flush(): Promise<void> {
+export async function flushApiUsage(): Promise<void> {
     if (flushing || buffer.length === 0) return;
     flushing = true;
     const rows = buffer;
@@ -40,6 +39,14 @@ async function flush(): Promise<void> {
             ) AS v(key_id, user_id, method, path, status, duration_ms)
             WHERE EXISTS (SELECT 1 FROM ${apikey} WHERE ${apikey.id} = v.key_id)
         `);
+        const totals = new Map<string, number>();
+        for (const { keyId } of rows) totals.set(keyId, (totals.get(keyId) ?? 0) + 1);
+        for (const [keyId, n] of totals) {
+            await db
+                .update(apikey)
+                .set({ requestCount: sql`coalesce(${apikey.requestCount}, 0) + ${n}` })
+                .where(eq(apikey.id, keyId));
+        }
     } catch (err) {
         Sentry.captureException(err, { tags: { api_usage_rows: String(rows.length) } });
     } finally {
@@ -55,7 +62,7 @@ async function prune(): Promise<void> {
     }
 }
 
-const flushTimer = setInterval(() => void flush(), FLUSH_INTERVAL_MS);
+const flushTimer = setInterval(() => void flushApiUsage(), FLUSH_INTERVAL_MS);
 const pruneTimer = setInterval(() => void prune(), PRUNE_INTERVAL_MS);
 flushTimer.unref?.();
 pruneTimer.unref?.();
@@ -63,7 +70,7 @@ pruneTimer.unref?.();
 export function recordApiUsage(row: UsageRow): void {
     if (buffer.length >= BUFFER_CAP) buffer.shift();
     buffer.push(row);
-    if (buffer.length >= FLUSH_MAX_ROWS) void flush();
+    if (buffer.length >= FLUSH_MAX_ROWS) void flushApiUsage();
 }
 
 export const apiUsageMiddleware = createMiddleware<AppEnv>(async (c, next) => {

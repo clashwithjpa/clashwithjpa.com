@@ -1,8 +1,6 @@
-import { config } from "@/lib/config";
 import { getSettings } from "@/lib/db/functions";
-import { Redis } from "ioredis";
+import { redis } from "@/lib/redis";
 
-const redis = new Redis(config.JPA_REDIS_URL);
 const CACHE_KEY = "settings:cache";
 const TTL_SECONDS = 30;
 
