@@ -7,6 +7,7 @@ export type RequestApiKey = {
     name: string | null;
     userId: string;
     permissions: Record<string, string[]> | null;
+    hourlyLimit: number;
 };
 
 export type AppEnv = {
@@ -17,6 +18,9 @@ export type AppEnv = {
         auditBefore: Record<string, unknown> | undefined;
     } & RequestIdVariables;
 };
+
+/** An ID in a URL. Anything bigger doesn't fit the column, and Postgres refuses the whole query. */
+export const rowId = z4.coerce.number().int().min(1).max(2147483647);
 
 export const ErrorResponseSchema = z4.object({
     success: z4.literal(false),

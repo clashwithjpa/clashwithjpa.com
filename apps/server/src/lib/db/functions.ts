@@ -17,7 +17,12 @@ import {
     settingsTable,
     user,
 } from "@/lib/db/schema";
-import { and, asc, desc, eq, getTableColumns, gte, ilike, inArray, isNull, lte, or, sql } from "drizzle-orm";
+import { fetchEach } from "@/lib/players";
+import { strikesByUser } from "@/lib/strikes/ledger";
+import { playerValues, savedGameTag } from "@/lib/sync/store";
+import { gameTag, type APIPlayer } from "@repo/clashofclans-api";
+import { and, asc, count, desc, eq, getTableColumns, gte, ilike, inArray, isNotNull, isNull, lte, min, ne, or, sql } from "drizzle-orm";
+import { getTableConfig } from "drizzle-orm/pg-core";
 
 export async function getUserCocAccounts(discordUserId: string) {
     const cocAccounts = await db.select().from(cocAccountTable).where(eq(cocAccountTable.discordUserId, discordUserId));
@@ -86,13 +91,40 @@ export async function setUserApiAccess(userId: string, apiAccess: boolean) {
     });
 }
 
-export async function addCocAccount(discordUserId: string, cocAccountTag: string, opts: { warWeight?: number; isExternal?: boolean } = {}) {
+export async function addCocAccount(discordUserId: string, player: APIPlayer, opts: { warWeight?: number; isExternal?: boolean } = {}) {
     const result = await db
         .insert(cocAccountTable)
-        .values({ discordUserId, cocAccountTag, warWeight: opts.warWeight, isExternal: opts.isExternal })
+        .values({
+            discordUserId,
+            cocAccountTag: player.tag,
+            warWeight: opts.warWeight,
+            isExternal: opts.isExternal,
+            townHall: player.townHallLevel,
+            ...playerValues(player),
+            seenAt: new Date(),
+        })
         .returning();
 
     return result[0];
+}
+
+export async function getOpenClanApplications(discordUserId: string) {
+    return db
+        .select({
+            id: clanApplicationTable.id,
+            cocAccountTag: clanApplicationTable.cocAccountTag,
+            name: sql<string | null>`${clanApplicationTable.cocAccountData}->>'name'`,
+            townHall: sql<number | null>`(${clanApplicationTable.cocAccountData}->>'townHallLevel')::int`,
+            status: clanApplicationTable.status,
+            createdAt: clanApplicationTable.createdAt,
+        })
+        .from(clanApplicationTable)
+        .where(and(eq(clanApplicationTable.discordUserId, discordUserId), ne(clanApplicationTable.status, "accepted")))
+        .orderBy(desc(clanApplicationTable.createdAt));
+}
+
+export async function isCocAccountLinked(tag: string) {
+    return (await db.$count(cocAccountTable, eq(savedGameTag(cocAccountTable.cocAccountTag), gameTag(tag)))) > 0;
 }
 
 export async function addClanApplication(discordUserId: string, cocAccountTag: string, cocAccountData: unknown) {
@@ -110,6 +142,7 @@ export async function getClans() {
                 clanTag: clan.cocClanTag,
                 clanCode: clan.cocClanCode,
                 clanName: clan.cocClanName,
+                clanBadge: clan.cocClanBadge,
                 clanLevel: clan.cocClanLevel,
                 discord: {
                     clanRoleId: clan.discordClanRoleId,
@@ -231,6 +264,16 @@ const cwlApplicationColumns = {
     assignedTo: cwlApplicationTable.assignedTo,
 };
 
+/** For `cocAccountClan`, which can be a CWL clan or one we don't run. Needs `clanInfoTable` and `cwlClanInfoTable` joined on it. */
+const accountClanColumns = {
+    clanName: sql<
+        string | null
+    >`coalesce(${clanInfoTable.cocClanName}, ${cwlClanInfoTable.cocClanName}, case when ${cocAccountTable.clanTag} = ${cwlApplicationTable.cocAccountClan} then ${cocAccountTable.clanName} end)`,
+    clanBadge: sql<
+        string | null
+    >`coalesce(${clanInfoTable.cocClanBadge}, ${cwlClanInfoTable.cocClanBadge}, case when ${cocAccountTable.clanTag} = ${cwlApplicationTable.cocAccountClan} then ${cocAccountTable.clanBadge} end)`,
+};
+
 export async function getUserCwlApplications(discordUserId: string) {
     const applications = await db
         .select(cwlApplicationColumns)
@@ -250,6 +293,7 @@ export async function getCwlClans() {
             {
                 clanTag: clan.cocClanTag,
                 clanName: clan.cocClanName,
+                clanBadge: clan.cocClanBadge,
                 clanLeague: clan.cocClanLeague,
                 clanLeader: clan.cocClanLeader,
             },
@@ -264,12 +308,32 @@ export class MissingDiscordAccountError extends Error {
     }
 }
 
+export class AccountLinkedElsewhereError extends Error {
+    constructor(tag: string) {
+        super(`${tag} is linked to another member`);
+        this.name = "AccountLinkedElsewhereError";
+    }
+}
+
+const containing = (text: string) => `%${text.replace(/[\\%_]/g, (ch) => `\\${ch}`)}%`;
+
 type ClanApplicationStatus = (typeof clanApplicationStatusEnum.enumValues)[number];
 
-export async function getClanApplications(opts: { status?: ClanApplicationStatus; limit?: number; offset?: number } = {}) {
-    const { status, limit = 50, offset = 0 } = opts;
+export async function getClanApplications(opts: { status?: ClanApplicationStatus; search?: string; limit?: number; offset?: number } = {}) {
+    const { status, search, limit = 50, offset = 0 } = opts;
 
-    const whereClause = status ? eq(clanApplicationTable.status, status) : undefined;
+    const whereClause = and(
+        status && eq(clanApplicationTable.status, status),
+        search
+            ? or(
+                  ilike(clanApplicationTable.cocAccountTag, containing(search)),
+                  ilike(sql`${clanApplicationTable.cocAccountData}->>'name'`, containing(search)),
+                  ilike(sql`${clanApplicationTable.cocAccountData}#>>'{clan,name}'`, containing(search)),
+                  ilike(clanApplicationTable.discordUserId, containing(search)),
+                  ilike(user.name, containing(search)),
+              )
+            : undefined,
+    );
 
     const [rows, countResult] = await Promise.all([
         db
@@ -294,6 +358,8 @@ export async function getClanApplications(opts: { status?: ClanApplicationStatus
         db
             .select({ count: sql<number>`count(*)::int` })
             .from(clanApplicationTable)
+            .leftJoin(account, eq(account.accountId, clanApplicationTable.discordUserId))
+            .leftJoin(user, eq(user.id, account.userId))
             .where(whereClause),
     ]);
 
@@ -350,12 +416,25 @@ export async function updateClanApplicationStatus(id: number, status: ClanApplic
             }
 
             effects.userId = acct.userId;
+            const player = existing.cocAccountData as APIPlayer;
             const linked = await tx
                 .insert(cocAccountTable)
-                .values({ discordUserId: existing.discordUserId, cocAccountTag: existing.cocAccountTag })
+                .values({
+                    discordUserId: existing.discordUserId,
+                    cocAccountTag: existing.cocAccountTag,
+                    townHall: player.townHallLevel,
+                    ...playerValues(player),
+                })
                 .onConflictDoNothing({ target: cocAccountTable.cocAccountTag })
                 .returning({ id: cocAccountTable.id });
             effects.accountLinked = linked.length > 0;
+            if (!effects.accountLinked) {
+                const [holder] = await tx
+                    .select({ discordUserId: cocAccountTable.discordUserId })
+                    .from(cocAccountTable)
+                    .where(eq(cocAccountTable.cocAccountTag, existing.cocAccountTag));
+                if (holder?.discordUserId !== existing.discordUserId) throw new AccountLinkedElsewhereError(existing.cocAccountTag);
+            }
 
             const promoted = await tx
                 .update(user)
@@ -366,7 +445,7 @@ export async function updateClanApplicationStatus(id: number, status: ClanApplic
         } else if (existing.status === "accepted" && status !== "accepted") {
             const unlinked = await tx
                 .delete(cocAccountTable)
-                .where(eq(cocAccountTable.cocAccountTag, existing.cocAccountTag))
+                .where(and(eq(cocAccountTable.cocAccountTag, existing.cocAccountTag), eq(cocAccountTable.discordUserId, existing.discordUserId)))
                 .returning({ id: cocAccountTable.id });
             effects.accountUnlinked = unlinked.length > 0;
 
@@ -415,9 +494,18 @@ export async function getAllCwlApplications(opts: { seasonId?: number; assignedT
     const whereClause = and(...conditions);
 
     let rowsQuery = db
-        .select({ ...cwlApplicationColumns, image: user.image, ownerRole: user.role, cocAccountId: sql<number>`${cocAccountTable.id}` })
+        .select({
+            ...cwlApplicationColumns,
+            ...accountClanColumns,
+            image: user.image,
+            ownerRole: user.role,
+            cocAccountId: sql<number>`${cocAccountTable.id}`,
+            townHall: sql<number>`coalesce(${cocAccountTable.townHall}, 0)`,
+        })
         .from(cwlApplicationTable)
         .leftJoin(cocAccountTable, eq(cocAccountTable.cocAccountTag, cwlApplicationTable.cocAccountTag))
+        .leftJoin(clanInfoTable, eq(clanInfoTable.cocClanTag, cwlApplicationTable.cocAccountClan))
+        .leftJoin(cwlClanInfoTable, eq(cwlClanInfoTable.cocClanTag, cwlApplicationTable.cocAccountClan))
         .leftJoin(cwlSeasonTable, eq(cwlSeasonTable.id, cwlApplicationTable.seasonId))
         .leftJoin(account, eq(account.accountId, cwlApplicationTable.discordUserId))
         .leftJoin(user, eq(user.id, account.userId))
@@ -456,6 +544,7 @@ export async function getBonusData(seasonId?: number) {
             cocAccountName: cwlApplicationTable.cocAccountName,
             cocAccountTag: cwlApplicationTable.cocAccountTag,
             cocAccountClan: cwlApplicationTable.cocAccountClan,
+            ...accountClanColumns,
             preferenceNum: cwlApplicationTable.preferenceNum,
             assignedTo: cwlApplicationTable.assignedTo,
             isExternal: sql<boolean>`coalesce(${cocAccountTable.isExternal}, false)`,
@@ -474,12 +563,15 @@ export async function getBonusData(seasonId?: number) {
         })
         .from(cwlApplicationTable)
         .leftJoin(cocAccountTable, eq(cocAccountTable.cocAccountTag, cwlApplicationTable.cocAccountTag))
+        .leftJoin(clanInfoTable, eq(clanInfoTable.cocClanTag, cwlApplicationTable.cocAccountClan))
+        .leftJoin(cwlClanInfoTable, eq(cwlClanInfoTable.cocClanTag, cwlApplicationTable.cocAccountClan))
         .leftJoin(account, eq(account.accountId, cwlApplicationTable.discordUserId))
         .leftJoin(user, eq(user.id, account.userId))
         .where(and(eq(cwlApplicationTable.seasonId, seasonId), eq(cocAccountTable.isExternal, false)))
         .orderBy(desc(cocAccountTable.warWeight), asc(cocAccountTable.id));
 
-    return { rows, total: rows.length, seasonId };
+    const strikes = await strikesByUser([...new Set(rows.map((row) => row.discordUserId))]);
+    return { rows: rows.map((row) => ({ ...row, strikes: strikes.get(row.discordUserId)?.total ?? 0 })), total: rows.length, seasonId };
 }
 
 export async function getCwlSeasons() {
@@ -488,6 +580,17 @@ export async function getCwlSeasons() {
         .from(cwlSeasonTable)
         .orderBy(desc(cwlSeasonTable.year), desc(sql`extract(month from to_date(${cwlSeasonTable.month}, 'Month'))`), desc(cwlSeasonTable.createdAt));
     return { seasons };
+}
+
+export async function getCwlSeasonsWithCounts() {
+    const [{ seasons }, applications, bonuses] = await Promise.all([
+        getCwlSeasons(),
+        db.select({ id: cwlApplicationTable.seasonId, total: count() }).from(cwlApplicationTable).groupBy(cwlApplicationTable.seasonId),
+        db.select({ id: cwlBonusTable.seasonId, total: count() }).from(cwlBonusTable).groupBy(cwlBonusTable.seasonId),
+    ]);
+    const applied = new Map(applications.map((row) => [row.id, row.total]));
+    const awarded = new Map(bonuses.map((row) => [row.id, row.total]));
+    return { seasons: seasons.map((s) => ({ ...s, applications: applied.get(s.id) ?? 0, bonuses: awarded.get(s.id) ?? 0 })) };
 }
 
 export class DuplicateSeasonNameError extends Error {
@@ -565,7 +668,6 @@ export type CwlAttackDetail = {
     defenderName: string;
     defenderTh: number;
     defenderPosition: number;
-    // Highest-ranked enemy base our side hadn't attacked yet when this hit landed; null once every base was hit.
     firstOpenPosition: number | null;
 };
 
@@ -581,7 +683,6 @@ export async function getCwlStats(seasonId?: number) {
         seasonId = settings?.currentCwlSeasonId ?? undefined;
     }
 
-    // `rounds` holds the ended rounds a member was in the lineup for, so the page can tell missed hits apart from being benched.
     const byTag = new Map<
         string,
         { tag: string; name: string; clanTag: string; attacks: number; stars: number; rounds: number[]; details: CwlAttackDetail[] }
@@ -606,8 +707,9 @@ export async function getCwlStats(seasonId?: number) {
                   .where(and(eq(cwlApplicationTable.seasonId, seasonId), sql`${cwlApplicationTable.assignedTo} IS NOT NULL`));
     const clans = clanRows.map((c) => c.tag).filter((t): t is string => Boolean(t));
 
-    await Promise.all(
-        clans.map(async (tag) => {
+    await fetchEach(
+        clans,
+        async (tag) => {
             const clanTag = tag.toUpperCase();
             const record = { tag: clanTag, endedRounds: [] as number[], wins: 0, losses: 0, ties: 0 };
             let group;
@@ -672,7 +774,8 @@ export async function getCwlStats(seasonId?: number) {
                     }
                 }),
             );
-        }),
+        },
+        5,
     );
 
     const stats = [...byTag.values()].map((e) => ({
@@ -728,6 +831,22 @@ export async function assignCwlApplicationsBulk(ids: number[], clanTag: string |
         await tx.update(cwlApplicationTable).set({ assignedTo: clanTag }).where(inArray(cwlApplicationTable.id, ids));
         return { count: before.length, rows: before };
     });
+}
+
+/** Checked inside the delete, so a manager placing it at the same moment wins. */
+export async function withdrawCwlApplication(id: number, discordUserId: string, seasonId: number) {
+    const [withdrawn] = await db
+        .delete(cwlApplicationTable)
+        .where(
+            and(
+                eq(cwlApplicationTable.id, id),
+                eq(cwlApplicationTable.discordUserId, discordUserId),
+                eq(cwlApplicationTable.seasonId, seasonId),
+                isNull(cwlApplicationTable.assignedTo),
+            ),
+        )
+        .returning();
+    return withdrawn ?? null;
 }
 
 export async function deleteCwlApplicationsBulk(ids: number[]) {
@@ -787,7 +906,7 @@ export async function updateCwlPingSettings(values: { enabled?: boolean; channel
         .values({ ...columns, updatedAt: new Date() })
         .onConflictDoUpdate({
             target: settingsTable.id,
-            set: columns,
+            set: { ...columns, updatedAt: new Date() },
         })
         .returning({
             id: settingsTable.id,
@@ -832,6 +951,41 @@ export async function getAllCwlClans() {
     return db.select().from(cwlClanInfoTable).orderBy(cwlClanInfoTable.cocClanTag);
 }
 
+export async function getCwlClanBoard() {
+    const season = await resolveSeason();
+    const [clans, placed] = await Promise.all([
+        db
+            .select({ clan: cwlClanInfoTable, name: user.name, image: user.image, role: user.role, discordId: account.accountId })
+            .from(cwlClanInfoTable)
+            .leftJoin(cocAccountTable, eq(cocAccountTable.cocAccountTag, cwlClanInfoTable.cocClanLeaderTag))
+            .leftJoin(account, and(eq(account.accountId, cocAccountTable.discordUserId), eq(account.providerId, "discord")))
+            .leftJoin(user, eq(user.id, account.userId))
+            .orderBy(cwlClanInfoTable.cocClanTag),
+        season
+            ? db
+                  .select({
+                      tag: cwlApplicationTable.assignedTo,
+                      townHall: sql<number>`coalesce(${cocAccountTable.townHall}, 0)`,
+                      count: sql<number>`count(*)::int`,
+                  })
+                  .from(cwlApplicationTable)
+                  .leftJoin(cocAccountTable, eq(cocAccountTable.cocAccountTag, cwlApplicationTable.cocAccountTag))
+                  .where(and(eq(cwlApplicationTable.seasonId, season.id), isNotNull(cwlApplicationTable.assignedTo)))
+                  .groupBy(cwlApplicationTable.assignedTo, sql`coalesce(${cocAccountTable.townHall}, 0)`)
+                  .orderBy(desc(sql`coalesce(${cocAccountTable.townHall}, 0)`))
+            : [],
+    ]);
+    const byClan = Map.groupBy(placed, (row) => row.tag);
+    return {
+        seasonName: season?.name ?? null,
+        clans: clans.map(({ clan, name, image, role, discordId }) => ({
+            ...clan,
+            leader: name ? { name, image, role, discordId } : null,
+            townHalls: (byClan.get(clan.cocClanTag) ?? []).map(({ townHall, count }) => ({ townHall, count })),
+        })),
+    };
+}
+
 export async function createCwlClan(values: typeof cwlClanInfoTable.$inferInsert) {
     const result = await db.insert(cwlClanInfoTable).values(values).returning();
     return result[0]!;
@@ -853,12 +1007,14 @@ export async function getCocAccountsForUser(userId: string) {
     return db.select().from(cocAccountTable).where(eq(cocAccountTable.discordUserId, discordId));
 }
 
-export async function getAllCocAccounts(opts: { search?: string; limit?: number; offset?: number; sortBy?: string; sortDir?: "asc" | "desc" } = {}) {
-    const { search, limit = 50, offset = 0, sortBy, sortDir = "asc" } = opts;
+export async function getAllCocAccounts(
+    opts: { search?: string; tags?: string[]; limit?: number; offset?: number; sortBy?: string; sortDir?: "asc" | "desc" } = {},
+) {
+    const { search, tags, limit = 50, offset = 0, sortBy, sortDir = "asc" } = opts;
 
     const sortColumns = {
         ownerName: user.name,
-        cocAccountTag: cocAccountTable.cocAccountTag,
+        cocAccountTag: sql`coalesce(${cocAccountTable.playerName}, ${cocAccountTable.cocAccountTag})`,
         discordUserId: cocAccountTable.discordUserId,
         warWeight: cocAccountTable.warWeight,
         isExternal: cocAccountTable.isExternal,
@@ -876,13 +1032,17 @@ export async function getAllCocAccounts(opts: { search?: string; limit?: number;
     // Tiebreak on id, or rows with equal sort values swap places between fetches.
     const orderBy = [primaryOrder, asc(cocAccountTable.id)];
 
-    const whereClause = search
-        ? or(
-              ilike(cocAccountTable.cocAccountTag, `%${search}%`),
-              ilike(cocAccountTable.discordUserId, `%${search}%`),
-              ilike(user.name, `%${search}%`),
-          )
-        : undefined;
+    const whereClause = and(
+        tags && inArray(savedGameTag(cocAccountTable.cocAccountTag), tags.map(gameTag)),
+        search
+            ? or(
+                  ilike(cocAccountTable.cocAccountTag, containing(search)),
+                  ilike(cocAccountTable.playerName, containing(search)),
+                  ilike(cocAccountTable.discordUserId, containing(search)),
+                  ilike(user.name, containing(search)),
+              )
+            : undefined,
+    );
 
     const [rows, countResult] = await Promise.all([
         db
@@ -892,7 +1052,13 @@ export async function getAllCocAccounts(opts: { search?: string; limit?: number;
                 cocAccountTag: cocAccountTable.cocAccountTag,
                 warWeight: cocAccountTable.warWeight,
                 isExternal: cocAccountTable.isExternal,
+                name: cocAccountTable.playerName,
                 currentClan: cocAccountTable.currentClan,
+                currentClanBadge: sql<string | null>`(
+                    select ${clanInfoTable.cocClanBadge} from ${clanInfoTable}
+                    where ${cocAccountTable.currentClan} in (${clanInfoTable.cocClanName}, ${clanInfoTable.cocClanCode}, ${clanInfoTable.cocClanTag})
+                    limit 1
+                )`,
                 townHall: cocAccountTable.townHall,
                 totalDonated: cocAccountTable.totalDonated,
                 totalReceived: cocAccountTable.totalReceived,
@@ -951,7 +1117,6 @@ export const SHEET_STAT_FIELDS = [
     "activityScore",
 ] as const;
 
-// `updated` counts every matched account, `changed` holds only the rows whose values differ.
 export async function syncCocAccountStats(rows: CocAccountSheetStats[]) {
     const existing = await db
         .select({ ...getTableColumns(cocAccountTable), ownerName: user.name })
@@ -967,30 +1132,36 @@ export async function syncCocAccountStats(rows: CocAccountSheetStats[]) {
         const acc = accByTag.get(normalizeCocTag(row.cocAccountTag));
         if (!acc) notFound.push(row.cocAccountTag);
         else {
+            row.townHall = Math.max(row.townHall, acc.townHall);
             matchedIds.add(acc.id);
             if (SHEET_STAT_FIELDS.some((f) => acc[f] !== row[f])) changed.push({ before: acc, row });
         }
     }
 
     if (changed.length > 0) {
-        await db.transaction(async (tx) => {
-            for (const { before, row } of changed) {
-                const id = before.id;
-                await tx
-                    .update(cocAccountTable)
-                    .set({
-                        currentClan: row.currentClan,
-                        townHall: row.townHall,
-                        totalDonated: row.totalDonated,
-                        totalReceived: row.totalReceived,
-                        clanGames: row.clanGames,
-                        capitalGoldLooted: row.capitalGoldLooted,
-                        capitalGoldContributed: row.capitalGoldContributed,
-                        activityScore: row.activityScore,
-                    })
-                    .where(eq(cocAccountTable.id, id));
-            }
-        });
+        const { name: tableName } = getTableConfig(cocAccountTable);
+        const columns = SHEET_STAT_FIELDS.map((field) => ({ field, ...cocAccountTable[field] }));
+        const named = (name: string) => sql.identifier(name);
+        await db.execute(sql`
+            update ${named(tableName)} as t
+            set ${sql.join(
+                columns.map((c) => sql`${named(c.name)} = v.${named(c.name)}`),
+                sql`, `,
+            )}
+            from unnest(
+                ${sql.param(changed.map(({ before }) => before.id))}::int[],
+                ${sql.join(
+                    columns.map(
+                        (c) => sql`${sql.param(changed.map(({ row }) => row[c.field]))}::${sql.raw(c.field === "currentClan" ? "text" : "int")}[]`,
+                    ),
+                    sql`, `,
+                )}
+            ) as v(id, ${sql.join(
+                columns.map((c) => named(c.name)),
+                sql`, `,
+            )})
+            where t.id = v.id
+        `);
     }
 
     const notInSheet = existing.filter((a) => !matchedIds.has(a.id)).map((a) => ({ cocAccountTag: a.cocAccountTag, ownerName: a.ownerName }));
@@ -1000,7 +1171,6 @@ export async function syncCocAccountStats(rows: CocAccountSheetStats[]) {
 
 export type CocAccountWarWeightRow = { cocAccountTag: string; warWeight: number };
 
-// notInFwa excludes external accounts, which legitimately aren't in a JPA clan's FWA roster.
 export async function syncCocAccountWarWeights(rows: CocAccountWarWeightRow[]) {
     const existing = await db
         .select({
@@ -1026,11 +1196,11 @@ export async function syncCocAccountWarWeights(rows: CocAccountWarWeightRow[]) {
     }
 
     if (changed.length > 0) {
-        await db.transaction(async (tx) => {
-            for (const { before, warWeight } of changed) {
-                await tx.update(cocAccountTable).set({ warWeight }).where(eq(cocAccountTable.id, before.id));
-            }
-        });
+        await db.execute(sql`
+            update ${cocAccountTable} set war_weight = v.weight
+            from unnest(${sql.param(changed.map(({ before }) => before.id))}::int[], ${sql.param(changed.map((c) => c.warWeight))}::int[]) as v(id, weight)
+            where ${cocAccountTable.id} = v.id
+        `);
     }
 
     const notInFwa = existing
@@ -1042,6 +1212,7 @@ export async function syncCocAccountWarWeights(rows: CocAccountWarWeightRow[]) {
 
 export async function getAdminUsers(
     opts: {
+        id?: string;
         search?: string;
         limit?: number;
         offset?: number;
@@ -1049,10 +1220,27 @@ export async function getAdminUsers(
         sortDirection?: "asc" | "desc";
         role?: string;
         apiAccess?: boolean;
+        banned?: boolean;
+        inServer?: boolean;
+        /** Discord IDs of everyone in the server, or `null` when that isn't known. */
+        memberIds?: string[] | null;
         includeEmail?: boolean;
     } = {},
 ) {
-    const { search, limit = 50, offset = 0, sortBy, sortDirection = "asc", role, apiAccess, includeEmail = false } = opts;
+    const {
+        id,
+        search,
+        limit = 50,
+        offset = 0,
+        sortBy,
+        sortDirection = "asc",
+        role,
+        apiAccess,
+        banned,
+        inServer,
+        memberIds = null,
+        includeEmail = false,
+    } = opts;
 
     const sortColumns = {
         name: user.name,
@@ -1064,12 +1252,19 @@ export async function getAdminUsers(
 
     const discordJoin = and(eq(account.userId, user.id), eq(account.providerId, "discord"));
 
-    const searchClause = search ? or(ilike(user.name, `%${search}%`), ilike(account.accountId, `%${search}%`)) : undefined;
-    // Users with no role show as "unverified" in the UI.
+    const searchClause = and(
+        id ? eq(user.id, id) : undefined,
+        search ? or(ilike(user.name, containing(search)), ilike(account.accountId, containing(search))) : undefined,
+    );
     const roleClause = role ? (role === "unverified" ? or(eq(user.role, "unverified"), isNull(user.role)) : eq(user.role, role)) : undefined;
     // `is not true` rather than `= false`: users whose column was never set still count as lacking access.
     const apiAccessClause = apiAccess === undefined ? undefined : apiAccess ? eq(user.apiAccess, true) : sql`${user.apiAccess} is not true`;
-    const whereClause = and(searchClause, roleClause, apiAccessClause);
+    const bannedClause = banned === undefined ? undefined : banned ? eq(user.banned, true) : sql`${user.banned} is not true`;
+    const isMember = memberIds
+        ? sql<boolean>`coalesce(${account.accountId} = any(${sql.param(memberIds)}::text[]), false)`
+        : sql<null>`null::boolean`;
+    const inServerClause = inServer === undefined ? undefined : sql`${isMember} = ${inServer}`;
+    const whereClause = and(searchClause, roleClause, apiAccessClause, bannedClause, inServerClause);
 
     const roleExpr = sql<string>`coalesce(${user.role}, 'unverified')`;
 
@@ -1080,9 +1275,9 @@ export async function getAdminUsers(
         );
 
     const { email: emailColumn, emailVerified: emailVerifiedColumn, ...userColumns } = getTableColumns(user);
-    const selection = { ...userColumns, discordId: account.accountId, lastActiveAt };
+    const selection = { ...userColumns, discordId: account.accountId, inServer: isMember, lastActiveAt };
 
-    const [rows, countResult, roleCountRows, apiAccessCountRow] = await Promise.all([
+    const [rows, countResult, roleCountRows, flagCounts] = await Promise.all([
         db
             .select(includeEmail ? { ...selection, email: emailColumn, emailVerified: emailVerifiedColumn } : selection)
             .from(user)
@@ -1106,18 +1301,52 @@ export async function getAdminUsers(
             .select({
                 granted: sql<number>`(count(*) filter (where ${user.apiAccess} = true))::int`,
                 none: sql<number>`(count(*) filter (where ${user.apiAccess} is not true))::int`,
+                banned: sql<number>`(count(*) filter (where ${user.banned} = true))::int`,
+                inServer: sql<number>`(count(*) filter (where ${isMember}))::int`,
+                notInServer: sql<number>`(count(*) filter (where not ${isMember}))::int`,
             })
             .from(user)
             .leftJoin(account, discordJoin)
             .where(searchClause),
     ]);
 
+    const discordIds = rows.flatMap((row) => row.discordId ?? []);
+    const [accounts, strikes] = await Promise.all([
+        db
+            .select({
+                discordUserId: cocAccountTable.discordUserId,
+                tag: cocAccountTable.cocAccountTag,
+                name: cocAccountTable.playerName,
+                townHall: cocAccountTable.townHall,
+                isExternal: cocAccountTable.isExternal,
+                clanName: sql<
+                    string | null
+                >`coalesce(${cocAccountTable.clanName}, case when ${cocAccountTable.seenAt} is null then ${cocAccountTable.currentClan} end)`,
+                clanBadge: cocAccountTable.clanBadge,
+                seen: sql<boolean>`${cocAccountTable.seenAt} is not null`,
+            })
+            .from(cocAccountTable)
+            .where(inArray(cocAccountTable.discordUserId, discordIds))
+            .orderBy(desc(cocAccountTable.townHall), asc(cocAccountTable.id)),
+        strikesByUser(discordIds),
+    ]);
+    const accountsOf = Map.groupBy(accounts, (a) => a.discordUserId);
+
     const roleCounts = Object.fromEntries(roleCountRows.map((r) => [r.role, r.count]));
     return {
-        users: rows,
+        users: rows.map((row) => ({
+            ...row,
+            accounts: (accountsOf.get(row.discordId ?? "") ?? []).map(({ discordUserId: _, clanName, clanBadge, ...a }) => ({
+                ...a,
+                clan: clanName ? { name: clanName, badge: clanBadge } : null,
+            })),
+            strikes: strikes.get(row.discordId ?? "") ?? { total: 0, atLimit: false },
+        })),
         total: countResult[0]?.count ?? 0,
         roleCounts,
-        apiAccessCounts: { granted: apiAccessCountRow[0]?.granted ?? 0, none: apiAccessCountRow[0]?.none ?? 0 },
+        apiAccessCounts: { granted: flagCounts[0]?.granted ?? 0, none: flagCounts[0]?.none ?? 0 },
+        bannedCount: flagCounts[0]?.banned ?? 0,
+        serverCounts: memberIds && { in: flagCounts[0]?.inServer ?? 0, out: flagCounts[0]?.notInServer ?? 0 },
     };
 }
 
@@ -1157,14 +1386,12 @@ export async function deleteCocAccount(id: number) {
     return result[0] ?? null;
 }
 
-// Cascades to each tag's CWL applications.
 export async function deleteCocAccountsBulk(ids: number[]) {
     if (ids.length === 0) return { count: 0, accounts: [] as (typeof cocAccountTable.$inferSelect)[] };
     const deleted = await db.delete(cocAccountTable).where(inArray(cocAccountTable.id, ids)).returning();
     return { count: deleted.length, accounts: deleted };
 }
 
-// One-way, and only for the member's own accounts. Going back to a main account is staff-only (updateCocAccountExternal).
 export async function setUserCocAccountExternal(id: number, discordUserId: string) {
     return db.transaction(async (tx) => {
         const owned = and(eq(cocAccountTable.id, id), eq(cocAccountTable.discordUserId, discordUserId));
@@ -1209,7 +1436,7 @@ async function auditLogWhere(f: AuditLogFilters) {
     if (f.after) conditions.push(gte(auditLogTable.createdAt, f.after));
     if (f.before) conditions.push(lte(auditLogTable.createdAt, f.before));
     if (f.q) {
-        const pattern = `%${f.q.replace(/[\\%_]/g, (ch) => `\\${ch}`)}%`;
+        const pattern = containing(f.q);
         const [users, clans, cwlClans, accounts] = await Promise.all([
             db
                 .selectDistinct({ id: user.id })
@@ -1318,7 +1545,6 @@ async function resolveAuditRefs(rows: AuditLogRow[]) {
                   .from(cocAccountTable)
                   .where(inArray(cocAccountTable.cocAccountTag, tags))
             : [],
-        // coc_account_table stores no player name; the newest application carrying the tag does.
         tags.length
             ? db
                   .selectDistinctOn([cwlApplicationTable.cocAccountTag], {
@@ -1373,7 +1599,6 @@ async function resolveAuditRefs(rows: AuditLogRow[]) {
         cwlClans,
         seasons,
         apiKeys,
-        // Names come from Discord, which this module can't reach without an import cycle; the route resolves them.
         channelIds: ids("discord_channel"),
     };
 }
@@ -1522,7 +1747,7 @@ export async function getTopAdminActivity(limit: number, days?: number) {
     return { data: actors.map((a) => ({ ...a, topActions: a.actorId ? (topActions.get(a.actorId) ?? []) : [] })) };
 }
 
-async function resolveSeason(seasonId?: number): Promise<{ id: number; name: string } | null> {
+export async function resolveSeason(seasonId?: number): Promise<{ id: number; name: string } | null> {
     if (seasonId === undefined) {
         const settings = await getSettings();
         seasonId = settings?.currentCwlSeasonId ?? undefined;
@@ -1583,7 +1808,7 @@ export async function getAdminOverview() {
             })
             .from(cocAccountTable),
         db
-            .select({ pending: sql<number>`count(*)::int` })
+            .select({ pending: sql<number>`count(*)::int`, oldest: min(clanApplicationTable.createdAt) })
             .from(clanApplicationTable)
             .where(eq(clanApplicationTable.status, "pending")),
         getSettings(),
@@ -1592,6 +1817,7 @@ export async function getAdminOverview() {
         users: { total: users?.total ?? 0, newLast30d: users?.newLast30d ?? 0, banned: users?.banned ?? 0 },
         cocAccounts: { total: accounts?.total ?? 0, external: accounts?.external ?? 0 },
         pendingJoinApplications: joins?.pending ?? 0,
+        oldestJoinApplicationAt: joins?.oldest?.toISOString() ?? null,
         status: {
             applicationsEnabled: settings?.applicationsEnabled ?? false,
             cwlEnabled: settings?.cwlEnabled ?? false,
@@ -1622,11 +1848,12 @@ export async function getCwlSeasonOverview(seasonId?: number) {
                 tag: cwlClanInfoTable.cocClanTag,
                 name: cwlClanInfoTable.cocClanName,
                 league: cwlClanInfoTable.cocClanLeague,
+                badge: cwlClanInfoTable.cocClanBadge,
                 count: sql<number>`count(${cwlApplicationTable.id})::int`,
             })
             .from(cwlClanInfoTable)
             .leftJoin(cwlApplicationTable, and(eq(cwlApplicationTable.assignedTo, cwlClanInfoTable.cocClanTag), inSeason))
-            .groupBy(cwlClanInfoTable.cocClanTag, cwlClanInfoTable.cocClanName, cwlClanInfoTable.cocClanLeague)
+            .groupBy(cwlClanInfoTable.cocClanTag)
             .orderBy(desc(sql`count(${cwlApplicationTable.id})`), asc(cwlClanInfoTable.cocClanName)),
         db
             .select({ townHall: sql<number>`coalesce(${cocAccountTable.townHall}, 0)`, count: sql<number>`count(*)::int` })

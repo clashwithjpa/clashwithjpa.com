@@ -1,0 +1,1 @@
+ALTER TABLE "clan_info_table" ADD COLUMN "discord_strike_channel_id" text;

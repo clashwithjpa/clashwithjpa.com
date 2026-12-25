@@ -288,6 +288,34 @@
             "when": 1797956165404,
             "tag": "0040_user_last_active",
             "breakpoints": true
+        },
+        {
+            "idx": 41,
+            "version": "7",
+            "when": 1798043271334,
+            "tag": "0041_clan_strike_channel",
+            "breakpoints": true
+        },
+        {
+            "idx": 42,
+            "version": "7",
+            "when": 1798047993556,
+            "tag": "0042_strikes",
+            "breakpoints": true
+        },
+        {
+            "idx": 43,
+            "version": "7",
+            "when": 1798123089073,
+            "tag": "0043_saved_players",
+            "breakpoints": true
+        },
+        {
+            "idx": 44,
+            "version": "7",
+            "when": 1798179895609,
+            "tag": "0044_cwl_leader_town_hall",
+            "breakpoints": true
         }
     ]
 }

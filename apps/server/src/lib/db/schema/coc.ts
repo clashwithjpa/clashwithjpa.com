@@ -1,6 +1,7 @@
+import type { StrikeNoticeItem, StrikeRule } from "@/lib/strikes/rules";
 import { relations, sql } from "drizzle-orm";
 import { boolean, check, index, integer, jsonb, pgEnum, pgTable, primaryKey, real, serial, text, timestamp, unique } from "drizzle-orm/pg-core";
-import { account, apikey } from "./ba-auth";
+import { account, apikey, user } from "./ba-auth";
 
 export const cwlSeasonTable = pgTable("cwl_season_table", {
     id: serial("id").primaryKey(),
@@ -56,6 +57,13 @@ export const cocAccountTable = pgTable(
         capitalGoldLooted: integer("capital_gold_looted").notNull().default(0),
         capitalGoldContributed: integer("capital_gold_contributed").notNull().default(0),
         activityScore: integer("activity_score").notNull().default(0),
+        // What the game last said about the player. `currentClan` above is typed in or comes from the sheet.
+        playerName: text("player_name"),
+        clanTag: text("clan_tag"),
+        clanName: text("clan_name"),
+        clanBadge: text("clan_badge"),
+        clanRole: text("clan_role"),
+        seenAt: timestamp("seen_at"),
     },
     (t) => [index("coc_account_discord_user_id_idx").on(t.discordUserId)],
 );
@@ -68,8 +76,10 @@ export const clanInfoTable = pgTable(
         cocClanName: text("coc_clan_name"),
         cocClanLevel: integer("coc_clan_level"),
         cocClanTag: text("coc_clan_tag").notNull().unique(),
+        cocClanBadge: text("coc_clan_badge"),
         discordClanRoleId: text("discord_clan_role_id").notNull(),
         discordClanChannelId: text("discord_clan_channel_id").notNull(),
+        discordStrikeChannelId: text("discord_strike_channel_id"),
         discordMemberRoleId: text("discord_member_role_id").notNull(),
         discordElderRoleId: text("discord_elder_role_id").notNull(),
         discordColeaderRoleId: text("discord_coleader_role_id").notNull(),
@@ -103,6 +113,9 @@ export const cwlClanInfoTable = pgTable(
         cocClanName: text("coc_clan_name").notNull(),
         cocClanLeague: text("coc_clan_league").notNull(),
         cocClanLeader: text("coc_clan_leader").notNull(),
+        cocClanLeaderTag: text("coc_clan_leader_tag"),
+        cocClanLeaderTownHall: integer("coc_clan_leader_town_hall"),
+        cocClanBadge: text("coc_clan_badge"),
     },
     (t) => [index("cwl_clan_info_coc_clan_tag_idx").on(t.cocClanTag)],
 );
@@ -233,12 +246,117 @@ export const clanWarTable = pgTable(
         data: jsonb("data"),
         // Attack order -> ISO time the tracker first saw it. The CoC API has no attack timestamps, so this is the only clock the feed has.
         attackSeenAt: jsonb("attack_seen_at").$type<Record<string, string | null>>().notNull().default({}),
-        // First poll that saw this war. Attacks already on the board then have no seen time.
         trackedSince: timestamp("tracked_since"),
         createdAt: timestamp("created_at").notNull().defaultNow(),
         updatedAt: timestamp("updated_at").notNull().defaultNow(),
     },
     (t) => [unique("clan_war_clan_end_unique").on(t.clanTag, t.endTime), index("clan_war_clan_end_idx").on(t.clanTag, t.endTime.desc())],
+);
+
+export const strikeConfigTable = pgTable("strike_config_table", {
+    clanTag: text("clan_tag")
+        .primaryKey()
+        .references(() => clanInfoTable.cocClanTag, { onDelete: "cascade", onUpdate: "cascade" }),
+    kickAt: real("kick_at").notNull(),
+    rules: jsonb("rules").$type<StrikeRule[]>().notNull(),
+    // Days of the month a strike comes off, in UTC.
+    reduceDays: jsonb("reduce_days").$type<number[]>().notNull(),
+    resetMonths: integer("reset_months").notNull(),
+    reducedUntil: timestamp("reduced_until").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+export const strikePostTable = pgTable(
+    "strike_post_table",
+    {
+        id: serial("id").primaryKey(),
+        clanTag: text("clan_tag")
+            .notNull()
+            .references(() => clanInfoTable.cocClanTag, { onDelete: "cascade", onUpdate: "cascade" }),
+        // "strikes" | "notice"
+        kind: text("kind").notNull(),
+        note: text("note"),
+        items: jsonb("items").$type<StrikeNoticeItem[]>(),
+        endsAt: timestamp("ends_at"),
+        createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
+        // "off" | "sending" | "sent" | "failed"
+        discordState: text("discord_state").notNull().default("off"),
+        discordError: text("discord_error"),
+        createdAt: timestamp("created_at").notNull().defaultNow(),
+    },
+    (t) => [index("strike_post_clan_idx").on(t.clanTag, t.createdAt.desc())],
+);
+
+// A ledger: strikes add points, rewards and scheduled reductions take them off. No FK on the player, so it outlives an unlinked account.
+export const strikeTable = pgTable(
+    "strike_table",
+    {
+        id: serial("id").primaryKey(),
+        clanTag: text("clan_tag")
+            .notNull()
+            .references(() => clanInfoTable.cocClanTag, { onDelete: "cascade", onUpdate: "cascade" }),
+        playerTag: text("player_tag").notNull(),
+        playerName: text("player_name").notNull(),
+        points: real("points").notNull(),
+        reason: text("reason").notNull(),
+        context: text("context"),
+        sourceKey: text("source_key"),
+        postId: integer("post_id").references(() => strikePostTable.id, { onDelete: "set null" }),
+        createdAt: timestamp("created_at").notNull().defaultNow(),
+    },
+    (t) => [
+        unique("strike_clan_source_unique").on(t.clanTag, t.sourceKey),
+        index("strike_clan_created_idx").on(t.clanTag, t.createdAt),
+        index("strike_player_idx").on(t.playerTag),
+    ],
+);
+
+export const strikeSkipTable = pgTable(
+    "strike_skip_table",
+    {
+        clanTag: text("clan_tag")
+            .notNull()
+            .references(() => clanInfoTable.cocClanTag, { onDelete: "cascade", onUpdate: "cascade" }),
+        sourceKey: text("source_key").notNull(),
+        createdAt: timestamp("created_at").notNull().defaultNow(),
+    },
+    (t) => [primaryKey({ columns: [t.clanTag, t.sourceKey] })],
+);
+
+// The game wipes these counters every season, so the last values seen are kept per season.
+export const clanSeasonStatTable = pgTable(
+    "clan_season_stat_table",
+    {
+        clanTag: text("clan_tag")
+            .notNull()
+            .references(() => clanInfoTable.cocClanTag, { onDelete: "cascade", onUpdate: "cascade" }),
+        seasonId: text("season_id").notNull(),
+        playerTag: text("player_tag").notNull(),
+        playerName: text("player_name").notNull(),
+        townHall: integer("town_hall").notNull(),
+        donated: integer("donated").notNull().default(0),
+        received: integer("received").notNull().default(0),
+        // Lifetime attack wins. The game's own season counter stays at 0 for most players.
+        winsStart: integer("wins_start"),
+        winsEnd: integer("wins_end"),
+        firstSeenAt: timestamp("first_seen_at").notNull().defaultNow(),
+        updatedAt: timestamp("updated_at").notNull().defaultNow(),
+    },
+    (t) => [primaryKey({ columns: [t.clanTag, t.seasonId, t.playerTag] })],
+);
+
+// Lifetime Clan Games points from the player's achievement, first and latest seen each month. The difference is what they scored.
+export const clanGamesStatTable = pgTable(
+    "clan_games_stat_table",
+    {
+        month: text("month").notNull(),
+        playerTag: text("player_tag").notNull(),
+        startPoints: integer("start_points").notNull(),
+        endPoints: integer("end_points").notNull(),
+        firstSeenAt: timestamp("first_seen_at").notNull().defaultNow(),
+        updatedAt: timestamp("updated_at").notNull().defaultNow(),
+    },
+    (t) => [primaryKey({ columns: [t.month, t.playerTag] })],
 );
 
 export const apiKeyUsageTable = pgTable(

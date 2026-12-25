@@ -1,0 +1,1 @@
+ALTER TABLE "cwl_clan_info_table" ADD COLUMN "coc_clan_leader_town_hall" integer;
