@@ -381,7 +381,6 @@ export interface APILeagueSeasonResultList {
     items: APILeagueSeasonResult[];
 }
 
-// The endpoint returns no fields of its own.
 export interface APILeagueGroupList {}
 
 export interface APILocationList {

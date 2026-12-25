@@ -21,9 +21,9 @@ export class RedisCache {
 
     async get<T>(path: string, query?: Record<string, string>): Promise<T | null> {
         const key = this.buildKey(path, query);
-        const raw = await this.redis.get(key);
-        if (raw === null) return null;
         try {
+            const raw = await this.redis.get(key);
+            if (raw === null) return null;
             return JSON.parse(raw) as T;
         } catch {
             return null;
@@ -32,7 +32,7 @@ export class RedisCache {
 
     async set(path: string, data: unknown, ttlSeconds: number, query?: Record<string, string>): Promise<void> {
         const key = this.buildKey(path, query);
-        await this.redis.set(key, JSON.stringify(data), "EX", ttlSeconds);
+        await this.redis.set(key, JSON.stringify(data), "EX", ttlSeconds).catch(() => {});
     }
 
     async del(path: string, query?: Record<string, string>): Promise<void> {
