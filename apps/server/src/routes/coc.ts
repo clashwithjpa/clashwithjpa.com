@@ -1,5 +1,5 @@
 import { isAuthenticated } from "@/lib/auth/functions";
-import { cocClient } from "@/lib/coc";
+import { cocClient, cocErrorStatus, reportCocError } from "@/lib/coc";
 import { getClans, getClansWithRequirements, getCwlClans } from "@/lib/db/functions";
 import { FwaPointsSchema, getFwaPoints } from "@/lib/fwa-points";
 import { hasAccessAuthMiddleware } from "@/lib/middlewares";
@@ -64,8 +64,8 @@ app.get(
                 data: { player },
             });
         } catch (error) {
-            Sentry.captureException(error);
-            return c.json({ success: false, error: "Failed to fetch player data" }, 500);
+            reportCocError(error);
+            return c.json({ success: false, error: "Failed to fetch player data" }, cocErrorStatus(error));
         }
     },
 );
@@ -118,8 +118,8 @@ app.post(
                 data: { verifyToken },
             });
         } catch (error) {
-            Sentry.captureException(error);
-            return c.json({ success: false, error: "Failed to verify API token" }, 500);
+            reportCocError(error);
+            return c.json({ success: false, error: "Failed to verify API token" }, cocErrorStatus(error));
         }
     },
 );
@@ -167,8 +167,8 @@ app.get(
                 data: { battleLog },
             });
         } catch (error) {
-            Sentry.captureException(error);
-            return c.json({ success: false, error: "Failed to fetch player battle log" }, 500);
+            reportCocError(error);
+            return c.json({ success: false, error: "Failed to fetch player battle log" }, cocErrorStatus(error));
         }
     },
 );
@@ -216,8 +216,8 @@ app.get(
                 data: { clan },
             });
         } catch (error) {
-            Sentry.captureException(error);
-            return c.json({ success: false, error: "Failed to fetch clan data" }, 500);
+            reportCocError(error);
+            return c.json({ success: false, error: "Failed to fetch clan data" }, cocErrorStatus(error));
         }
     },
 );
@@ -265,8 +265,8 @@ app.get(
                 data: { clanMembers },
             });
         } catch (error) {
-            Sentry.captureException(error);
-            return c.json({ success: false, error: "Failed to fetch clan members" }, 500);
+            reportCocError(error);
+            return c.json({ success: false, error: "Failed to fetch clan members" }, cocErrorStatus(error));
         }
     },
 );
@@ -314,8 +314,8 @@ app.get(
                 data: { currentWar },
             });
         } catch (error) {
-            Sentry.captureException(error);
-            return c.json({ success: false, error: "Failed to fetch current war data" }, 500);
+            reportCocError(error);
+            return c.json({ success: false, error: "Failed to fetch current war data" }, cocErrorStatus(error));
         }
     },
 );
@@ -410,8 +410,8 @@ app.get(
                 data: { leagueGroup },
             });
         } catch (error) {
-            Sentry.captureException(error);
-            return c.json({ success: false, error: "Failed to fetch CWL league group data" }, 500);
+            reportCocError(error);
+            return c.json({ success: false, error: "Failed to fetch CWL league group data" }, cocErrorStatus(error));
         }
     },
 );
@@ -459,8 +459,8 @@ app.get(
                 data: { war },
             });
         } catch (error) {
-            Sentry.captureException(error);
-            return c.json({ success: false, error: "Failed to fetch CWL war data" }, 500);
+            reportCocError(error);
+            return c.json({ success: false, error: "Failed to fetch CWL war data" }, cocErrorStatus(error));
         }
     },
 );
@@ -523,6 +523,7 @@ const getJPAClansData = z4.object({
             clanTag: z4.string(),
             clanCode: z4.string(),
             clanName: z4.string().nullable(),
+            clanBadge: z4.string().nullable(),
             clanLevel: z4.number().nullable(),
             discord: z4.object({
                 clanRoleId: z4.string(),
@@ -588,6 +589,7 @@ const getJPACwlClans = z4.object({
         z4.object({
             clanTag: z4.string(),
             clanName: z4.string(),
+            clanBadge: z4.string().nullable(),
             clanLeague: z4.string(),
             clanLeader: z4.string(),
         }),

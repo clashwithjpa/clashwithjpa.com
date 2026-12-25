@@ -1,8 +1,6 @@
 import { config } from "@/lib/config";
+import { redis } from "@/lib/redis";
 import { getCachedSettings } from "@/lib/settings-cache";
-import { Redis } from "ioredis";
-
-const redis = new Redis(config.JPA_REDIS_URL);
 
 const DISCORD_API = "https://discord.com/api/v10";
 const DISCORD_CDN = "https://cdn.discordapp.com";
@@ -36,6 +34,7 @@ async function discordRequest(path: string): Promise<Response> {
     try {
         res = await fetch(`${DISCORD_API}${path}`, {
             headers: { Authorization: `Bot ${config.JPA_DISCORD_BOT_TOKEN}` },
+            signal: AbortSignal.timeout(10_000),
         });
     } catch (error) {
         throw new DiscordUnavailableError((error as Error)?.message);
@@ -46,9 +45,7 @@ async function discordRequest(path: string): Promise<Response> {
         try {
             const body = (await res.clone().json()) as { retry_after?: number };
             if (typeof body.retry_after === "number") retryAfter = Math.ceil(body.retry_after);
-        } catch {
-            // default 1s
-        }
+        } catch {}
         await redis.set(RATE_LIMIT_KEY, "1", "EX", Math.max(retryAfter, 1)).catch(() => {});
         throw new DiscordRateLimitError();
     }
@@ -60,6 +57,47 @@ async function requireGuildId(): Promise<string> {
     const guildId = (await getCachedSettings())?.guildId;
     if (!guildId) throw new DiscordUnavailableError("Discord guild is not configured. Set the Guild ID in admin settings first.");
     return guildId;
+}
+
+type RawGuild = {
+    id: string;
+    name: string;
+    icon?: string | null;
+    banner?: string | null;
+    approximate_member_count?: number;
+    approximate_presence_count?: number;
+};
+
+export type BotGuild = {
+    id: string;
+    name: string;
+    iconUrl: string | null;
+    bannerUrl: string | null;
+    members: number | null;
+    online: number | null;
+};
+
+export async function getBotGuilds(): Promise<BotGuild[]> {
+    const key = "discord:bot-guilds";
+    const cached = await redis.get(key).catch(() => null);
+    if (cached) return JSON.parse(cached) as BotGuild[];
+
+    const res = await discordRequest("/users/@me/guilds?with_counts=true");
+    if (!res.ok) throw new DiscordUnavailableError(`Failed to fetch the bot's servers (HTTP ${res.status})`);
+
+    const guilds = ((await res.json()) as RawGuild[])
+        .map(({ id, name, icon, banner, approximate_member_count, approximate_presence_count }) => ({
+            id,
+            name,
+            iconUrl: icon ? `${DISCORD_CDN}/icons/${id}/${icon}.webp?size=128` : null,
+            bannerUrl: banner ? `${DISCORD_CDN}/banners/${id}/${banner}.webp?size=600` : null,
+            members: approximate_member_count ?? null,
+            online: approximate_presence_count ?? null,
+        }))
+        .sort((a, b) => a.name.localeCompare(b.name));
+    // An empty list isn't kept, so the server shows up as soon as the bot is invited.
+    if (guilds.length) await redis.set(key, JSON.stringify(guilds), "EX", LIST_TTL).catch(() => {});
+    return guilds;
 }
 
 type RawRole = { id: string; name: string; color: number; icon?: string | null; position: number; managed: boolean };
@@ -181,7 +219,6 @@ async function getGuildMember(guildId: string, userId: string): Promise<GuildMem
 
 const MEMBER_SEARCH_LIMIT = 10;
 
-/** Matches the start of a username or nickname, or one member by their exact ID. */
 export async function searchGuildMembers(query: string): Promise<GuildMemberMatch[]> {
     const guildId = await requireGuildId();
     if (/^\d{17,20}$/.test(query)) {
@@ -222,17 +259,33 @@ export async function getGuildUsernames(): Promise<Map<string, string>> {
     return usernames;
 }
 
-export async function getGuildNicknames(): Promise<Record<string, string>> {
-    const cacheKey = "discord:guild:nicknames";
-    const cached = await redis.get(cacheKey).catch(() => null);
-    if (cached) return JSON.parse(cached) as Record<string, string>;
+type GuildMembers = Record<string, string | null>;
 
-    const nicknames: Record<string, string> = {};
-    for (const m of await fetchAllGuildMembers()) if (m.user?.id && m.nick) nicknames[m.user.id] = m.nick;
+const membersKey = (guildId: string) => `discord:guild:${guildId}:members`;
 
-    await redis.set(cacheKey, JSON.stringify(nicknames), "EX", 3600).catch(() => {});
-    return nicknames;
+const MEMBERS_TTL = 3600;
+
+export async function refreshGuildMembers(): Promise<GuildMembers> {
+    const guildId = await requireGuildId();
+    const members: GuildMembers = {};
+    for (const m of await fetchAllGuildMembers()) if (m.user?.id) members[m.user.id] = m.nick ?? null;
+    await redis.set(membersKey(guildId), JSON.stringify(members), "EX", MEMBERS_TTL).catch(() => {});
+    return members;
 }
+
+let refreshing: Promise<GuildMembers> | undefined;
+
+async function getGuildMembers(): Promise<GuildMembers> {
+    const cached = await redis.get(membersKey(await requireGuildId())).catch(() => null);
+    if (cached) return JSON.parse(cached) as GuildMembers;
+    return (refreshing ??= refreshGuildMembers().finally(() => (refreshing = undefined)));
+}
+
+export async function getGuildNicknames(): Promise<Record<string, string>> {
+    return Object.fromEntries(Object.entries(await getGuildMembers()).filter((entry): entry is [string, string] => !!entry[1]));
+}
+
+export const getGuildMemberIds = async () => Object.keys(await getGuildMembers());
 
 export type DiscordIdInput = {
     discordClanRoleId?: string | null;
@@ -241,6 +294,7 @@ export type DiscordIdInput = {
     discordColeaderRoleId?: string | null;
     discordLeaderRoleId?: string | null;
     discordClanChannelId?: string | null;
+    discordStrikeChannelId?: string | null;
     discordLeaderId?: string | null;
 };
 
@@ -256,6 +310,7 @@ const FIELD_LABELS: Record<string, string> = {
     discordColeaderRoleId: "Co-leader role",
     discordLeaderRoleId: "Leader role",
     discordClanChannelId: "Clan channel",
+    discordStrikeChannelId: "Strike log channel",
     discordLeaderId: "Leader user",
 };
 
@@ -279,11 +334,11 @@ export async function verifyClanDiscordIds(input: DiscordIdInput): Promise<Verif
         }
     }
 
-    const channelId = input.discordClanChannelId?.trim();
-    if (channelId) {
-        const channels = await getGuildChannels(guildId);
-        const name = channels.get(channelId);
-        results.discordClanChannelId = name ? { valid: true, name: `#${name}` } : { valid: false, reason: "Channel not found in this server" };
+    for (const field of ["discordClanChannelId", "discordStrikeChannelId"] as const) {
+        const channelId = input[field]?.trim();
+        if (!channelId) continue;
+        const name = (await getGuildChannels(guildId)).get(channelId);
+        results[field] = name ? { valid: true, name: `#${name}` } : { valid: false, reason: "Channel not found in this server" };
     }
 
     const userId = input.discordLeaderId?.trim();
@@ -297,6 +352,7 @@ export async function verifyClanDiscordIds(input: DiscordIdInput): Promise<Verif
 }
 
 export async function assertClanDiscordIds(input: DiscordIdInput): Promise<string | null> {
+    if (!Object.entries(input).some(([field, value]) => field.startsWith("discord") && value !== undefined)) return null;
     const { ok, results } = await verifyClanDiscordIds(input);
     if (ok) return null;
     const invalid = Object.entries(results)

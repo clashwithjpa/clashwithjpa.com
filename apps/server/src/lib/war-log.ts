@@ -1,18 +1,12 @@
 import { EventEmitter } from "node:events";
-import { cocClient } from "@/lib/coc";
-import { config } from "@/lib/config";
+import { cocClient, reportCocError } from "@/lib/coc";
 import { db } from "@/lib/db";
 import { clanInfoTable, clanWarTable } from "@/lib/db/schema";
+import { redis } from "@/lib/redis";
 import { ClashAPIError, type APIClanWar, type APIWarClan } from "@repo/clashofclans-api";
 import * as Sentry from "@sentry/node";
-import { and, between, desc, eq, isNotNull, lt, or, sql } from "drizzle-orm";
-import { Redis } from "ioredis";
+import { and, between, desc, eq, inArray, isNotNull, lt, or, sql } from "drizzle-orm";
 
-const redis = new Redis(config.JPA_REDIS_URL);
-
-const POLL_MS = 60_000;
-// The CoC API caches a current war for up to two minutes, so anything shorter only re-reads its cache.
-const CURRENT_WAR_TTL_SECONDS = 30;
 const BACKFILL_TTL_SECONDS = 6 * 60 * 60;
 const CLASHKING_URL = "https://api.clashk.ing";
 
@@ -61,7 +55,7 @@ export function normalizeTag(tag: string): string {
 }
 
 // Supercell sends compact ISO 8601 (20240321T060136.000Z), which Date can't parse as-is.
-function parseCocTime(s: string): Date {
+export function parseCocTime(s: string): Date {
     return new Date(`${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6, 8)}T${s.slice(9, 11)}:${s.slice(11, 13)}:${s.slice(13, 15)}.000Z`);
 }
 
@@ -135,7 +129,6 @@ async function recordCurrentWar(clanTag: string, war: APIClanWar): Promise<boole
 
     const seen: Record<string, string | null> = { ...existing.attackSeenAt };
     const fresh = orders.filter((o) => !(o in seen));
-    // A backfilled row picked up live has no clock yet, so its existing hits stay timeless too.
     const stamp = existing.trackedSince ? now.toISOString() : null;
     for (const o of fresh) seen[o] = stamp;
 
@@ -173,7 +166,7 @@ export async function isFamilyClan(tag: string): Promise<boolean> {
 
 async function pollClan(tag: string) {
     try {
-        const war = await cocClient.getCurrentWar(tag, { cacheTTL: CURRENT_WAR_TTL_SECONDS });
+        const war = await cocClient.getCurrentWar(tag);
         lastChecked.set(tag, new Date());
         // CWL rounds come through here with one attack each; they belong to the CWL pages, not this log.
         if (war.state !== "notInWar" && war.clan?.tag && (war.attacksPerMember ?? 2) > 1) {
@@ -182,9 +175,7 @@ async function pollClan(tag: string) {
         }
         warEvents.emit("checked", tag);
     } catch (error) {
-        // A private war log answers 403; that's the clan's setting, not an outage.
-        if (error instanceof ClashAPIError && error.status === 403) return;
-        Sentry.captureException(error, { extra: { clanTag: tag } });
+        reportCocError(error);
     }
 }
 
@@ -293,7 +284,7 @@ async function backfillFromWarLog(tag: string): Promise<number> {
 export async function ensureBackfill(tag: string): Promise<void> {
     tag = normalizeTag(tag);
     const key = `war-log:backfill:${tag}`;
-    const claimed = await redis.set(key, new Date().toISOString(), "EX", BACKFILL_TTL_SECONDS, "NX");
+    const claimed = await redis.set(key, new Date().toISOString(), "EX", BACKFILL_TTL_SECONDS, "NX").catch(() => null);
     if (!claimed) return;
 
     let changed = 0;
@@ -332,27 +323,37 @@ const summaryColumns = {
 };
 
 export async function getWarLogClans() {
+    // Newest war first, so Postgres doesn't unpack every war's data.
+    const newest = db
+        .selectDistinctOn([clanWarTable.clanTag], { id: clanWarTable.id })
+        .from(clanWarTable)
+        .orderBy(clanWarTable.clanTag, desc(clanWarTable.endTime));
     const [clans, latest] = await Promise.all([
         db
-            .select({ tag: clanInfoTable.cocClanTag, code: clanInfoTable.cocClanCode, name: clanInfoTable.cocClanName })
+            .select({
+                tag: clanInfoTable.cocClanTag,
+                code: clanInfoTable.cocClanCode,
+                name: clanInfoTable.cocClanName,
+                badge: clanInfoTable.cocClanBadge,
+            })
             .from(clanInfoTable)
             .orderBy(clanInfoTable.cocClanCode),
         db
-            .selectDistinctOn([clanWarTable.clanTag], {
+            .select({
                 ...summaryColumns,
                 badge: sql<string | null>`${clanWarTable.data}->'clan'->'badgeUrls'->>'small'`,
                 name: sql<string | null>`${clanWarTable.data}->'clan'->>'name'`,
             })
             .from(clanWarTable)
-            .orderBy(clanWarTable.clanTag, desc(clanWarTable.endTime)),
+            .where(inArray(clanWarTable.id, newest)),
     ]);
     const byTag = new Map(latest.map((w) => [w.clanTag, w]));
     return clans.map((clan) => {
         const tag = normalizeTag(clan.tag);
         const war = byTag.get(tag);
-        if (!war) return { tag, code: clan.code, name: clan.name, badge: null, war: null };
+        if (!war) return { tag, code: clan.code, name: clan.name, badge: clan.badge, war: null };
         const { badge, name, ...summary } = war;
-        return { tag, code: clan.code, name: name ?? clan.name, badge, war: summary };
+        return { tag, code: clan.code, name: name ?? clan.name, badge: badge ?? clan.badge, war: summary };
     });
 }
 
@@ -530,7 +531,24 @@ export type PlayerWarStats = {
     recent: (number | null)[];
 };
 
-export async function getPlayerWarStats(tag: string, limit: number) {
+type PlayerStats = Awaited<ReturnType<typeof computePlayerWarStats>>;
+const playerStatsCache = new Map<string, Map<number, Promise<PlayerStats>>>();
+warEvents.on("update", (tag: string) => playerStatsCache.delete(tag));
+
+export function getPlayerWarStats(tag: string, limit: number): Promise<PlayerStats> {
+    tag = normalizeTag(tag);
+    const forClan = playerStatsCache.get(tag) ?? new Map<number, Promise<PlayerStats>>();
+    playerStatsCache.set(tag, forClan);
+    let stats = forClan.get(limit);
+    if (!stats) {
+        stats = computePlayerWarStats(tag, limit);
+        stats.catch(() => forClan.delete(limit));
+        forClan.set(limit, stats);
+    }
+    return stats;
+}
+
+async function computePlayerWarStats(tag: string, limit: number) {
     const rows = await db
         .select({ id: clanWarTable.id, endTime: clanWarTable.endTime, data: clanWarTable.data, apm: clanWarTable.attacksPerMember })
         .from(clanWarTable)
@@ -546,7 +564,6 @@ export async function getPlayerWarStats(tag: string, limit: number) {
         for (const m of clan) {
             let p = players.get(m.tag);
             if (!p) {
-                // Rows run newest first, so the first sighting carries the current name and TH.
                 p = {
                     tag: m.tag,
                     name: m.name,
@@ -605,21 +622,6 @@ export async function getPlayerWarStats(tag: string, limit: number) {
     return { wars: rows.map((r) => ({ id: r.id, endTime: r.endTime.toISOString() })), players: stats };
 }
 
-let started = false;
-
-async function tick(): Promise<void> {
-    try {
-        const tags = await familyClanTags();
-        for (const tag of tags) await pollClan(tag);
-    } catch (error) {
-        Sentry.captureException(error);
-    } finally {
-        setTimeout(() => void tick(), POLL_MS);
-    }
-}
-
-export function startWarTracker(): void {
-    if (started) return;
-    started = true;
-    void tick();
+export async function pollWars() {
+    await Promise.all((await familyClanTags()).map(pollClan));
 }
