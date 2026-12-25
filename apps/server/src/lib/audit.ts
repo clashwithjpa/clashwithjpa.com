@@ -30,6 +30,7 @@ export const AUDIT_ACTIONS = [
     "cwl_application.bulk_unassign",
     "cwl_application.bulk_delete",
     "cwl_application.update_notes",
+    "cwl_application.withdraw",
     "cwl_bonus.tick",
     "cwl_bonus.untick",
     "cwl_season.create",
@@ -38,6 +39,13 @@ export const AUDIT_ACTIONS = [
     "settings.update",
     "cwl_ping.settings_update",
     "cwl_ping.manual_run",
+    "strike.post",
+    "strike.notice",
+    "strike.remove",
+    "strike.clear",
+    "strike.skip",
+    "strike.unskip",
+    "strike.rules",
     "rules.update",
     "privacy.update",
     "clan.create",
@@ -83,6 +91,7 @@ export const AUDIT_TARGET_TYPES = [
     "cwl_application",
     "cwl_bonus",
     "cwl_season",
+    "strike",
     "settings",
     "rules",
     "privacy",
@@ -140,7 +149,6 @@ export type LogActionInput = {
 
 export type AuditActor = { id?: string | null } | null | undefined;
 
-// The name is stored too, because a revoked key's row is deleted.
 type AuditApiKey = { id?: string | null; name?: string | null } | null | undefined;
 
 const MAX_ITEMS = 100;
