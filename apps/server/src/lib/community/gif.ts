@@ -30,7 +30,7 @@ for (const range of [
     const [network, prefix] = range.split("/");
     internal.addSubnet(network!, Number(prefix));
 }
-export const isInternal = (address: string) => internal.check(address);
+const isInternal = (address: string) => internal.check(address);
 
 /** Bare IPs skip `publicLookup`, so they're refused. */
 export function gifSource(input: string, from?: URL): URL | null {
@@ -63,12 +63,12 @@ function request(url: URL, signal: AbortSignal) {
     });
 }
 
-export function gifType(start: Buffer) {
+function gifType(start: Buffer) {
     if (/^GIF8[79]a/.test(start.toString("latin1", 0, 6))) return "image/gif";
     return start.toString("latin1", 0, 4) === "RIFF" && start.toString("latin1", 8, 12) === "WEBP" ? "image/webp" : null;
 }
 
-export function previewImage(html: string) {
+function previewImage(html: string) {
     for (const [tag] of html.matchAll(/<meta\b[^>]*>/gi)) {
         if (!/\b(?:property|name)=["']og:image["']/i.test(tag)) continue;
         const content = /\bcontent=["']([^"']+)["']/i.exec(tag)?.[1];

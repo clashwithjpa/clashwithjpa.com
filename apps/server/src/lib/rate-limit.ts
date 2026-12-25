@@ -66,7 +66,7 @@ const COSTLY = [
 ];
 
 // An IPv6 user holds a whole /64 and can switch address at will.
-export function networkOf(ip: string): string {
+function networkOf(ip: string): string {
     if (!isIPv6(ip)) return ip;
     const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(ip);
     if (mapped) return mapped[1]!;

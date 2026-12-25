@@ -1,6 +1,6 @@
 export { ClashOfClansAPI, ClashAPIError } from "./client";
 export type { ClashOfClansAPIConfig } from "./client";
-export { LANES, RequestScheduler, type Lane } from "./scheduler";
+export type { Lane } from "./scheduler";
 export { gameTag } from "./tag";
 
 export type {

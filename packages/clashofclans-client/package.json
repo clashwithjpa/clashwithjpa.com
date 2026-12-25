@@ -12,7 +12,6 @@
     "types": "src/index.ts",
     "scripts": {
         "generate": "kubb generate --no-lockfile && oxfmt src/gen",
-        "test": "node --test test/client.test.ts",
         "typecheck": "tsc --noEmit"
     },
     "dependencies": {

@@ -50,7 +50,7 @@ function composition(recipe: Recipe, castle: boolean) {
     };
 }
 
-export function decodeArmy(code: string): Army | null {
+function decodeArmy(code: string): Army | null {
     if (!/^(?:[hidus][0-9xmpe_]+(?:-[0-9xmpe_]+)*-?)+$/.test(code) || /\d{7}/.test(code)) return null;
     const sections = code.match(/[hidus]/g) ?? [];
     if (new Set(sections).size !== sections.length) return null;

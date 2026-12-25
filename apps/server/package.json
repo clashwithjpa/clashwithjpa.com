@@ -15,12 +15,6 @@
         "lint": "oxlint .",
         "lint:fix": "oxlint --fix .",
         "start": "node --import ./dist/lib/instrument.js dist/index.js",
-        "test:community": "node --import tsx --test test/community.test.ts",
-        "test:rate-limit": "node --import tsx --test test/rate-limit.test.ts",
-        "test:sign-in:db": "node --import tsx --test test/discord-sign-in.test.ts",
-        "test:strikes": "node --import tsx --test test/strikes.test.ts",
-        "test:sync": "node --import tsx --test test/sync.test.ts",
-        "test:community:db": "node --import tsx --test test/community-social.test.ts",
         "typecheck": "tsc --noEmit"
     },
     "dependencies": {

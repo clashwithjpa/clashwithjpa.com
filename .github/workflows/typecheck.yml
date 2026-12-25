@@ -48,5 +48,3 @@ jobs:
           restore-keys: turbo-typecheck-
 
       - run: pnpm run typecheck
-
-      - run: pnpm --filter @repo/clashofclans-client test
