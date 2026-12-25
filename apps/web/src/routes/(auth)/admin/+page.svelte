@@ -1,14 +1,20 @@
 <script lang="ts">
     import { authClient } from "#lib/auth.js";
+    import ClanBadge from "#lib/components/ClanBadge.svelte";
     import Avatar from "#lib/components/ui/Avatar.svelte";
     import Badge from "#lib/components/ui/Badge.svelte";
+    import Button from "#lib/components/ui/Button.svelte";
+    import EmptyState from "#lib/components/ui/EmptyState.svelte";
+    import Icon from "#lib/components/ui/Icon.svelte";
     import PageHeader from "#lib/components/ui/PageHeader.svelte";
     import Panel from "#lib/components/ui/Panel.svelte";
     import Select, { type Option } from "#lib/components/ui/Select.svelte";
     import Seo from "#lib/components/ui/Seo.svelte";
-    import { actionConfig, actorOf, createResolver, describeText, type AuditEntry, type AuditResolver } from "#lib/config/auditLog.js";
+    import { townHallUrl } from "#lib/components/ui/TownHall.svelte";
+    import { VARIANT_TEXT, actionConfig, actorOf, createResolver, describeText, type AuditEntry, type AuditResolver } from "#lib/config/auditLog.js";
     import type { Role } from "#lib/config/roles.js";
     import { cn, formatDateTime, formatRelativeTime } from "#lib/utils.js";
+    import { cwlWarSize } from "#lib/utils/game.js";
     import {
         getAnalyticsAdminActivity,
         getAnalyticsAuditTrend,
@@ -26,11 +32,15 @@
     import { curveMonotoneX } from "d3-shape";
     import { AreaChart, BarChart } from "layerchart";
     import { onMount } from "svelte";
-    import TablerArrowUpRight from "~icons/tabler/arrow-up-right";
-    import TablerLock from "~icons/tabler/lock";
-    import TablerLockOpen from "~icons/tabler/lock-open";
-    import TablerPhoto from "~icons/tabler/photo";
-    import TablerTool from "~icons/tabler/tool";
+    import SolarArrowRightUp from "~icons/solar/arrow-right-up-linear";
+    import SolarCupStar from "~icons/solar/cup-star-bold-duotone";
+    import SolarGallery from "~icons/solar/gallery-bold-duotone";
+    import SolarHistory from "~icons/solar/history-bold-duotone";
+    import SolarHourglass from "~icons/solar/hourglass-bold-duotone";
+    import SolarLockKeyhole from "~icons/solar/lock-keyhole-bold-duotone";
+    import SolarLockKeyholeUnlocked from "~icons/solar/lock-keyhole-unlocked-bold-duotone";
+    import SolarUsersGroupTwoRounded from "~icons/solar/users-group-two-rounded-bold-duotone";
+    import SolarWrench from "~icons/solar/wrench-bold-duotone";
     import type { PageProps } from "./$types";
 
     type Overview = GetAnalyticsOverviewResponse["data"];
@@ -115,7 +125,6 @@
             const resp = await getAnalyticsCwlSeasonOverview({ query: { seasonId: Number(value) } });
             if (resp.data) season = resp.data.data;
         } catch {
-            // keep the previous season on screen
         } finally {
             seasonLoading = false;
         }
@@ -125,16 +134,43 @@
     const seasonUnassigned = $derived(season ? season.applications - season.assigned : 0);
     const placedClans = $derived(season?.byClan.filter((c) => c.count > 0) ?? []);
     const emptyClans = $derived((season?.byClan.length ?? 0) - placedClans.length);
-    const clanMax = $derived(Math.max(1, seasonUnassigned, ...placedClans.map((c) => c.count)));
-    const townHalls = $derived(season?.byTownHall.map((t) => ({ th: t.townHall ? `TH${t.townHall}` : "N/A", count: t.count })).reverse() ?? []);
+    const PLACEMENT_ROW = "grid h-6 grid-cols-[1.5rem_minmax(0,8rem)_1fr_3rem] items-center gap-x-2.5";
+    const MIN_TOWN_HALLS = 7;
+    const townHalls = $derived.by(() => {
+        const counts = new Map(season?.byTownHall.map((t) => [t.townHall, t.count]));
+        const levels = [...counts.keys()].filter((level) => level > 0);
+        const out = counts.has(0) ? [{ th: "N/A", count: counts.get(0)! }] : [];
+        if (!levels.length) return out;
+        const top = Math.max(...levels);
+        const bottom = Math.max(1, Math.min(...levels, top - MIN_TOWN_HALLS + 1));
+        for (let level = bottom; level <= top; level++) out.push({ th: `TH${level}`, count: counts.get(level) ?? 0 });
+        return out;
+    });
+    function countAxis(points: { count: number }[]) {
+        const max = Math.max(4, ...points.map((p) => p.count));
+        const scale = 10 ** Math.floor(Math.log10(max / 5));
+        const step = [1, 2, 5, 10].map((n) => n * scale).find((n) => max / n <= 5)!;
+        const top = Math.ceil(max / step) * step;
+        return { yDomain: [0, top] as [number, number], ticks: Array.from({ length: Math.round(top / step) + 1 }, (_, i) => i * step) };
+    }
+    const noSeason = $derived(currentSeason?.seasonId === null);
+    const noSignUps = $derived(currentSeason?.applications === 0);
+    const cwlNote = $derived(noSeason ? "no season set" : "no sign-ups yet");
     const auditTicks = $derived(auditTrend?.filter((_, i) => (auditTrend!.length - 1 - i) % 3 === 0).map((p) => p.date) ?? []);
     const actorMax = $derived(Math.max(1, ...(actors?.map((a) => a.count) ?? [])));
     const participation = $derived(
         currentSeason && overview?.users.total ? Math.round((currentSeason.applicants / overview.users.total) * 100) : null,
     );
 
+    const oldestWait = $derived.by(() => {
+        const since = overview?.oldestJoinApplicationAt;
+        const days = since ? Math.floor((Date.now() - new Date(since).getTime()) / 86_400_000) : 0;
+        return days ? `oldest waits ${days} ${days === 1 ? "day" : "days"}` : "all from the last day";
+    });
+
     type Stat = {
         label: string;
+        icon: string;
         href: string;
         value: number | null | undefined;
         of?: number;
@@ -147,71 +183,73 @@
     };
     const stats = $derived<Stat[]>([
         {
-            label: "Join applications",
+            label: "Applications",
+            icon: "labels/friendly",
             href: "/admin/join-applications",
             value: overview?.pendingJoinApplications,
-            valueClass: overview?.pendingJoinApplications ? "text-amber-300" : undefined,
-            note: overview ? (overview.pendingJoinApplications ? "pending review" : "nothing pending") : "",
+            valueClass: overview?.pendingJoinApplications ? "text-amber-400" : undefined,
+            note: !overview ? "" : overview.pendingJoinApplications ? oldestWait : "nothing pending",
         },
         {
             label: "CWL placed",
+            icon: "labels/clan-war-league",
             href: "/admin/cwl-applications",
-            value: currentSeason?.assigned,
-            of: currentSeason?.applications,
-            meter: currentSeason
-                ? { value: currentSeason.assigned, max: currentSeason.applications, color: unassigned ? "bg-amber-400" : "bg-green-500" }
-                : undefined,
+            value: noSeason ? null : currentSeason?.assigned,
+            of: noSignUps ? undefined : currentSeason?.applications,
+            meter:
+                currentSeason && !noSignUps
+                    ? { value: currentSeason.assigned, max: currentSeason.applications, color: unassigned ? "bg-amber-400" : "bg-emerald-500" }
+                    : undefined,
             noteStrong: unassigned ? fmt(unassigned) : undefined,
-            noteClass: "text-amber-300",
-            note: currentSeason ? (unassigned ? " still unassigned" : "everyone placed") : "",
+            noteClass: "text-amber-400",
+            note: !currentSeason ? "" : noSignUps ? cwlNote : unassigned ? " still unassigned" : "everyone placed",
         },
         {
             label: "CWL applicants",
+            icon: "labels/competitive",
             href: "/admin/cwl-applications",
-            value: currentSeason?.applicants,
-            meter: currentSeason && overview ? { value: currentSeason.applicants, max: overview.users.total, color: "bg-blue-500" } : undefined,
-            noteStrong: participation != null ? `${participation}%` : undefined,
-            noteClass: "text-stone-300",
-            note: participation != null ? " of users applied" : "",
+            value: noSeason ? null : currentSeason?.applicants,
+            meter:
+                currentSeason && overview && !noSignUps
+                    ? { value: currentSeason.applicants, max: overview.users.total, color: "bg-sky-500" }
+                    : undefined,
+            noteStrong: participation != null && !noSignUps ? `${participation}%` : undefined,
+            noteClass: "text-taupe-300",
+            note: noSignUps ? cwlNote : participation != null ? " of users applied" : "",
         },
         {
-            label: "Bonuses awarded",
+            label: "Bonuses",
+            icon: "star",
             href: "/admin/bonus",
-            value: currentSeason?.bonuses,
-            note: currentSeason?.seasonName ?? "",
+            value: noSeason ? null : currentSeason?.bonuses,
+            note: noSeason ? cwlNote : (currentSeason?.seasonName ?? ""),
         },
         {
             label: "Users",
+            icon: "labels/talkative",
             href: "/admin/users",
             value: overview?.users.total,
             spark: joins,
             noteStrong: overview ? `+${fmt(overview.users.newLast30d)}` : undefined,
-            noteClass: "text-green-400",
+            noteClass: "text-emerald-400",
             note: overview ? ` in ${JOIN_DAYS} days` : "",
         },
         {
             label: "CoC accounts",
+            icon: townHallUrl(18),
             href: "/admin/coc-accounts",
             value: overview?.cocAccounts.total,
             noteStrong: overview ? fmt(overview.cocAccounts.external) : undefined,
-            noteClass: "text-stone-300",
+            noteClass: "text-taupe-300",
             note: overview ? " external" : "",
         },
     ]);
-
-    const ICON_ACCENT: Record<string, string> = {
-        blue: "text-blue-400",
-        green: "text-green-400",
-        red: "text-red-400",
-        yellow: "text-yellow-400",
-        ghost: "text-stone-400",
-    };
 </script>
 
 <Seo title="Admin Panel" description="Admin control panel" />
 
 {#snippet bar(value: number, max: number, color: string)}
-    <div class="h-1.5 w-full overflow-hidden rounded-full bg-stone-800">
+    <div class="h-1.5 w-full overflow-hidden rounded-full bg-taupe-800">
         <div class={cn("h-full rounded-full", color)} style:width="{(value / max) * 100}%"></div>
     </div>
 {/snippet}
@@ -221,15 +259,25 @@
     {const step = $derived(96 / Math.max(1, points.length - 1))}
     {const line = $derived(points.map((p, i) => `${(i * step).toFixed(1)},${(30 - (p.count / max) * 28).toFixed(1)}`).join(" "))}
     <svg viewBox="0 0 96 32" preserveAspectRatio="none" class="h-8 max-w-24 min-w-0 flex-1 overflow-visible" aria-hidden="true">
-        <polygon points="0,32 {line} 96,32" class="fill-green-500/15" />
-        <polyline points={line} fill="none" class="stroke-green-500" stroke-width="1.5" stroke-linejoin="round" vector-effect="non-scaling-stroke" />
+        <polygon points="0,32 {line} 96,32" class="fill-emerald-400/15" />
+        <polyline
+            points={line}
+            fill="none"
+            class="stroke-emerald-400"
+            stroke-width="1.5"
+            stroke-linejoin="round"
+            vector-effect="non-scaling-stroke"
+        />
     </svg>
 {/snippet}
 
 {#snippet link(href: string, label: string)}
-    <a {href} class="flex items-center gap-1 text-xs font-medium text-stone-400 transition-colors hover:text-stone-100">
+    <a
+        {href}
+        class="flex items-center gap-1 rounded-lg text-xs font-medium text-taupe-400 transition-colors outline-none hover:text-taupe-100 focus-visible:ring-2 focus-visible:ring-taupe-400/70"
+    >
         {label}
-        <TablerArrowUpRight class="size-3.5" />
+        <SolarArrowRightUp class="size-3.5" />
     </a>
 {/snippet}
 
@@ -267,9 +315,9 @@
 {/snippet}
 
 {#snippet recentSkeleton()}
-    <ul class="flex flex-col divide-y divide-stone-800" aria-hidden="true">
+    <ul class="flex flex-col gap-1" aria-hidden="true">
         {#each { length: 6 }, i (i)}
-            <li class="flex items-start gap-2.5 py-2 first:pt-0 last:pb-0">
+            <li class="flex items-start gap-2.5 py-1.5">
                 <div class="mt-0.5 size-4 shrink-0 skeleton rounded"></div>
                 <div class="flex min-w-0 flex-1 flex-col">
                     <div class="flex h-5 items-center"><div class="h-3.5 skeleton" style:width="{55 + ((i * 23) % 40)}%"></div></div>
@@ -281,48 +329,58 @@
 {/snippet}
 
 {#snippet empty(text: string)}
-    <p class="grid h-full min-h-24 place-items-center text-sm text-stone-500">{text}</p>
+    <p class="grid h-full min-h-24 place-items-center text-sm text-taupe-500">{text}</p>
 {/snippet}
 
 <div class="flex size-full flex-col gap-6">
-    <PageHeader title="Admin Panel">
+    <PageHeader inline title="Admin panel">
         {#snippet subtitle()}
-            Welcome back, <span class="text-stone-200">{$session.data?.user?.name?.split(" ")[0] ?? ""}</span>.
+            Welcome back, <span class="text-taupe-200">{$session.data?.user?.name?.split(" ")[0] ?? ""}</span>.
         {/snippet}
         {#snippet actions()}
             {#if !loaded}
-                <div class="h-6.5 w-34 skeleton rounded-lg"></div>
-                <div class="h-6.5 w-24 skeleton rounded-lg"></div>
+                <div class="h-7 w-34 skeleton rounded-xl"></div>
+                <div class="h-7 w-24 skeleton rounded-xl"></div>
             {:else if overview}
                 {#if overview.status.maintenance}
-                    <Badge variant="red" size="button" icon={TablerTool} content="Maintenance mode" />
+                    <Badge variant="red" size="button" icon={SolarWrench} content="Maintenance mode" />
                 {/if}
                 <Badge
                     variant={overview.status.applicationsEnabled ? "green" : "ghost"}
                     size="button"
-                    icon={overview.status.applicationsEnabled ? TablerLockOpen : TablerLock}
+                    icon={overview.status.applicationsEnabled ? SolarLockKeyholeUnlocked : SolarLockKeyhole}
                     content="Applications {overview.status.applicationsEnabled ? 'open' : 'closed'}"
                 />
                 <Badge
                     variant={overview.status.cwlEnabled ? "green" : "ghost"}
                     size="button"
-                    icon={overview.status.cwlEnabled ? TablerLockOpen : TablerLock}
+                    icon={overview.status.cwlEnabled ? SolarLockKeyholeUnlocked : SolarLockKeyhole}
                     content="CWL {overview.status.cwlEnabled ? 'open' : 'closed'}"
                 />
             {/if}
         {/snippet}
     </PageHeader>
 
-    <div class="grid grid-cols-2 gap-px overflow-hidden rounded-lg border-2 border-stone-700/50 bg-stone-700/50 md:grid-cols-3 2xl:grid-cols-6">
+    <div class="grid grid-cols-2 gap-3 md:grid-cols-3 lg:gap-4 2xl:grid-cols-6">
         {#each stats as stat (stat.label)}
-            <a href={stat.href} class="flex min-w-0 flex-col gap-3 bg-stone-900 p-4 transition-colors hover:bg-stone-800/60">
-                <span class="truncate text-xs font-medium text-stone-400">{stat.label}</span>
+            <a
+                href={stat.href}
+                class="tap flex min-w-0 flex-col gap-3 rounded-3xl bg-taupe-900 p-4 outline-none hover:bg-taupe-800 focus-visible:ring-2 focus-visible:ring-taupe-400/70 lg:p-5"
+            >
+                <span class="flex items-center justify-between gap-2">
+                    <span class="truncate text-xs font-medium text-taupe-400">{stat.label}</span>
+                    {#if stat.icon.startsWith("http")}
+                        <img src={stat.icon} alt="" class="size-7 shrink-0 object-contain" />
+                    {:else}
+                        <Icon name={stat.icon} class="size-7 bg-contain bg-center" />
+                    {/if}
+                </span>
                 <div class="flex items-end justify-between gap-3">
                     {#if !loaded}
                         <span class="flex h-8 items-center"><span class="block h-7 w-16 skeleton"></span></span>
                     {:else}
-                        <span class={cn("text-3xl leading-none font-bold text-stone-50 tabular-nums", stat.valueClass)}>
-                            {fmt(stat.value)}{#if stat.of != null}<span class="text-base font-medium text-stone-500"> / {fmt(stat.of)}</span>{/if}
+                        <span class={cn("text-3xl leading-none font-bold text-taupe-50 tabular-nums", stat.valueClass)}>
+                            {fmt(stat.value)}{#if stat.of != null}<span class="text-base font-medium text-taupe-500"> / {fmt(stat.of)}</span>{/if}
                         </span>
                     {/if}
                     {#if stat.spark?.length}
@@ -339,43 +397,30 @@
                         {/if}
                         <span class="flex h-4 items-center"><span class="block h-3 w-24 skeleton"></span></span>
                     {:else}
-                        <span class="truncate text-xs text-stone-500">
+                        <span class="truncate text-xs text-taupe-500">
                             {#if stat.noteStrong}<span class={cn("font-medium", stat.noteClass)}>{stat.noteStrong}</span>{/if}{stat.note || " "}
                         </span>
                     {/if}
                 </div>
             </a>
         {/each}
-        <div class="col-span-full flex flex-wrap items-center gap-x-4 gap-y-1 bg-stone-900 px-4 py-3 text-sm text-stone-400">
-            <span class="flex items-center gap-2 font-medium text-stone-200"><TablerPhoto class="size-4 text-stone-400" />Community base photos</span>
-            {#if storage === undefined}<span class="h-4 w-36 skeleton"></span>
-            {:else if storage}
-                <div class="flex flex-wrap items-center gap-x-3 tabular-nums">
-                    <span>
-                        <strong class="font-semibold text-stone-100">{fmt(storage.photos)}</strong>
-                        {storage.photos === 1 ? "photo" : "photos"}
-                    </span>
-                    <span class="border-l border-stone-700 pl-3" title="Includes thumbnails">
-                        <strong class="font-semibold text-stone-100">{formatBytes(storage.bytes)}</strong> used
-                    </span>
-                </div>
-            {:else}<span class="text-xs">Storage unavailable</span>{/if}
-        </div>
     </div>
 
     <div class="grid gap-4 xl:grid-cols-3">
         <Panel
             title="CWL season"
-            subtitle={season ? `${fmt(season.applications)} accounts · ${fmt(season.applicants)} users` : null}
+            subtitle={season?.applications
+                ? `${fmt(season.applications)} ${season.applications === 1 ? "account" : "accounts"} · ${fmt(season.applicants)} ${season.applicants === 1 ? "user" : "users"}`
+                : null}
             subtitleLoading={!loaded}
             class="xl:col-span-2"
         >
             {#snippet actions()}
                 {#if !loaded}
-                    <div class="h-10 w-40 skeleton rounded-lg"></div>
+                    <div class="h-10 w-48 skeleton rounded-2xl"></div>
                 {:else if seasonOptions.length}
                     <Select
-                        class="w-40"
+                        class="w-48"
                         options={seasonOptions}
                         bind:value={seasonValue}
                         onValueChange={loadSeason}
@@ -389,58 +434,107 @@
                     <div class="flex flex-col gap-3">
                         <div class="flex h-4 items-center"><div class="h-3 w-28 skeleton"></div></div>
                         <ul class="flex flex-col gap-2">
-                            {#each { length: 14 }, i (i)}
-                                <li class="grid h-5 grid-cols-[minmax(0,9rem)_1fr_2rem] items-center gap-3">
+                            {#each { length: 12 }, i (i)}
+                                <li class={PLACEMENT_ROW}>
+                                    <div class="size-6 skeleton rounded-md"></div>
                                     <div class="h-3.5 skeleton" style:width="{60 + ((i * 17) % 35)}%"></div>
                                     <div class="h-1.5 skeleton rounded-full" style:width="{30 + ((i * 29) % 65)}%"></div>
-                                    <div class="ml-auto h-3.5 w-5 skeleton"></div>
+                                    <div class="ml-auto h-3.5 w-10 skeleton"></div>
                                 </li>
                             {/each}
                         </ul>
                     </div>
                     <div class="flex flex-col gap-3">
                         <div class="flex h-4 items-center"><div class="h-3 w-28 skeleton"></div></div>
-                        <div class="min-h-56 flex-1">{@render chartSkeleton(8)}</div>
+                        <div class="max-h-96 min-h-56 flex-1">{@render chartSkeleton(8)}</div>
                     </div>
                 </div>
             {:else if !season}
-                {@render empty(currentSeason === null && overview ? "No CWL season set" : "")}
-            {:else if season.applications === 0 && season.byClan.length === 0}
-                {@render empty("No applications this season")}
+                {@render empty("Couldn't load the season")}
+            {:else if season.seasonId === null}
+                <EmptyState
+                    class="max-h-96"
+                    icon={SolarCupStar}
+                    tone="amber"
+                    title="No CWL season running"
+                    text="Sign-ups, placements and town halls show up here once a season is set."
+                >
+                    {#if data.permissions?.sudo}<Button size="sm" href="/admin/settings">Set up a season</Button>{/if}
+                </EmptyState>
+            {:else if season.applications === 0}
+                <EmptyState
+                    class={cn("max-h-96", seasonLoading && "opacity-60")}
+                    icon={SolarCupStar}
+                    tone="amber"
+                    title="No sign-ups for {season.seasonName}"
+                    text={season.seasonId !== currentSeason?.seasonId
+                        ? "Nobody signed up for this season."
+                        : overview?.status.cwlEnabled
+                          ? "CWL is open. Accounts show up here as members sign up."
+                          : "CWL is closed, so members can't sign up right now."}
+                >
+                    {#if season.seasonId === currentSeason?.seasonId && !overview?.status.cwlEnabled && data.permissions?.sudo}
+                        <Button size="sm" href="/admin/settings">Open sign-ups</Button>
+                    {/if}
+                </EmptyState>
             {:else}
                 <div class={cn("grid flex-1 gap-6 md:grid-cols-2", seasonLoading && "opacity-60")}>
                     <div class="flex min-w-0 flex-col gap-3">
-                        <h3 class="text-xs font-medium text-stone-400">Placement by clan</h3>
-                        <ul class="flex flex-col gap-2 text-sm">
-                            {#each placedClans as clan (clan.tag)}
-                                <li class="grid grid-cols-[minmax(0,9rem)_1fr_2rem] items-center gap-3" title="{clan.name} · {clan.league}">
-                                    <span class="truncate text-stone-200">{clan.name}</span>
-                                    {@render bar(clan.count, clanMax, "bg-blue-500")}
-                                    <span class="text-right font-medium text-stone-100 tabular-nums">{clan.count}</span>
+                        <h3 class="text-xs font-medium text-taupe-400">Placement by clan</h3>
+                        {#if !placedClans.length}
+                            <EmptyState
+                                class="max-h-96"
+                                compact
+                                icon={SolarHourglass}
+                                tone="amber"
+                                title="{fmt(seasonUnassigned)} {seasonUnassigned === 1 ? 'account' : 'accounts'} waiting for a clan"
+                                text={emptyClans
+                                    ? `None of the ${fmt(emptyClans)} CWL clans have anyone placed yet.`
+                                    : "Add a CWL clan to start placing them."}
+                            >
+                                <Button size="sm" href={emptyClans ? "/admin/cwl-applications" : "/admin/cwl-clans"}>
+                                    {emptyClans ? "Place accounts" : "Add a clan"}
+                                </Button>
+                            </EmptyState>
+                        {:else}
+                            <ul class="flex flex-col gap-2 text-sm">
+                                {#each placedClans as clan (clan.tag)}
+                                    {const warSize = $derived(cwlWarSize(clan.count))}
+                                    <li class={PLACEMENT_ROW} data-tip="{clan.name} · {clan.league}">
+                                        <ClanBadge src={clan.badge} class="size-6" />
+                                        <span class="truncate text-taupe-200">{clan.name}</span>
+                                        {@render bar(clan.count, warSize, clan.count >= warSize ? "bg-emerald-500" : "bg-sky-500")}
+                                        <span class="text-right font-medium text-taupe-100 tabular-nums">
+                                            {clan.count} <span class="font-normal text-taupe-500">/ {warSize}</span>
+                                        </span>
+                                    </li>
+                                {/each}
+                                <li class={PLACEMENT_ROW}>
+                                    <SolarHourglass class={cn("size-6", seasonUnassigned ? "text-amber-400" : "text-taupe-600")} />
+                                    <span class="truncate text-taupe-400">Unassigned</span>
+                                    {@render bar(seasonUnassigned, season.applications, "bg-amber-400")}
+                                    <span class={cn("text-right font-medium tabular-nums", seasonUnassigned ? "text-amber-400" : "text-taupe-500")}>
+                                        {seasonUnassigned}
+                                    </span>
                                 </li>
-                            {/each}
-                            <li class="grid grid-cols-[minmax(0,9rem)_1fr_2rem] items-center gap-3">
-                                <span class="text-stone-400 italic">Unassigned</span>
-                                {@render bar(seasonUnassigned, clanMax, "bg-amber-400")}
-                                <span class={cn("text-right font-medium tabular-nums", seasonUnassigned ? "text-amber-300" : "text-stone-500")}>
-                                    {seasonUnassigned}
-                                </span>
-                            </li>
-                        </ul>
-                        {#if emptyClans}
-                            <p class="text-xs text-stone-500">{emptyClans} more {emptyClans === 1 ? "clan has" : "clans have"} nobody placed</p>
+                            </ul>
+                            {#if emptyClans}
+                                <p class="text-xs text-taupe-500">{emptyClans} more {emptyClans === 1 ? "clan has" : "clans have"} nobody placed</p>
+                            {/if}
                         {/if}
                     </div>
                     <div class="flex min-w-0 flex-col gap-3">
-                        <h3 class="text-xs font-medium text-stone-400">Town halls applied</h3>
+                        <h3 class="text-xs font-medium text-taupe-400">Town halls applied</h3>
                         {#if townHalls.length}
-                            <div class="min-h-56 flex-1">
+                            {const axis = $derived(countAxis(townHalls))}
+                            <div class="max-h-96 min-h-56 flex-1">
                                 <BarChart
+                                    yDomain={axis.yDomain}
                                     data={townHalls}
                                     x="th"
                                     y="count"
-                                    series={[{ key: "count", label: "Accounts", color: "var(--color-blue-500)" }]}
-                                    props={{ bars: { radius: 3, rounded: "top" } }}
+                                    series={[{ key: "count", label: "Accounts", color: "var(--color-sky-500)" }]}
+                                    props={{ bars: { radius: 3, rounded: "top" }, yAxis: { ticks: axis.ticks, format: "integer" } }}
                                 />
                             </div>
                         {:else}
@@ -462,21 +556,21 @@
             {:else if actors === null}
                 {@render empty("")}
             {:else if actors.length === 0}
-                {@render empty("No admin actions yet")}
+                <EmptyState compact icon={SolarHistory} title="Quiet so far" text="No admin actions in the last {ACTIVITY_DAYS} days." />
             {:else}
                 <ol class="flex flex-col gap-3">
                     {#each actors as actor, i (actor.actorId)}
-                        <li class="flex items-center gap-3">
-                            <span class="w-4 shrink-0 text-right text-xs text-stone-500 tabular-nums">{i + 1}</span>
+                        <li class="flex items-center gap-3" data-avatar-host>
+                            <span class="w-4 shrink-0 text-right text-xs text-taupe-500 tabular-nums">{i + 1}</span>
                             <Avatar src={actor.image} discordId={actor.discordId} role={actor.role as Role | null} size="sm" />
                             <div class="flex min-w-0 flex-1 flex-col gap-1">
                                 <div class="flex items-baseline justify-between gap-2 text-sm">
-                                    <span class="truncate text-stone-200">{actor.name}</span>
-                                    <span class="font-medium text-stone-100 tabular-nums">{actor.count}</span>
+                                    <span class="truncate text-taupe-200">{actor.name}</span>
+                                    <span class="font-medium text-taupe-100 tabular-nums">{actor.count}</span>
                                 </div>
-                                {@render bar(actor.count, actorMax, "bg-green-500")}
+                                {@render bar(actor.count, actorMax, "bg-taupe-500")}
                                 {#if actor.topActions[0]}
-                                    <span class="truncate text-xs text-stone-500">{actionConfig(actor.topActions[0].action).label}</span>
+                                    <span class="truncate text-xs text-taupe-500">{actionConfig(actor.topActions[0].action).label}</span>
                                 {/if}
                             </div>
                         </li>
@@ -491,15 +585,26 @@
             <div class="min-h-48 flex-1">
                 {#if !loaded}
                     {@render areaSkeleton()}
+                {:else if joins && !sum(joins)}
+                    <EmptyState
+                        compact
+                        class="h-full"
+                        icon={SolarUsersGroupTwoRounded}
+                        title="No new users"
+                        text="Nobody joined in the last {JOIN_DAYS} days."
+                    />
                 {:else if joins}
+                    {const axis = $derived(countAxis(joins))}
                     <AreaChart
+                        yDomain={axis.yDomain}
                         data={joins}
                         x="date"
                         y="count"
-                        series={[{ key: "count", label: "Users", color: "var(--color-green-500)" }]}
+                        series={[{ key: "count", label: "Users", color: "var(--color-emerald-500)" }]}
                         props={{
                             area: { curve: curveMonotoneX, fillOpacity: 0.2, line: { curve: curveMonotoneX, strokeWidth: 2 } },
                             xAxis: { format: shortDate },
+                            yAxis: { ticks: axis.ticks, format: "integer" },
                             tooltip: { header: { format: shortDate } },
                         }}
                     />
@@ -515,15 +620,26 @@
             <div class="min-h-48 flex-1">
                 {#if !loaded}
                     {@render chartSkeleton(14)}
+                {:else if auditTrend && !sum(auditTrend)}
+                    <EmptyState
+                        compact
+                        class="h-full"
+                        icon={SolarHistory}
+                        title="No admin actions"
+                        text="Nothing was changed in the last {AUDIT_DAYS} days."
+                    />
                 {:else if auditTrend}
+                    {const axis = $derived(countAxis(auditTrend))}
                     <BarChart
+                        yDomain={axis.yDomain}
                         data={auditTrend}
                         x="date"
                         y="count"
-                        series={[{ key: "count", label: "Actions", color: "var(--color-blue-500)" }]}
+                        series={[{ key: "count", label: "Actions", color: "var(--color-sky-500)" }]}
                         props={{
                             bars: { radius: 3, rounded: "top" },
                             xAxis: { format: shortDate, ticks: auditTicks },
+                            yAxis: { ticks: axis.ticks, format: "integer" },
                             tooltip: { header: { format: shortDate } },
                         }}
                     />
@@ -544,17 +660,19 @@
                     {@render link("/admin/audit-log", "View all")}
                 {/snippet}
                 {#if recent.length === 0}
-                    {@render empty("Nothing logged yet")}
+                    <EmptyState compact icon={SolarHistory} title="Nothing logged yet" />
                 {:else}
-                    <ul class="flex flex-col divide-y divide-stone-800">
+                    <ul class="flex flex-col gap-1">
                         {#each recent as entry (entry.id)}
                             {const cfg = $derived(actionConfig(entry.action))}
                             {const text = $derived(recentResolver ? describeText(entry, recentResolver) : cfg.label)}
-                            <li class="flex items-start gap-2.5 py-2 first:pt-0 last:pb-0">
-                                <cfg.icon class={cn("mt-0.5 size-4 shrink-0", ICON_ACCENT[cfg.variant] ?? ICON_ACCENT.ghost)} />
+                            <li class="flex items-start gap-2.5 py-1.5">
+                                <cfg.icon class={cn("mt-0.5 size-4 shrink-0", VARIANT_TEXT[cfg.variant])} />
                                 <div class="flex min-w-0 flex-1 flex-col">
-                                    <span class="truncate text-sm text-stone-200" title={text}>{text.charAt(0).toUpperCase() + text.slice(1)}</span>
-                                    <span class="truncate text-xs text-stone-500" title={formatDateTime(entry.createdAt)}>
+                                    <span class="truncate text-sm text-taupe-200" data-tip={text}>
+                                        {text.charAt(0).toUpperCase() + text.slice(1)}
+                                    </span>
+                                    <span class="truncate text-xs text-taupe-500" data-tip={formatDateTime(entry.createdAt)}>
                                         {(recentResolver && actorOf(entry, recentResolver)?.name) ?? "System"} · {formatRelativeTime(entry.createdAt)}
                                     </span>
                                 </div>
@@ -565,4 +683,16 @@
             </Panel>
         {/if}
     </div>
+
+    <p class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-taupe-500" data-tip="Includes thumbnails">
+        <SolarGallery class="size-4" />
+        {#if storage === undefined}
+            <span class="h-3.5 w-52 skeleton"></span>
+        {:else if storage}
+            Community base photos: {fmt(storage.photos)}
+            {storage.photos === 1 ? "photo" : "photos"}, {formatBytes(storage.bytes)} used
+        {:else}
+            Community photo storage is unavailable
+        {/if}
+    </p>
 </div>

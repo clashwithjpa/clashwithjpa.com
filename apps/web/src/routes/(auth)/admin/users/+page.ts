@@ -1,14 +1,7 @@
-import { authClient, hasPermission } from "#lib/auth.js";
-import { error } from "@sveltejs/kit";
+import { requirePermission } from "#lib/guard.js";
 import type { PageLoad } from "./$types";
 
-export const load: PageLoad = async () => {
-    const session = await authClient.getSession();
-    const hasPerms = await hasPermission(session.data?.user?.id, "manage");
-
-    if (!session.data?.user || !hasPerms) {
-        throw error(401, "Unauthorized");
-    }
-
-    return { session };
+export const load: PageLoad = async ({ parent }) => {
+    await requirePermission(parent, "manage");
+    return { layout: "fill" as const };
 };

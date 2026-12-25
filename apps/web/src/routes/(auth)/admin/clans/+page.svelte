@@ -1,83 +1,67 @@
 <script lang="ts">
-    import ClanFormSidebar, { type ClanForm } from "#lib/components/ClanFormSidebar.svelte";
-    import Badge from "#lib/components/ui/Badge.svelte";
+    import ClanFormSidebar, { type Clan, type ClanPayload } from "#lib/components/ClanFormSidebar.svelte";
+    import SidePanel from "#lib/components/shell/SidePanel.svelte";
     import Button from "#lib/components/ui/Button.svelte";
-    import ConfirmationDialog from "#lib/components/ui/ConfirmationDialog.svelte";
-    import Icon from "#lib/components/ui/Icon.svelte";
+    import Dialog from "#lib/components/ui/Dialog.svelte";
+    import EmptyState from "#lib/components/ui/EmptyState.svelte";
     import Input from "#lib/components/ui/Input.svelte";
+    import ListHeader from "#lib/components/ui/ListHeader.svelte";
     import PageHeader from "#lib/components/ui/PageHeader.svelte";
+    import Select from "#lib/components/ui/Select.svelte";
     import Seo from "#lib/components/ui/Seo.svelte";
-    import { Sidebar, sidebarStore } from "#lib/components/ui/sidebar/index.js";
-    import Spinner from "#lib/components/ui/Spinner.svelte";
-    import DataTable from "#lib/components/ui/table/DataTable.svelte";
-    import type { TableColumn } from "#lib/components/ui/table/features.js";
     import { toast } from "#lib/toast.js";
-    import { errorMessage } from "#lib/utils.js";
+    import { cn, errorMessage } from "#lib/utils.js";
+    import { page } from "$app/state";
     import {
         createAdminClan,
         deleteAdminClan,
         getAdminClans,
         getCocClan,
         updateAdminClan,
-        type CreateAdminClanData,
-        type GetAdminClansResponse,
-        type GetCocClanResponse,
         type UpdateAdminClanData,
     } from "@repo/clashofclans-client";
-    import { renderSnippet } from "@tanstack/svelte-table";
-    import TablerPencil from "~icons/tabler/pencil";
-    import TablerPlus from "~icons/tabler/plus";
-    import TablerShield from "~icons/tabler/shield";
-    import TablerTrash from "~icons/tabler/trash";
+    import { onMount } from "svelte";
+    import SolarAdd from "~icons/solar/add-linear";
+    import SolarRefresh from "~icons/solar/refresh-linear";
+    import SolarShield from "~icons/solar/shield-bold-duotone";
+    import ClanRow, { DETAILS, MAX_MEMBERS, ROW, type LiveClan } from "./ClanRow.svelte";
 
-    type Clan = GetAdminClansResponse["data"]["clans"][number];
-    type LiveClan = GetCocClanResponse["data"]["clan"];
-    // A clan plus its live game data: undefined while loading, null when the CoC API had nothing.
-    type Row = Clan & { live: LiveClan | null | undefined };
+    type Sort = (a: Clan, b: Clan) => number;
 
-    const MAX_MEMBERS = 50;
-    const nf = new Intl.NumberFormat("en-US");
+    const clanName = (clan: Clan) => clan.cocClanName ?? clan.cocClanTag;
+    const highest =
+        (value: (clan: Clan) => number | null | undefined): Sort =>
+        (a, b) =>
+            (value(b) ?? -1) - (value(a) ?? -1);
+
+    const SORTS: { value: string; label: string; compare: Sort }[] = [
+        { value: "code", label: "Code A to Z", compare: (a, b) => a.cocClanCode.localeCompare(b.cocClanCode) },
+        { value: "name", label: "Name A to Z", compare: (a, b) => clanName(a).localeCompare(clanName(b)) },
+        { value: "open", label: "Most open spots", compare: highest((c) => live[c.cocClanTag] && MAX_MEMBERS - live[c.cocClanTag]!.members) },
+        // A league's id follows its rank in game.
+        { value: "league", label: "Highest league", compare: highest((c) => live[c.cocClanTag]?.warLeague?.id) },
+        { value: "level", label: "Highest level", compare: highest((c) => c.cocClanLevel) },
+    ];
 
     let clans = $state<Clan[]>([]);
     let loading = $state(true);
-    let saving = $state(false);
     let removing = $state<number | null>(null);
     let searchText = $state("");
-    let live = $state<Record<string, LiveClan | null>>({});
-    const rows = $derived<Row[]>(clans.map((c) => ({ ...c, live: live[c.cocClanTag] })));
+    let sort = $state("code");
+    let failed = $state(false);
+    let live = $state<Record<string, LiveClan>>({});
+    const shown = $derived.by(() => {
+        const query = searchText.trim().toLowerCase();
+        return clans
+            .filter((c) => `${c.cocClanName ?? ""} ${c.cocClanTag} ${c.cocClanCode}`.toLowerCase().includes(query))
+            .sort(SORTS.find((s) => s.value === sort)?.compare);
+    });
 
-    let clanSidebar: Sidebar | null = $state(null);
-    // null = adding; otherwise the id being edited.
-    let editingId = $state<number | null>(null);
-
-    function emptyForm(): ClanForm {
-        return {
-            cocClanCode: "",
-            cocClanName: "",
-            cocClanLevel: "",
-            cocClanTag: "",
-            discordClanRoleId: "",
-            discordClanChannelId: "",
-            discordMemberRoleId: "",
-            discordElderRoleId: "",
-            discordColeaderRoleId: "",
-            discordLeaderRoleId: "",
-            discordLeaderId: "",
-            attacksRequirement: 0,
-            donationsRequirement: 0,
-            clangamesRequirement: 0,
-        };
-    }
-
-    let form = $state<ClanForm>(emptyForm());
-    let savedForm = $state.raw<ClanForm>(emptyForm());
-    // An edited number input hands back a number, or null when emptied, so compare as text.
-    const hasChanges = $derived((Object.keys(savedForm) as (keyof ClanForm)[]).some((key) => String(form[key] ?? "") !== String(savedForm[key])));
-
-    function resetForm(next: ClanForm) {
-        form = next;
-        savedForm = { ...next };
-    }
+    let clanSidebar: SidePanel | null = $state(null);
+    let editing = $state.raw<Clan | null>(null);
+    let hasEdits = () => false;
+    let leaving = $state.raw<{ description: string; next: Clan | null } | null>(null);
+    let leaveOpen = $state(false);
 
     async function loadLive(tags: string[]) {
         await Promise.all(
@@ -92,375 +76,211 @@
         );
     }
 
-    const requirementColumn = (
-        key: "attacksRequirement" | "donationsRequirement" | "clangamesRequirement",
-        header: string,
-        icon: string,
-        size: number,
-    ) =>
-        ({
-            accessorKey: key,
-            header,
-            size,
-            cell: ({ row }) => renderSnippet(requirementCell, { icon, value: row.original[key] }),
-            meta: { filter: "number" },
-        }) satisfies TableColumn<Row>;
-
-    const columns: TableColumn<Row>[] = [
-        {
-            id: "clan",
-            accessorFn: (r) => r.cocClanName ?? "",
-            header: "Clan",
-            size: 210,
-            cell: ({ row }) => renderSnippet(clanCell, row.original),
-        },
-        {
-            accessorKey: "cocClanCode",
-            header: "Code",
-            size: 75,
-            cell: ({ row }) => renderSnippet(codeCell, row.original.cocClanCode),
-        },
-        {
-            accessorKey: "cocClanLevel",
-            header: "Level",
-            size: 90,
-            cell: ({ row }) => renderSnippet(levelCell, row.original.cocClanLevel),
-            meta: { filter: "number" },
-        },
-        {
-            id: "members",
-            accessorFn: (r) => r.live?.members ?? null,
-            header: "Members",
-            size: 155,
-            cell: ({ row }) => renderSnippet(membersCell, row.original.live),
-            meta: { filter: "number" },
-        },
-        {
-            id: "warLeague",
-            // Sorts by the league's id, which follows its rank in game.
-            accessorFn: (r) => r.live?.warLeague?.id ?? null,
-            header: "War league",
-            size: 150,
-            cell: ({ row }) => renderSnippet(leagueCell, row.original.live),
-        },
-        requirementColumn("attacksRequirement", "Attacks", "labels/attacks", 115),
-        requirementColumn("donationsRequirement", "Donations", "labels/donations", 125),
-        requirementColumn("clangamesRequirement", "Clan games", "labels/clan-games", 140),
-        {
-            id: "actions",
-            header: "",
-            size: 110,
-            enableSorting: false,
-            enableResizing: false,
-            cell: ({ row }) => renderSnippet(actionsCell, row.original),
-        },
-    ];
-
     async function load() {
         loading = true;
+        failed = false;
         try {
             const resp = await getAdminClans({});
             if (resp.data) {
                 clans = resp.data.data.clans;
                 loadLive(clans.map((c) => c.cocClanTag));
             } else {
-                toast.error("Failed to load clans");
+                failed = true;
+                toast.error("Failed to load clans", { description: errorMessage(resp.error) });
             }
         } catch (e) {
+            failed = true;
             toast.error("Failed to load clans", { description: errorMessage(e) });
         } finally {
             loading = false;
         }
     }
 
-    function openAdd() {
-        editingId = null;
-        resetForm(emptyForm());
-        clanSidebar?.open("add");
+    const panelKey = (clan: Clan | null) => (clan ? String(clan.id) : "add");
+
+    function show(clan: Clan | null) {
+        editing = clan;
+        clanSidebar?.open(panelKey(clan));
     }
 
-    function openEdit(clan: Clan) {
-        editingId = clan.id;
-        resetForm({
-            cocClanCode: clan.cocClanCode,
-            cocClanName: clan.cocClanName ?? "",
-            cocClanLevel: clan.cocClanLevel === null ? "" : String(clan.cocClanLevel),
-            cocClanTag: clan.cocClanTag,
-            discordClanRoleId: clan.discordClanRoleId,
-            discordClanChannelId: clan.discordClanChannelId,
-            discordMemberRoleId: clan.discordMemberRoleId,
-            discordElderRoleId: clan.discordElderRoleId,
-            discordColeaderRoleId: clan.discordColeaderRoleId,
-            discordLeaderRoleId: clan.discordLeaderRoleId,
-            discordLeaderId: clan.discordLeaderId,
-            attacksRequirement: clan.attacksRequirement,
-            donationsRequirement: clan.donationsRequirement,
-            clangamesRequirement: clan.clangamesRequirement,
-        });
-        clanSidebar?.open(String(clan.id));
-    }
-
-    function closeSidebar() {
-        clanSidebar?.close();
-        editingId = null;
-        resetForm(emptyForm());
-    }
-
-    function submit() {
-        if (editingId === null) createClanEntry();
-        else updateClanEntry(editingId);
-    }
-
-    function buildPayload(): CreateAdminClanData["body"] | null {
-        let tag = form.cocClanTag.trim().toUpperCase();
-        if (tag && !tag.startsWith("#")) tag = `#${tag}`;
-        const code = form.cocClanCode.trim();
-
-        if (!code || !tag || tag === "#") {
-            toast.error("Clan code and tag are required");
-            return null;
-        }
-
-        const requiredIds: [keyof ClanForm, string][] = [
-            ["discordClanRoleId", "Clan role"],
-            ["discordClanChannelId", "Clan channel"],
-            ["discordMemberRoleId", "Member role"],
-            ["discordElderRoleId", "Elder role"],
-            ["discordColeaderRoleId", "Co-leader role"],
-            ["discordLeaderRoleId", "Leader role"],
-            ["discordLeaderId", "Leader"],
-        ];
-        for (const [key, label] of requiredIds) {
-            if (!String(form[key]).trim()) {
-                toast.error(`${label} is required`);
-                return null;
-            }
-        }
-
-        const level = String(form.cocClanLevel ?? "").trim();
-        return {
-            cocClanCode: code,
-            cocClanTag: tag,
-            cocClanName: form.cocClanName.trim() || null,
-            cocClanLevel: level === "" ? null : Number(level),
-            discordClanRoleId: form.discordClanRoleId.trim(),
-            discordClanChannelId: form.discordClanChannelId.trim(),
-            discordMemberRoleId: form.discordMemberRoleId.trim(),
-            discordElderRoleId: form.discordElderRoleId.trim(),
-            discordColeaderRoleId: form.discordColeaderRoleId.trim(),
-            discordLeaderRoleId: form.discordLeaderRoleId.trim(),
-            discordLeaderId: form.discordLeaderId.trim(),
-            attacksRequirement: Number(form.attacksRequirement) || 0,
-            donationsRequirement: Number(form.donationsRequirement) || 0,
-            clangamesRequirement: Number(form.clangamesRequirement) || 0,
-        };
-    }
-
-    async function createClanEntry() {
-        const payload = buildPayload();
-        if (!payload) return;
-
-        saving = true;
-        try {
-            const resp = await createAdminClan({ body: payload });
-            if (resp.data) {
-                clans = [...clans, resp.data.data.clan].sort((a, b) => a.cocClanCode.localeCompare(b.cocClanCode));
-                loadLive([resp.data.data.clan.cocClanTag]);
-                toast.success(`Added ${resp.data.data.clan.cocClanName ?? resp.data.data.clan.cocClanTag}`);
-                closeSidebar();
-            } else {
-                toast.error(errorMessage(resp.error) ?? "Failed to add clan");
-            }
-        } catch (e) {
-            toast.error("Failed to add clan", { description: errorMessage(e) });
-        } finally {
-            saving = false;
-        }
-    }
-
-    async function updateClanEntry(id: number) {
-        const payload = buildPayload();
-        if (!payload) return;
-
-        const original = clans.find((c) => c.id === id);
-        const diff: UpdateAdminClanData["body"] = {};
-        if (original) {
-            for (const key of Object.keys(payload) as (keyof CreateAdminClanData["body"])[]) {
-                if (original[key as keyof Clan] !== payload[key]) (diff as Record<string, unknown>)[key] = payload[key];
-            }
-        }
-
-        if (original && Object.keys(diff).length === 0) {
-            toast("No changes to save");
+    function openClan(clan: Clan | null) {
+        if (clanSidebar?.isOpenFor(panelKey(clan))) return;
+        if (clanSidebar?.isOpenFor(panelKey(editing)) && hasEdits()) {
+            leaving = {
+                description: editing ? `Your edits to ${clanName(editing)} aren't saved.` : "The clan you're adding isn't saved.",
+                next: clan,
+            };
+            leaveOpen = true;
             return;
         }
+        show(clan);
+    }
 
-        const outgoing = original ? diff : payload;
-        saving = true;
+    async function createClan(payload: ClanPayload) {
         try {
-            const resp = await updateAdminClan({ path: { id }, body: outgoing });
-            if (resp.data) {
-                clans = clans.map((c) => (c.id === id ? resp.data.data.clan : c));
-                if (!(resp.data.data.clan.cocClanTag in live)) loadLive([resp.data.data.clan.cocClanTag]);
-                toast.success(`Updated ${resp.data.data.clan.cocClanName ?? resp.data.data.clan.cocClanTag}`);
-                closeSidebar();
-            } else {
-                toast.error(errorMessage(resp.error) ?? "Failed to update clan");
-            }
+            const resp = await createAdminClan({ body: payload });
+            if (!resp.data) return errorMessage(resp.error) ?? "Failed to add clan";
+            const { clan } = resp.data.data;
+            clans = [...clans, clan];
+            loadLive([clan.cocClanTag]);
+            clanSidebar?.close();
+            toast.success(`Added ${clan.cocClanName ?? clan.cocClanTag}`);
         } catch (e) {
-            toast.error("Failed to update clan", { description: errorMessage(e) });
-        } finally {
-            saving = false;
+            return errorMessage(e) ?? "Failed to add clan";
+        }
+    }
+
+    async function updateClan(original: Clan, payload: ClanPayload) {
+        const changes = Object.fromEntries(Object.entries(payload).filter(([key, value]) => original[key as keyof Clan] !== value)) as NonNullable<
+            UpdateAdminClanData["body"]
+        >;
+        if (Object.keys(changes).length === 0) {
+            toast(`Nothing changed for ${original.cocClanName ?? original.cocClanTag}`);
+            return;
+        }
+        try {
+            const resp = await updateAdminClan({ path: { id: original.id }, body: changes });
+            if (!resp.data) return errorMessage(resp.error) ?? "Failed to update clan";
+            const { clan } = resp.data.data;
+            clans = clans.map((c) => (c.id === original.id ? clan : c));
+            if (!(clan.cocClanTag in live)) loadLive([clan.cocClanTag]);
+            if (clanSidebar?.isOpenFor(String(original.id))) clanSidebar.close();
+            toast.success(`Updated ${clan.cocClanName ?? clan.cocClanTag}`);
+        } catch (e) {
+            return errorMessage(e) ?? "Failed to update clan";
         }
     }
 
     async function removeClan(clan: Clan) {
+        const name = clan.cocClanName ?? clan.cocClanTag;
         removing = clan.id;
         try {
             const resp = await deleteAdminClan({ path: { id: clan.id } });
             if (resp.data) {
                 clans = clans.filter((c) => c.id !== clan.id);
-                toast.success("Clan removed");
+                if (clanSidebar?.isOpenFor(String(clan.id))) clanSidebar.close();
+                toast.success(`${name} removed`);
             } else {
-                toast.error(errorMessage(resp.error) ?? "Failed to remove clan");
+                toast.error(`Couldn't remove ${name}`, { description: errorMessage(resp.error) });
             }
         } catch (e) {
-            toast.error("Failed to remove clan", { description: errorMessage(e) });
+            toast.error(`Couldn't remove ${name}`, { description: errorMessage(e) });
         } finally {
             removing = null;
         }
     }
 
-    load();
+    onMount(async () => {
+        await load();
+        const wanted = page.url.searchParams.get("clan");
+        const clan = wanted && clans.find((c) => c.cocClanTag.toUpperCase() === `#${wanted}`.toUpperCase());
+        if (clan) openClan(clan);
+    });
 </script>
 
 <Seo title="Clans" description="Manage JPA clans" />
 
-{#snippet clanCell(row: Row)}
-    <div class="flex min-w-0 items-center gap-3">
-        <div class="grid size-9 shrink-0 place-items-center">
-            {#if row.live?.badgeUrls}
-                <img src={row.live.badgeUrls.small} alt="" class="size-9 object-contain" loading="lazy" />
-            {:else if row.live === undefined}
-                <div class="size-7 skeleton rounded-md"></div>
-            {:else}
-                <TablerShield class="size-7 text-stone-600" />
-            {/if}
+{#snippet rowSkeleton(i: number)}
+    <div class={ROW}>
+        <div class="flex items-center gap-3">
+            <div class="grid size-9 shrink-0 place-items-center"><div class="size-8 skeleton rounded-xl"></div></div>
+            <div class="flex flex-col">
+                <div class="flex h-5 items-center"><div class="h-3.5 skeleton" style:width="{5 + ((i * 3) % 4)}rem"></div></div>
+                <div class="flex h-4 items-center"><div class="h-3 w-28 skeleton"></div></div>
+            </div>
         </div>
-        <div class="flex min-w-0 flex-col">
-            <span class="truncate text-sm font-medium text-stone-200">{row.cocClanName ?? "Unnamed clan"}</span>
-            <span class="truncate font-mono text-xs text-stone-400">{row.cocClanTag}</span>
+        <div class="flex flex-col gap-1.5">
+            <div class="flex h-4 items-center"><div class="h-3 w-10 skeleton"></div></div>
+            <div class="h-1 w-full skeleton rounded-full"></div>
+        </div>
+        <div class={DETAILS}>
+            <div class="h-3 w-20 skeleton"></div>
+            <div class="h-3 w-10 skeleton"></div>
+            <div class="h-3 w-14 skeleton"></div>
+            <div class="h-3 w-14 skeleton"></div>
         </div>
     </div>
 {/snippet}
 
-{#snippet codeCell(code: string)}
-    <span class="rounded-md border border-stone-700/50 bg-stone-900 px-1.5 py-0.5 font-mono text-xs font-semibold text-stone-300">{code}</span>
-{/snippet}
-
-{#snippet levelCell(level: number | null)}
-    {#if level === null}
-        <span class="text-sm text-stone-500">—</span>
-    {:else}
-        <Badge variant="yellow" content={`Lv ${level}`} class="font-bold" />
-    {/if}
-{/snippet}
-
-{#snippet membersCell(info: LiveClan | null | undefined)}
-    {#if info}
-        {const full = $derived(info.members >= MAX_MEMBERS)}
-        <div class="flex w-full min-w-0 flex-col gap-1.5">
-            <div class="flex items-baseline justify-between gap-2 text-xs">
-                <span class="text-stone-200 tabular-nums">
-                    <span class="font-semibold">{info.members}</span><span class="text-stone-500"> / {MAX_MEMBERS}</span>
-                </span>
-                <span class={full ? "text-stone-500" : "text-green-400"}>{full ? "Full" : `${MAX_MEMBERS - info.members} open`}</span>
-            </div>
-            <div class="h-1.5 w-full overflow-hidden rounded-full bg-stone-800">
-                <div
-                    class="h-full rounded-full {full ? 'bg-stone-500' : 'bg-green-500'}"
-                    style="width: {(Math.min(info.members, MAX_MEMBERS) / MAX_MEMBERS) * 100}%"
-                ></div>
-            </div>
-        </div>
-    {:else if info === undefined}
-        <div class="flex w-full flex-col gap-1.5">
-            <div class="h-3 w-16 skeleton rounded"></div>
-            <div class="h-1.5 w-full skeleton rounded-full"></div>
-        </div>
-    {:else}
-        <span class="text-sm text-stone-500">—</span>
-    {/if}
-{/snippet}
-
-{#snippet leagueCell(info: LiveClan | null | undefined)}
-    {#if info?.warLeague}
-        <div class="flex min-w-0 items-center gap-2">
-            <Icon name="labels/clan-war-league" class="size-5 shrink-0" />
-            <span class="truncate text-sm text-stone-200">{info.warLeague.name.replace(/ League/, "")}</span>
-        </div>
-    {:else if info === undefined}
-        <div class="h-3 w-20 skeleton rounded"></div>
-    {:else}
-        <span class="text-sm text-stone-500">—</span>
-    {/if}
-{/snippet}
-
-{#snippet requirementCell({ icon, value }: { icon: string; value: number })}
-    <div class="flex items-center gap-2">
-        <Icon name={icon} class="size-5 shrink-0" />
-        <span class="text-sm font-medium text-stone-200 tabular-nums">{nf.format(value)}</span>
-    </div>
-{/snippet}
-
-{#snippet actionsCell(row: Row)}
-    <div class="flex items-center justify-center gap-2">
-        <Button size="icon" variant="base" tooltip="Edit clan" tooltipPlacement="bottom" onclick={() => openEdit(row)} disabled={removing === row.id}>
-            <TablerPencil />
-        </Button>
-        <ConfirmationDialog
-            title="Remove Clan"
-            description={`Remove ${row.cocClanName ?? row.cocClanTag} (${row.cocClanTag})? This cannot be undone.`}
-            confirmText="Remove"
-            onConfirm={() => removeClan(row)}
-        >
-            <Button size="icon" variant="danger" tooltip="Remove clan" tooltipPlacement="bottom" disabled={removing === row.id}>
-                {#if removing === row.id}
-                    <Spinner />
-                {:else}
-                    <TablerTrash />
-                {/if}
+<div class="flex size-full flex-col">
+    <PageHeader title="Clans" subtitleLoading={loading} subtitle="{clans.length} clan{clans.length === 1 ? '' : 's'}" class="p-4 pb-3 lg:p-6 lg:pb-3">
+        {#snippet actions()}
+            <Input
+                type="search"
+                placeholder="Search"
+                aria-label="Search by clan name, tag or code"
+                bind:value={searchText}
+                class="min-w-28 flex-1 @4xl:max-w-80"
+            />
+            <Select aria-label="Sort by" options={SORTS} bind:value={sort} class="w-40 shrink-0 @lg:w-44" />
+            <Button variant="success" class="px-2.5 @lg:px-4" aria-label="Add clan" onclick={() => openClan(null)} disabled={loading}>
+                <SolarAdd class="size-5" /><span class="hidden @lg:inline">Add clan</span>
             </Button>
-        </ConfirmationDialog>
-    </div>
-{/snippet}
+        {/snippet}
+    </PageHeader>
 
-<div class="relative flex size-full flex-col gap-4 overflow-hidden">
-    <div class="px-4 pt-4">
-        <PageHeader title="Clans" subtitleLoading={loading} subtitle="{clans.length} clan{clans.length === 1 ? '' : 's'}">
-            {#snippet actions()}
-                <Input placeholder="Search by clan name, tag, or code..." bind:value={searchText} class="min-w-36 flex-1 @4xl:max-w-80" />
-                <Button onclick={openAdd} class="shrink-0" disabled={loading} tooltip="Add a new clan" tooltipPlacement="bottom">
-                    <TablerPlus class="size-5 shrink-0" />
-                </Button>
-            {/snippet}
-        </PageHeader>
-    </div>
-
-    <div class="min-h-0 flex-1">
-        <DataTable
-            data={rows}
-            {columns}
-            getRowId={(r) => String(r.id)}
-            {loading}
-            search={searchText}
-            searchText={(r) => `${r.cocClanName ?? ""} ${r.cocClanTag} ${r.cocClanCode}`}
-            emptyText={clans.length ? "No clans match your search" : "No clans yet. Add one to get started."}
-            rowClass={(r) => sidebarStore.isOpen && editingId === r.id && "*:bg-stone-800/60"}
-        />
+    <div class="flex min-h-0 flex-1 scroll-pt-12 flex-col overflow-y-auto px-4 pb-4 [--bar-end:1.25rem] lg:px-6 lg:pb-6">
+        {#if loading || shown.length > 0}
+            <div class="@container shrink-0 rounded-3xl bg-taupe-900 p-1.5" aria-busy={loading}>
+                <ListHeader row={ROW} class="hidden @4xl:block">
+                    <span>Clan</span>
+                    <span>Members</span>
+                    <span>War league</span>
+                    <span>Attacks</span>
+                    <span>Donations</span>
+                    <span>Clan games</span>
+                </ListHeader>
+                {#if loading}
+                    {#each { length: 10 }, i (i)}{@render rowSkeleton(i)}{/each}
+                {:else}
+                    <ul aria-label="Clans">
+                        {#each shown as clan (clan.id)}
+                            <ClanRow
+                                {clan}
+                                live={live[clan.cocClanTag]}
+                                selected={!!clanSidebar?.isOpenFor(String(clan.id))}
+                                removing={removing === clan.id}
+                                onOpen={() => openClan(clan)}
+                                onRemove={() => removeClan(clan)}
+                            />
+                        {/each}
+                    </ul>
+                {/if}
+            </div>
+        {:else if failed}
+            <EmptyState role="alert" tone="red" icon={SolarShield} title="Couldn't load the clans">
+                <Button onclick={load}><SolarRefresh class="size-4.5" />Try again</Button>
+            </EmptyState>
+        {:else if clans.length}
+            <EmptyState icon={SolarShield} title="No clans match"><Button onclick={() => (searchText = "")}>Clear search</Button></EmptyState>
+        {:else}
+            <EmptyState icon={SolarShield} title="No clans yet">
+                <Button variant="success" onclick={() => openClan(null)}><SolarAdd class="size-5" />Add clan</Button>
+            </EmptyState>
+        {/if}
     </div>
 </div>
 
-<Sidebar bind:this={clanSidebar}>
-    <ClanFormSidebar {editingId} bind:form {hasChanges} {saving} onSubmit={submit} onCancel={closeSidebar} />
-</Sidebar>
+<SidePanel
+    bind:this={clanSidebar}
+    title={editing ? "Edit clan" : "Add clan"}
+    description={editing ? (editing.cocClanName ?? editing.cocClanTag) : "Its Discord links and what members have to do."}
+>
+    <ClanFormSidebar
+        onOpen={(check) => (hasEdits = check)}
+        clan={editing}
+        onSubmit={(payload) => (editing ? updateClan(editing, payload) : createClan(payload))}
+        onCancel={() => clanSidebar?.close()}
+    />
+</SidePanel>
+
+<Dialog
+    bind:open={leaveOpen}
+    title="Discard changes?"
+    description={leaving?.description}
+    confirmText="Discard"
+    cancelText="Keep editing"
+    tone="danger"
+    alert
+    onConfirm={() => leaving && show(leaving.next)}
+/>

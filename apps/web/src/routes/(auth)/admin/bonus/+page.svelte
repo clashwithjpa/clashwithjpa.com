@@ -1,34 +1,34 @@
 <script lang="ts">
-    /* oxlint-disable typescript/no-explicit-any */
-    import CocAccountSidebar from "#lib/components/CocAccountSidebar.svelte";
+    import CocAccountPanel from "#lib/components/CocAccountPanel.svelte";
     import BonusSeasonsCell from "#lib/components/grid/BonusSeasonsCell.svelte";
     import ClanCell from "#lib/components/grid/ClanCell.svelte";
-    import CwlAccountCell from "#lib/components/grid/CwlAccountCell.svelte";
+    import CocAccountCell from "#lib/components/grid/CocAccountCell.svelte";
     import CwlAttacksCell from "#lib/components/grid/CwlAttacksCell.svelte";
-    import CwlDiscordCell from "#lib/components/grid/CwlDiscordCell.svelte";
     import CwlFlagsCell from "#lib/components/grid/CwlFlagsCell.svelte";
     import CwlNicknameCell from "#lib/components/grid/CwlNicknameCell.svelte";
     import CwlStarsCell from "#lib/components/grid/CwlStarsCell.svelte";
-    import Badge from "#lib/components/ui/Badge.svelte";
-    import Button from "#lib/components/ui/Button.svelte";
+    import FilterChip from "#lib/components/grid/FilterChip.svelte";
+    import FilterChips from "#lib/components/grid/FilterChips.svelte";
+    import UserCell from "#lib/components/grid/UserCell.svelte";
+    import ActionMenu from "#lib/components/ui/ActionMenu.svelte";
     import Input from "#lib/components/ui/Input.svelte";
     import PageHeader from "#lib/components/ui/PageHeader.svelte";
     import Select, { type Option } from "#lib/components/ui/Select.svelte";
     import Seo from "#lib/components/ui/Seo.svelte";
-    import { Sidebar } from "#lib/components/ui/sidebar/index.js";
     import Spinner from "#lib/components/ui/Spinner.svelte";
     import DataTable from "#lib/components/ui/table/DataTable.svelte";
     import type { TableColumn } from "#lib/components/ui/table/features.js";
+    import { TONE_TEXT } from "#lib/components/ui/tones.js";
     import { loadGuildNicknames } from "#lib/discordNicknames.js";
     import { toast } from "#lib/toast.js";
-    import { formatRelativeTime } from "#lib/utils.js";
+    import { errorMessage, formatRelativeTime } from "#lib/utils.js";
+    import { normalizeTag } from "#lib/utils/game.js";
     import {
         assignCwlApplication,
         getBonusData,
         getBonusLedger,
         getCwlSeasons,
         getCwlStats,
-        getJpaClans,
         getJpaCwlClans,
         setUserSeasonBonus,
         updateCocAccountStats,
@@ -37,16 +37,16 @@
         type GetCwlStatsResponse,
     } from "@repo/clashofclans-client";
     import { renderComponent, renderSnippet, type SortingState } from "@tanstack/svelte-table";
-    import TablerCircleCheck from "~icons/tabler/circle-check";
-    import TablerCircleX from "~icons/tabler/circle-x";
-    import TablerDownload from "~icons/tabler/download";
-    import TablerShield from "~icons/tabler/shield";
+    import SolarCheckCircle from "~icons/solar/check-circle-bold-duotone";
+    import SolarCloseCircle from "~icons/solar/close-circle-bold-duotone";
+    import SolarDownloadMinimalistic from "~icons/solar/download-minimalistic-bold-duotone";
+    import SolarMedal from "~icons/solar/medal-ribbon-star-bold-duotone";
+    import SolarShield from "~icons/solar/shield-bold-duotone";
 
     type BonusRow = GetBonusDataResponse["data"]["rows"][number] & { discordNickname?: string };
     type Season = GetCwlSeasonsResponse["data"]["seasons"][number];
     type CwlStat = GetCwlStatsResponse["data"]["stats"][number];
     type CwlClanRecord = GetCwlStatsResponse["data"]["clans"][number];
-    // A bonus belongs to the Discord user, so it's shared across all of their accounts.
     type Row = BonusRow & {
         bonusSeasonIds: number[];
         cwlAttacks?: number;
@@ -148,72 +148,18 @@
         return { eligible, notEligible: inClan.length - eligible };
     });
 
-    let scrollEl = $state<HTMLDivElement | null>(null);
-
-    // Suppress the click that fires at the end of a drag-scroll so badges don't toggle.
-    $effect(() => {
-        const el = scrollEl;
-        if (!el) return;
-        function suppressClick(e: MouseEvent) {
-            if (hasDragged) {
-                e.stopPropagation();
-                e.preventDefault();
-                hasDragged = false;
-            }
-        }
-        el.addEventListener("click", suppressClick, { capture: true });
-        return () => el.removeEventListener("click", suppressClick, { capture: true });
-    });
-
-    let isDragging = $state(false);
-    let hasDragged = false;
-    let dragStartX = 0;
-    let dragScrollLeft = 0;
-    let dragCursorStyle: HTMLStyleElement | null = null;
-
-    function onDragStart(e: MouseEvent) {
-        if (!scrollEl) return;
-        isDragging = true;
-        hasDragged = false;
-        dragStartX = e.pageX - scrollEl.offsetLeft;
-        dragScrollLeft = scrollEl.scrollLeft;
-        dragCursorStyle = document.createElement("style");
-        dragCursorStyle.textContent = "* { cursor: grabbing !important; }";
-        document.head.appendChild(dragCursorStyle);
-        document.addEventListener("mousemove", onDragMove);
-        document.addEventListener("mouseup", onDragEnd);
-    }
-
-    function onDragMove(e: MouseEvent) {
-        if (!isDragging || !scrollEl) return;
-        e.preventDefault();
-        const dx = e.pageX - scrollEl.offsetLeft - dragStartX;
-        if (Math.abs(dx) > 4) hasDragged = true;
-        scrollEl.scrollLeft = dragScrollLeft - dx;
-    }
-
-    function onDragEnd() {
-        isDragging = false;
-        dragCursorStyle?.remove();
-        dragCursorStyle = null;
-        document.removeEventListener("mousemove", onDragMove);
-        document.removeEventListener("mouseup", onDragEnd);
-    }
-
-    let clanNameByTag = $state<Record<string, string>>({});
-    let cwlClanOptions = $state<Option[]>([{ label: "Unassigned", value: "" }]);
+    let homeClans = $derived(new Map(rows.filter((r) => r.clanName).map((r) => [normalizeTag(r.cocAccountClan), r])));
+    let cwlClanOptions = $state<Option[]>([{ label: "Unassigned", value: "", tone: "amber" }]);
     let cwlClanNameByTag = $state<Record<string, string>>({});
+    let cwlClanBadgeByTag = $state<Record<string, string | null>>({});
 
-    let accountSidebar: Sidebar | null = $state(null);
-    let selectedAccount = $state<Record<string, unknown> | null>(null);
-    function openAccountSidebar(account: Row) {
-        selectedAccount = account;
-        accountSidebar?.open(String(account.cocAccountId));
-    }
-
-    const normalizeTag = (tag: string | null | undefined) => (tag ?? "").trim().toUpperCase();
+    let accountPanel = $state<CocAccountPanel>();
+    const openAccount = (row: Row) => accountPanel?.open({ ...row, id: row.cocAccountId, name: row.cocAccountName });
 
     type StatField = "totalDonated" | "totalReceived";
+
+    const clanName = (tag: string) => cwlClanNameByTag[normalizeTag(tag)] ?? tag;
+    const cwlClanBadge = (tag: string) => cwlClanBadgeByTag[normalizeTag(tag)];
 
     function clanLabel(clanTag: string | null | undefined): string {
         if (!clanTag) return "Unassigned";
@@ -230,7 +176,7 @@
             r.discordNickname,
             r.cocAccountName,
             r.cocAccountTag,
-            clanNameByTag[normalizeTag(r.cocAccountClan)],
+            r.clanName,
             r.cocAccountClan,
             r.preferenceNum,
             clanLabel(r.assignedTo),
@@ -253,33 +199,19 @@
         rows = rows.map((r) => (match(r) ? { ...r, ...patch(r) } : r));
     }
 
-    async function loadClans() {
-        try {
-            const resp = await getJpaClans({});
-            if (resp.data) {
-                clanNameByTag = Object.fromEntries(
-                    Object.values(resp.data.data.clans).map((c) => [normalizeTag(c.clanTag), c.clanName ?? c.clanTag]),
-                );
-            }
-        } catch {
-            // Clan cells fall back to showing the raw tag.
-        }
-    }
-
     async function loadCwlClans() {
         try {
             const resp = await getJpaCwlClans({});
             if (resp.data) {
                 const clans = Object.values(resp.data.data.clans);
                 cwlClanOptions = [
-                    { label: "Unassigned", value: "" },
-                    ...clans.map((c) => ({ label: `${c.clanName} (${c.clanTag})`, value: c.clanTag })),
+                    { label: "Unassigned", value: "", tone: "amber" },
+                    ...clans.map((c) => ({ label: `${c.clanName} (${c.clanTag})`, value: c.clanTag, icon: c.clanBadge ?? SolarShield })),
                 ];
                 cwlClanNameByTag = Object.fromEntries(clans.map((c) => [normalizeTag(c.clanTag), c.clanName]));
+                cwlClanBadgeByTag = Object.fromEntries(clans.map((c) => [normalizeTag(c.clanTag), c.clanBadge]));
             }
-        } catch {
-            // Assigned-clan editor still works without resolved names.
-        }
+        } catch {}
     }
 
     async function load(seasonId?: number) {
@@ -287,7 +219,7 @@
         try {
             const [bd, bl, ss] = await Promise.all([getBonusData({ query: { seasonId } }), getBonusLedger({}), getCwlSeasons({})]);
             if (!bd.data) {
-                toast.error("Failed to load bonus data");
+                toast.error("Failed to load bonus data", { description: errorMessage(bd.error) });
                 return;
             }
             seasons = ss.data ? ss.data.data.seasons : [];
@@ -341,7 +273,7 @@
     }
 
     function applyCwlStats(stats: CwlStat[], clans: CwlClanRecord[]) {
-        const byTag = new Map(stats.map((s) => [s.tag.toUpperCase(), s]));
+        const byTag = new Map(stats.map((s) => [normalizeTag(s.tag), s]));
         const records = new Map(clans.map((c) => [normalizeTag(c.tag), c]));
         cwlRecords = records;
         rows = rows.map((r) => {
@@ -372,6 +304,10 @@
     }
 
     let fetchingCwl = $state(false);
+    let summary = $derived(
+        `${displayedCount !== total ? `${displayedCount} of ` : ""}${total} entr${total === 1 ? "y" : "ies"}` +
+            (fetchingCwl ? ", fetching attacks…" : cwlFetchedAt ? `, attacks from ${formatRelativeTime(new Date(cwlFetchedAt))}` : ""),
+    );
     let cwlLoadId = 0;
 
     // The cache is written even if the page was left or the season changed. The rows only take it if they're still on that season.
@@ -381,7 +317,7 @@
         fetchingCwl = true;
         try {
             const resp = await getCwlStats({ query: { seasonId: seasonId ?? undefined } });
-            if (!resp.data) throw new Error();
+            if (!resp.data) throw new Error(errorMessage(resp.error));
             const fetchedAt = Date.now();
             try {
                 sessionStorage.setItem(
@@ -412,24 +348,27 @@
         );
         try {
             const resp = await assignCwlApplication({ path: { id: row.id }, body: { clanTag: clanTag || null } });
-            if (!resp.data) throw new Error();
+            if (!resp.data) throw new Error(errorMessage(resp.error));
             patchRows(
                 (r) => r.id === row.id,
                 () => ({ assignedTo: resp.data.data.application.assignedTo ?? null }),
             );
-            toast.success(clanTag ? `Bonus clan set to ${clanLabel(clanTag)}` : "Bonus clan cleared");
+            const before = previous ? `Was in ${clanName(previous)}` : undefined;
+            toast.success(clanTag ? `${row.cocAccountName} assigned to ${clanName(clanTag)}` : `${row.cocAccountName} is unassigned`, {
+                description: before,
+            });
         } catch (error) {
             patchRows(
                 (r) => r.id === row.id,
                 () => ({ assignedTo: previous }),
             );
-            toast.error("Failed to update bonus clan", { description: error instanceof Error ? error.message : undefined });
+            toast.error(`Couldn't move ${row.cocAccountName}`, { description: errorMessage(error) });
         }
     }
 
     async function saveStat(row: Row, field: StatField, label: string, n: number) {
         if (!Number.isInteger(n) || n < 0) {
-            toast.error(`${label} must be a non-negative whole number`);
+            toast.error(`${label} has to be a whole number, 0 or more`, { description: `Nothing changed for ${row.cocAccountName}` });
             return;
         }
         const previous = row[field];
@@ -437,12 +376,14 @@
         patchRows(sameAccount, () => ({ [field]: n }));
         try {
             const resp = await updateCocAccountStats({ path: { id: row.cocAccountId }, body: { [field]: n } });
-            if (!resp.data) throw new Error();
+            if (!resp.data) throw new Error(errorMessage(resp.error));
             patchRows(sameAccount, () => ({ [field]: (resp.data.data.account as Record<string, unknown>)[field] as number }));
-            toast.success(`${label} updated for ${row.cocAccountName}`);
+            toast.success(`${row.cocAccountName}: ${label.toLowerCase()} set to ${n.toLocaleString()}`, {
+                description: previous != null ? `Was ${previous.toLocaleString()}` : undefined,
+            });
         } catch (error) {
             patchRows(sameAccount, () => ({ [field]: previous }));
-            toast.error(`Failed to update ${label.toLowerCase()}`, { description: error instanceof Error ? error.message : undefined });
+            toast.error(`Couldn't change ${label.toLowerCase()} for ${row.cocAccountName}`, { description: errorMessage(error) });
         }
     }
 
@@ -473,7 +414,7 @@
                 ...rows.map((r) =>
                     [
                         ...CSV_COLUMNS.map((c) => {
-                            if (c.field === "cocAccountClan") return csvCell(clanNameByTag[normalizeTag(r.cocAccountClan)] ?? r.cocAccountClan ?? "");
+                            if (c.field === "cocAccountClan") return csvCell(r.clanName ?? r.cocAccountClan ?? "");
                             if (c.field === "assignedTo")
                                 return csvCell(r.assignedTo ? (cwlClanNameByTag[normalizeTag(r.assignedTo)] ?? r.assignedTo) : "");
                             return csvCell(r[c.field]);
@@ -501,6 +442,7 @@
 
     async function toggleBonus(data: Row, seasonId: number, selected: boolean) {
         const discordUserId = data.discordUserId;
+        const seasonName = seasons.find((s) => s.id === seasonId)?.name ?? "Season";
         const apply = (sel: boolean) =>
             patchRows(
                 (r) => r.discordUserId === discordUserId,
@@ -509,11 +451,13 @@
         apply(selected);
         try {
             const resp = await setUserSeasonBonus({ body: { discordUserId, seasonId, cocAccountTag: data.cocAccountTag, selected } });
-            if (!resp.data) throw new Error();
-            toast.success(`Bonus ${selected ? "awarded to" : "removed from"} ${data.discordUsername}`);
+            if (!resp.data) throw new Error(errorMessage(resp.error));
+            toast.success(`${seasonName} bonus ${selected ? "given to" : "taken from"} ${data.discordUsername}`, {
+                description: `For ${data.cocAccountName}`,
+            });
         } catch (error) {
             apply(!selected);
-            toast.error("Failed to update bonus", { description: error instanceof Error ? error.message : undefined });
+            toast.error(`Couldn't change the ${seasonName} bonus for ${data.discordUsername}`, { description: errorMessage(error) });
         }
     }
 
@@ -551,7 +495,8 @@
             accessorKey: "discordUsername",
             header: "Discord",
             size: 220,
-            cell: ({ row }) => renderComponent(CwlDiscordCell, { app: row.original }),
+            cell: ({ row: { original: r } }) =>
+                renderComponent(UserCell, { name: r.discordUsername, image: r.image, discordId: r.discordUserId, role: r.ownerRole }),
         },
         {
             accessorKey: "discordNickname",
@@ -562,45 +507,58 @@
         },
         {
             accessorKey: "cocAccountName",
-            header: "COC Account",
-            size: 260,
+            header: "Account",
+            size: 300,
             cell: ({ row }) =>
-                renderComponent(CwlAccountCell, {
+                renderComponent(CocAccountCell, {
                     account: row.original,
                     eligible: isEligible(row.original),
-                    onOpen: () => openAccountSidebar(row.original),
+                    onOpen: () => openAccount(row.original),
                 }),
         },
         {
             accessorKey: "cocAccountClan",
             header: "Clan",
-            size: 170,
-            cell: ({ getValue }) => renderComponent(ClanCell, { tag: getValue(), name: clanNameByTag[normalizeTag(getValue())] ?? null }),
+            size: 190,
+            cell: ({ row: { original: r } }) => renderComponent(ClanCell, { tag: r.cocAccountClan, name: r.clanName, badge: r.clanBadge }),
             meta: {
                 filter: "set",
                 filterLabel: (tag) => {
                     if (!tag) return "No clan";
-                    const name = clanNameByTag[normalizeTag(tag)];
+                    const name = homeClans.get(normalizeTag(tag))?.clanName;
                     // Some accounts store the clan name instead of its tag.
                     return name ? `${name} (${tag})` : tag;
                 },
+                filterImage: (tag) => homeClans.get(normalizeTag(tag))?.clanBadge,
             },
         },
         { accessorKey: "preferenceNum", header: "Pref.", size: 90, meta: { filter: "number" } },
         {
             id: "assignedTo",
             accessorFn: (r) => r.assignedTo ?? "",
-            header: "Assigned Clan",
-            size: 190,
+            header: "Assigned clan",
+            size: 200,
             cell: ({ getValue }) =>
-                renderComponent(ClanCell, { tag: getValue(), name: getValue() ? (cwlClanNameByTag[normalizeTag(getValue())] ?? null) : null }),
-            meta: { filter: "set", filterLabel: clanLabel, edit: { type: "select", options: () => cwlClanOptions, commit: assign } },
+                renderComponent(ClanCell, {
+                    tag: getValue(),
+                    name: cwlClanNameByTag[normalizeTag(getValue())] ?? null,
+                    badge: cwlClanBadge(getValue()),
+                    empty: "Unassigned",
+                    emptyTone: "amber",
+                    copyable: false,
+                }),
+            meta: {
+                filter: "set",
+                filterLabel: clanLabel,
+                filterImage: cwlClanBadge,
+                edit: { type: "select", options: () => cwlClanOptions, commit: assign },
+            },
         },
-        statColumn("totalDonated", "Total Donated", 140),
-        statColumn("totalReceived", "Total Received", 140),
+        statColumn("totalDonated", "Donated", 140),
+        statColumn("totalReceived", "Received", 140),
         {
             accessorKey: "cwlAttacks",
-            header: "CWL Attacks",
+            header: "CWL attacks",
             size: 130,
             sortUndefined: "last",
             cell: ({ row }) => renderComponent(CwlAttacksCell, { attacks: row.original.cwlAttacks, loading: fetchingCwl }),
@@ -608,7 +566,7 @@
         },
         {
             accessorKey: "cwlStars",
-            header: "CWL Stars",
+            header: "CWL stars",
             size: 120,
             sortUndefined: "last",
             cell: ({ row }) =>
@@ -629,6 +587,7 @@
                 renderComponent(CwlFlagsCell, {
                     topDonorOf: topDonorIds.has(row.original.id) && row.original.assignedTo ? bonusCount(row.original.assignedTo) : 0,
                     b2b: b2bCount(row.original),
+                    strikes: row.original.strikes,
                     missed: row.original.cwlMissed ?? 0,
                     zeroStars: row.original.cwlZeroStars ?? 0,
                     starSteals: row.original.cwlStealRounds?.length ?? 0,
@@ -638,7 +597,7 @@
         },
         {
             id: "pastBonuses",
-            header: "Past Bonuses",
+            header: "Past bonuses",
             size: seasonsWidth(pastSeasons.slice(0, PAST_SEASON_LIMIT)) + (pastSeasons.length > PAST_SEASON_LIMIT ? 90 : 0),
             enableSorting: false,
             cell: ({ row }) =>
@@ -652,7 +611,6 @@
     ]);
 
     load();
-    loadClans();
     loadCwlClans();
 </script>
 
@@ -668,33 +626,19 @@
 
 <Seo title="CWL Bonus" description="Assign CWL bonuses and review linked account stats." />
 
-<div class="relative flex size-full flex-col gap-4 overflow-hidden">
-    <div class="flex flex-col gap-4 px-4 pt-4">
+<div class="flex size-full flex-col">
+    <div class="flex flex-col gap-3 p-4 pb-3 lg:p-6 lg:pb-4">
         <PageHeader title="CWL Bonus" subtitleLoading={loading}>
             {#snippet subtitle()}
-                {#if !loading}
-                    {#if currentSeasonName}<span class="font-medium text-stone-300">{currentSeasonName}</span> ·
-                    {/if}
-                    {#if searchText.trim() || activeFilters || clanFilter || eligibleFilter !== null}{displayedCount} of {total}{:else}{total}{/if} entr{total ===
-                    1
-                        ? "y"
-                        : "ies"}
-                    {#if activeFilters}
-                        ·
-                        <button
-                            type="button"
-                            class="cursor-pointer text-stone-300 underline-offset-2 hover:text-stone-50 hover:underline"
-                            onclick={() => dataTable?.clearFilters()}
-                        >
-                            Clear {activeFilters} filter{activeFilters === 1 ? "" : "s"}
-                        </button>
-                    {/if}
-                    ·
-                    {#if fetchingCwl}
-                        fetching attacks…
-                    {:else if cwlFetchedAt}
-                        attacks from {formatRelativeTime(new Date(cwlFetchedAt))}
-                    {/if}
+                {summary}
+                {#if activeFilters}
+                    <button
+                        type="button"
+                        class="ml-1 cursor-pointer rounded-md {TONE_TEXT.blue} outline-none hover:underline focus-visible:ring-2 focus-visible:ring-taupe-400/70"
+                        onclick={() => dataTable?.clearFilters()}
+                    >
+                        Clear {activeFilters} filter{activeFilters === 1 ? "" : "s"}
+                    </button>
                 {/if}
             {/snippet}
             {#snippet actions()}
@@ -704,84 +648,77 @@
                         bind:value={selectedSeasonValue}
                         onValueChange={(v) => load(Number(v))}
                         placeholder="Season"
+                        aria-label="Season"
                         disabled={loading}
-                        class="w-full @md:w-44 @md:shrink-0"
+                        class="w-full @md:w-48 @md:shrink-0"
                     />
                 {/if}
-                <Input placeholder="Search anything..." bind:value={searchText} class="min-w-36 flex-1 @4xl:max-w-80" />
-                <Button
-                    variant="base"
-                    class="shrink-0"
-                    disabled={downloading || rows.length === 0}
-                    onclick={downloadCsv}
-                    tooltip="Download as CSV"
-                    tooltipPlacement="bottom"
-                >
-                    {#if downloading}
-                        <Spinner class="size-5" />
-                    {:else}
-                        <TablerDownload class="size-5" />
-                    {/if}
-                </Button>
+                <Input
+                    type="search"
+                    placeholder="Search bonuses"
+                    aria-label="Search bonuses"
+                    bind:value={searchText}
+                    class="min-w-36 flex-1 @4xl:max-w-80"
+                />
+                <ActionMenu
+                    label="More actions"
+                    class="size-10 rounded-2xl bg-taupe-800 hover:bg-taupe-700 data-[state=open]:bg-taupe-700"
+                    items={[
+                        {
+                            value: "csv",
+                            label: downloading ? "Exporting CSV…" : "Export as CSV",
+                            icon: SolarDownloadMinimalistic,
+                            disabled: downloading || rows.length === 0,
+                        },
+                    ]}
+                    onSelect={downloadCsv}
+                />
             {/snippet}
         </PageHeader>
 
         {#if !loading && seasons.length === 0}
-            <div class="text-xs text-stone-400">
-                No CWL seasons yet — create one in <span class="font-medium text-stone-300">Settings</span> to start awarding bonuses.
-            </div>
+            <p class="text-sm text-taupe-400">
+                There's no CWL season yet. <a href="/admin/settings" class="{TONE_TEXT.blue} hover:underline">Create one in settings</a> to start awarding
+                bonuses.
+            </p>
         {/if}
 
         {#if loading}
-            <div class="flex items-center gap-2 overflow-hidden" aria-hidden="true">
+            <div class="flex items-center gap-1.5 overflow-hidden" aria-hidden="true">
                 {#each { length: 9 }, i (i)}
-                    <div class="h-6.5 w-33 shrink-0 skeleton rounded-lg"></div>
+                    <div class="h-8 w-32 shrink-0 skeleton rounded-xl"></div>
                 {/each}
             </div>
         {:else if rows.length > 0}
-            <!-- svelte-ignore a11y_no_static_element_interactions -->
-            <div
-                bind:this={scrollEl}
-                onmousedown={onDragStart}
-                class="edge-fade flex cursor-grab items-center gap-2 overflow-x-auto [&::-webkit-scrollbar]:hidden {isDragging ? 'select-none' : ''}"
-                style="scrollbar-width: none;"
-            >
-                {#each clanBadges as c (c.tag)}
-                    {const isActive = $derived(clanFilter === c.tag)}
-                    <Badge
-                        icon={TablerShield}
-                        content="{c.name} • {c.count}"
-                        variant="blue"
-                        size="button"
-                        iconSize="size-4"
-                        onclick={() => (clanFilter = isActive ? "" : c.tag)}
-                        class="font-medium {isActive ? '' : clanFilter ? 'opacity-50 hover:opacity-100' : ''}"
+            <FilterChips label="Filter bonuses">
+                <FilterChip
+                    icon={fetchingCwl ? Spinner : SolarCheckCircle}
+                    tone="green"
+                    label="Eligible"
+                    count={eligibleCounts.eligible}
+                    active={eligibleFilter === true}
+                    onclick={() => (eligibleFilter = eligibleFilter === true ? null : true)}
+                />
+                <FilterChip
+                    icon={fetchingCwl ? Spinner : SolarCloseCircle}
+                    tone="red"
+                    label="Not eligible"
+                    count={eligibleCounts.notEligible}
+                    active={eligibleFilter === false}
+                    onclick={() => (eligibleFilter = eligibleFilter === false ? null : false)}
+                />
+                {#each clanBadges as c, i (c.tag)}
+                    <FilterChip
+                        label={c.name}
+                        image={cwlClanBadge(c.tag)}
+                        count={c.count}
+                        tone="blue"
+                        active={clanFilter === c.tag}
+                        onclick={() => (clanFilter = clanFilter === c.tag ? "" : c.tag)}
+                        class={i === 0 ? "ml-4" : ""}
                     />
                 {/each}
-
-                {#if clanBadges.length > 0}
-                    <div class="h-6 shrink-0 self-center border-l-2 border-stone-700/50"></div>
-                {/if}
-
-                <Badge
-                    icon={fetchingCwl ? Spinner : TablerCircleCheck}
-                    content="Eligible • {eligibleCounts.eligible}"
-                    variant="green"
-                    size="button"
-                    iconSize="size-4"
-                    onclick={() => (eligibleFilter = eligibleFilter === true ? null : true)}
-                    class="font-medium {eligibleFilter === true ? '' : eligibleFilter !== null ? 'opacity-50 hover:opacity-100' : ''}"
-                />
-                <Badge
-                    icon={fetchingCwl ? Spinner : TablerCircleX}
-                    content="Not Eligible • {eligibleCounts.notEligible}"
-                    variant="red"
-                    size="button"
-                    iconSize="size-4"
-                    onclick={() => (eligibleFilter = eligibleFilter === false ? null : false)}
-                    class="font-medium {eligibleFilter === false ? '' : eligibleFilter !== null ? 'opacity-50 hover:opacity-100' : ''}"
-                />
-            </div>
+            </FilterChips>
         {/if}
     </div>
 
@@ -797,13 +734,20 @@
             searchText={searchTextFor}
             groupBy={groupByClan}
             groupCompare={compareClans}
-            rowClass={(r) => hasBonus(r) && "*:bg-amber-400/10"}
+            emptyText={rows.length ? "No entries match" : "Nobody to award yet"}
+            emptyHint={rows.length ? "Try another search or clear the filters." : "Accounts signed up for this season's CWL are listed here."}
+            emptyIcon={rows.length ? undefined : SolarMedal}
+            rowClass={(r) => (hasBonus(r) ? "*:bg-emerald-500/10" : accountPanel?.isOpenFor(r.cocAccountId) && "bg-taupe-900")}
         />
     </div>
 </div>
 
-<Sidebar bind:this={accountSidebar}>
-    {#if selectedAccount}
-        <CocAccountSidebar account={selectedAccount as any} />
-    {/if}
-</Sidebar>
+<CocAccountPanel
+    bind:this={accountPanel}
+    onChanged={() => load(currentSeasonId ?? undefined)}
+    onPlayer={(id, { townHallLevel: townHall }) =>
+        patchRows(
+            (r) => r.cocAccountId === id,
+            () => ({ townHall }),
+        )}
+/>

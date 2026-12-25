@@ -1,532 +1,367 @@
 <script lang="ts">
     import { authClient } from "#lib/auth.js";
-    import ActionCell from "#lib/components/grid/ActionCell.svelte";
-    import CwlNicknameCell from "#lib/components/grid/CwlNicknameCell.svelte";
-    import RoleCell from "#lib/components/grid/RoleCell.svelte";
-    import UserCell from "#lib/components/grid/UserCell.svelte";
-    import Badge from "#lib/components/ui/Badge.svelte";
+    import FilterChip from "#lib/components/grid/FilterChip.svelte";
+    import FilterChips from "#lib/components/grid/FilterChips.svelte";
     import Button from "#lib/components/ui/Button.svelte";
-    import Dialog from "#lib/components/ui/Dialog.svelte";
+    import EmptyState from "#lib/components/ui/EmptyState.svelte";
     import Input from "#lib/components/ui/Input.svelte";
+    import ListHeader from "#lib/components/ui/ListHeader.svelte";
     import PageHeader from "#lib/components/ui/PageHeader.svelte";
-    import RoleBadge, { roleOptions } from "#lib/components/ui/RoleBadge.svelte";
+    import { roleOptions } from "#lib/components/ui/RoleBadge.svelte";
+    import Select from "#lib/components/ui/Select.svelte";
     import Seo from "#lib/components/ui/Seo.svelte";
-    import { Sidebar } from "#lib/components/ui/sidebar/index.js";
-    import DataTable from "#lib/components/ui/table/DataTable.svelte";
-    import type { TableColumn } from "#lib/components/ui/table/features.js";
     import { InfiniteRows } from "#lib/components/ui/table/infinite.svelte.js";
-    import UserManagementSidebar from "#lib/components/UserManagementSidebar.svelte";
-    import { roleLevel } from "#lib/config/roles.js";
+    import UserPanel, { type ManagedUser, type UserChange } from "#lib/components/UserPanel.svelte";
     import { loadGuildNicknames } from "#lib/discordNicknames.js";
     import { toast } from "#lib/toast.js";
-    import { formatDate } from "#lib/utils.js";
+    import { cn, errorMessage } from "#lib/utils.js";
+    import { infiniteScroll } from "#lib/utils/infiniteScroll.js";
     import { getAdminUsers, type GetAdminUsersData } from "@repo/clashofclans-client";
-    import { renderComponent, type SortingState } from "@tanstack/svelte-table";
-    import type { UserWithRole } from "better-auth/plugins";
-    import { untrack } from "svelte";
-    import TablerAlertTriangle from "~icons/tabler/alert-triangle";
-    import TablerArrowRight from "~icons/tabler/arrow-right";
-    import TablerKey from "~icons/tabler/key";
-    import TablerKeyOff from "~icons/tabler/key-off";
-    import TablerSearch from "~icons/tabler/search";
+    import { onDestroy } from "svelte";
+    import SolarForbiddenCircle from "~icons/solar/forbidden-circle-bold-duotone";
+    import SolarKey from "~icons/solar/key-bold-duotone";
+    import SolarRefresh from "~icons/solar/refresh-linear";
+    import SolarShieldKeyhole from "~icons/solar/shield-keyhole-bold-duotone";
+    import SolarUserCheck from "~icons/solar/user-check-rounded-bold-duotone";
+    import SolarUserCross from "~icons/solar/user-cross-rounded-bold-duotone";
+    import SolarUsersGroup from "~icons/solar/users-group-rounded-bold-duotone";
+    import { ROW, ROW_HEIGHT } from "./row";
+    import UserRow from "./UserRow.svelte";
 
-    let isProcessing = $state<string | null>(null);
-    let banUserDialogOpen = $state(false);
-    let removeUserDialogOpen = $state(false);
-    let pendingRemoval = $state<{ userId: string; name: string } | null>(null);
-    let roleDialogOpen = $state(false);
-    let pendingRoleChange = $state<{ user: User; oldValue: string; newValue: string } | null>(null);
-    let guildNicknames: Record<string, string> = {};
-    let nicknamesLoading = $state(false);
-    let userSidebar: Sidebar | null = $state(null);
-    let selectedSidebarUser: (UserWithRole & { discordId?: string }) | null = $state(null);
+    type Query = NonNullable<GetAdminUsersData["query"]>;
 
-    let selectedUser: {
-        userId: string;
-        reason: string;
-        duration: Date[];
-    } = $state({
-        userId: "",
-        reason: "",
-        duration: [],
-    });
-
-    type User = UserWithRole & { discordId?: string | null; discordNickname?: string };
+    const SORTS: { value: string; label: string; query: Query }[] = [
+        { value: "oldest", label: "Oldest first", query: { sortBy: "createdAt", sortDirection: "asc" } },
+        { value: "newest", label: "Newest first", query: { sortBy: "createdAt", sortDirection: "desc" } },
+        { value: "az", label: "Name A to Z", query: { sortBy: "name", sortDirection: "asc" } },
+        { value: "za", label: "Name Z to A", query: { sortBy: "name", sortDirection: "desc" } },
+    ];
 
     const session = authClient.useSession();
-    let searchText = $state("");
-    let sorting = $state<SortingState>([]);
-    let roleFilter = $state<string>("");
-    let roleCounts = $state<Record<string, number>>({});
-    let apiAccessFilter = $state<boolean | null>(null);
-    let apiAccessCounts = $state<{ granted: number; none: number }>({ granted: 0, none: 0 });
+    let panel = $state<UserPanel>();
+    let scroller = $state<HTMLElement>();
+    let guildNicknames: Record<string, string> = {};
+    let nicknamesLoading = $state(true);
+    let failed = $state(false);
+    let restarting = $state(false);
 
-    let roleBars = $derived(
-        [...roleOptions]
-            .reverse()
-            .map((o) => ({ ...o, count: roleCounts[o.value] ?? 0 }))
-            .filter((o) => o.count > 0 || roleFilter === o.value),
-    );
+    let searchText = $state("");
+    // Kept apart from the field, or typing while more rows load would mix two searches.
+    let query = $state("");
+    let searchTimer: ReturnType<typeof setTimeout> | undefined;
+    let sort = $state("oldest");
+    let roleFilter = $state("");
+    let apiAccessFilter = $state<boolean | null>(null);
+    let roleCounts = $state<Record<string, number> | null>(null);
+    let apiAccessCounts = $state({ granted: 0, none: 0 });
+    let bannedOnly = $state(false);
+    let bannedCount = $state(0);
+    let serverFilter = $state<boolean | null>(null);
+    let serverCounts = $state<{ in: number; out: number } | null>(null);
+
+    const filtered = $derived(!!query || !!roleFilter || apiAccessFilter !== null || serverFilter !== null || bannedOnly);
+    const roleChips = [...roleOptions].reverse();
+
+    const withNickname = (user: ManagedUser) => ({ ...user, discordNickname: user.discordId ? guildNicknames[user.discordId] : undefined });
+
+    const list = new InfiniteRows<ManagedUser>(async (offset, limit) => {
+        const params: Query = { limit, offset, ...SORTS.find((s) => s.value === sort)?.query };
+        if (query) params.search = query;
+        if (roleFilter) params.role = roleFilter;
+        if (apiAccessFilter !== null) params.apiAccess = String(apiAccessFilter);
+        if (serverFilter !== null) params.inServer = String(serverFilter);
+        if (bannedOnly) params.banned = "true";
+        failed = false;
+        try {
+            const { data, error } = await getAdminUsers({ query: params });
+            if (!data) throw new Error(errorMessage(error));
+            roleCounts = data.data.roleCounts;
+            apiAccessCounts = data.data.apiAccessCounts;
+            bannedCount = data.data.bannedCount;
+            serverCounts = data.data.serverCounts;
+            return { rows: (data.data.users as ManagedUser[]).map(withNickname), total: data.data.total };
+        } catch (error) {
+            failed = true;
+            toast.error("Failed to load users", { description: errorMessage(error) });
+            return null;
+        }
+    });
+
+    const OVERSCAN = 8;
+    let scrollTop = $state(0);
+    let viewHeight = $state(0);
+    const first = $derived(Math.max(0, Math.floor(scrollTop / ROW_HEIGHT) - OVERSCAN));
+    const last = $derived(Math.min(list.rows.length, Math.ceil((scrollTop + viewHeight) / ROW_HEIGHT) + OVERSCAN));
+
+    async function restart() {
+        restarting = true;
+        scroller?.scrollTo({ top: 0 });
+        await list.reset();
+        if (failed) list.rows = [];
+        if (!list.loading) restarting = false;
+    }
+
+    function search(delay: number) {
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(() => {
+            if (query === searchText.trim()) return;
+            query = searchText.trim();
+            restart();
+        }, delay);
+    }
+    onDestroy(() => clearTimeout(searchTimer));
 
     function handleRoleFilter(role: string) {
         roleFilter = roleFilter === role ? "" : role;
-        list.reset();
+        restart();
     }
 
     function handleApiAccessFilter(granted: boolean) {
         apiAccessFilter = apiAccessFilter === granted ? null : granted;
-        list.reset();
+        restart();
     }
 
-    let scrollEl = $state<HTMLDivElement | null>(null);
-    let isDragging = $state(false);
-    let hasDragged = false;
-    let dragStartX = 0;
-    let dragScrollLeft = 0;
-    let dragCursorStyle: HTMLStyleElement | null = null;
-
-    // Suppress the click that fires at the end of a drag-scroll so badges don't toggle.
-    $effect(() => {
-        const el = scrollEl;
-        if (!el) return;
-        function suppressClick(e: MouseEvent) {
-            if (hasDragged) {
-                e.stopPropagation();
-                e.preventDefault();
-                hasDragged = false;
-            }
-        }
-        el.addEventListener("click", suppressClick, { capture: true });
-        return () => el.removeEventListener("click", suppressClick, { capture: true });
-    });
-
-    function onDragStart(e: MouseEvent) {
-        if (!scrollEl) return;
-        isDragging = true;
-        hasDragged = false;
-        dragStartX = e.pageX - scrollEl.offsetLeft;
-        dragScrollLeft = scrollEl.scrollLeft;
-        dragCursorStyle = document.createElement("style");
-        dragCursorStyle.textContent = "* { cursor: grabbing !important; }";
-        document.head.appendChild(dragCursorStyle);
-        document.addEventListener("mousemove", onDragMove);
-        document.addEventListener("mouseup", onDragEnd);
+    function handleServerFilter(inServer: boolean) {
+        serverFilter = serverFilter === inServer ? null : inServer;
+        restart();
     }
 
-    function onDragMove(e: MouseEvent) {
-        if (!isDragging || !scrollEl) return;
-        e.preventDefault();
-        const dx = e.pageX - scrollEl.offsetLeft - dragStartX;
-        if (Math.abs(dx) > 4) hasDragged = true;
-        scrollEl.scrollLeft = dragScrollLeft - dx;
+    function clearFilters() {
+        clearTimeout(searchTimer);
+        searchText = query = roleFilter = "";
+        apiAccessFilter = serverFilter = null;
+        bannedOnly = false;
+        restart();
     }
 
-    function onDragEnd() {
-        isDragging = false;
-        dragCursorStyle?.remove();
-        dragCursorStyle = null;
-        document.removeEventListener("mousemove", onDragMove);
-        document.removeEventListener("mouseup", onDragEnd);
-    }
-
-    function openUserSidebar(user: UserWithRole & { discordId?: string }) {
-        selectedSidebarUser = user;
-        userSidebar?.open(user.id);
-    }
-
-    function closeUserSidebar() {
-        userSidebar?.close();
-        selectedSidebarUser = null;
-    }
-
-    function updateTableRow(user: Partial<UserWithRole> & { id: string }) {
-        list.update(
-            (u) => u.id === user.id,
-            () => user,
-        );
-    }
-
-    async function syncUserViews(userId: string) {
-        const { data: refreshedUser } = await authClient.admin.getUser({ query: { id: userId } });
-
-        if (!refreshedUser) {
-            return null;
-        }
-
-        updateTableRow(refreshedUser);
-
-        if (selectedSidebarUser?.id === userId) {
-            selectedSidebarUser = { ...selectedSidebarUser, ...refreshedUser };
-        }
-
-        return refreshedUser;
-    }
-
-    const list = new InfiniteRows<User>(async (offset, limit) => {
-        const sort = sorting[0];
-        const queryParams: NonNullable<GetAdminUsersData["query"]> = { limit, offset };
-        if (searchText) queryParams.search = searchText;
-        if (roleFilter) queryParams.role = roleFilter;
-        if (apiAccessFilter !== null) queryParams.apiAccess = String(apiAccessFilter);
-        if (sort) {
-            queryParams.sortBy = sort.id;
-            queryParams.sortDirection = sort.desc ? "desc" : "asc";
-        }
-        try {
-            const resp = await getAdminUsers({ query: queryParams });
-            if (!resp.data) throw new Error();
-            if (resp.data.data.roleCounts) roleCounts = resp.data.data.roleCounts;
-            if (resp.data.data.apiAccessCounts) apiAccessCounts = resp.data.data.apiAccessCounts;
-            return {
-                rows: (resp.data.data.users as User[]).map((u) => ({
-                    ...u,
-                    discordNickname: u.discordId ? guildNicknames[u.discordId] : undefined,
-                })),
-                total: resp.data.data.total,
-            };
-        } catch (error) {
-            toast.error("Failed to load users", { description: error instanceof Error ? error.message : "An unknown error occurred" });
-            return null;
-        }
-    });
-
-    async function banUser(userId: string, reason: string, duration: Date[] | []) {
-        const { error } = await authClient.admin.banUser({
-            userId,
-            banReason: reason,
-            banExpiresIn: duration.length ? Math.floor((duration[0].getTime() - Date.now()) / 1000) : undefined,
-        });
-
-        if (error) {
-            toast.error("Failed to ban user", { description: error.message });
-        } else {
-            selectedUser = { userId: "", reason: "", duration: [] };
-            banUserDialogOpen = false;
-            const refreshedUser = await syncUserViews(userId);
-            toast.success(
-                `${refreshedUser?.name ?? "User"} has been banned ${duration.length ? `until ${formatDate(duration[0])}` : "permanently"}`,
-                {
-                    description: reason,
-                },
+    function changed(change: UserChange, user: ManagedUser) {
+        if (change !== "removed")
+            list.update(
+                (u) => u.id === user.id,
+                () => withNickname(user),
             );
-            list.refresh();
-        }
+        void list.refresh();
     }
 
-    async function confirmRemoveUser() {
-        const target = pendingRemoval;
-        if (!target) return;
-        pendingRemoval = null;
-
-        isProcessing = target.userId;
-        const { error } = await authClient.admin.removeUser({ userId: target.userId });
-
-        if (error) {
-            toast.error("Failed to remove user", { description: error.message });
-        } else {
-            toast.success(`${target.name} has been removed`);
-            if (selectedSidebarUser?.id === target.userId) closeUserSidebar();
-            list.refresh();
-        }
-        isProcessing = null;
-    }
-
-    async function confirmRoleChange() {
-        const change = pendingRoleChange;
-        if (!change) return;
-        pendingRoleChange = null;
-
-        const { user, newValue, oldValue } = change;
-        isProcessing = user.id;
-        updateTableRow({ id: user.id, role: newValue });
-        const { error } = await authClient.admin.setRole({
-            userId: user.id,
-            role: newValue as Parameters<typeof authClient.admin.setRole>[0]["role"],
-        });
-
-        if (error) {
-            toast.error("Failed to update role: " + error.message);
-            updateTableRow({ id: user.id, role: oldValue });
-        } else {
-            toast.success("Role updated successfully");
-            await syncUserViews(user.id);
-        }
-        isProcessing = null;
-    }
-
-    function cancelRoleChange() {
-        pendingRoleChange = null;
-    }
-
-    const userActions = {
-        removeUser: (userId: string, name?: string) => {
-            pendingRemoval = { userId, name: name ?? "this user" };
-            removeUserDialogOpen = true;
-        },
-
-        toggleBanUser: async (userId: string, isCurrentlyBanned: boolean) => {
-            isProcessing = userId;
-
-            if (isCurrentlyBanned) {
-                const { error } = await authClient.admin.unbanUser({ userId });
-                if (error) toast.error("Failed to unban user", { description: error.message });
-                else {
-                    const refreshedUser = await syncUserViews(userId);
-                    toast.success(`${refreshedUser?.name ?? "User"} has been unbanned`);
-                    list.refresh();
-                }
-            } else {
-                selectedUser = { userId, reason: "", duration: [] };
-                banUserDialogOpen = true;
-            }
-            isProcessing = null;
-        },
-    };
-
-    function handleSearchChange() {
-        list.reset();
+    function onRowKeydown(event: KeyboardEvent) {
+        const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
+        const row = event.target as HTMLElement;
+        if (!step || !row.matches("[data-row]")) return;
+        event.preventDefault();
+        const index = list.rows.findIndex((u) => u.id === row.dataset.row);
+        const next = list.rows[index + step];
+        if (index < 0 || !next) return;
+        row.closest("ul")
+            ?.querySelector<HTMLElement>(`[data-row="${CSS.escape(next.id)}"]`)
+            ?.focus();
+        if (panel?.isOpenFor(row.dataset.row!)) void panel.open(next);
     }
 
     async function loadNicknames() {
-        nicknamesLoading = true;
-        try {
-            guildNicknames = await loadGuildNicknames();
-            list.update(
-                (u) => !!u.discordId,
-                (u) => ({ discordNickname: guildNicknames[u.discordId!] }),
-            );
-        } finally {
-            nicknamesLoading = false;
-        }
+        guildNicknames = await loadGuildNicknames();
+        nicknamesLoading = false;
+        list.update((u) => !!u.discordId, withNickname);
     }
 
-    function canEditRole(user: User) {
-        const me = $session.data?.user;
-        if (!me || user.id === me.id) return false;
-        return roleLevel(user.role) < roleLevel(me.role);
-    }
-
-    const columns: TableColumn<User>[] = [
-        {
-            accessorKey: "name",
-            header: "User",
-            size: 260,
-            cell: ({ row }) => renderComponent(UserCell, { user: row.original }),
-        },
-        {
-            accessorKey: "discordNickname",
-            header: "Nickname",
-            size: 180,
-            enableSorting: false,
-            cell: ({ getValue }) => renderComponent(CwlNicknameCell, { value: getValue(), loading: nicknamesLoading }),
-        },
-        {
-            accessorKey: "role",
-            header: "Role",
-            size: 180,
-            cell: ({ getValue }) => renderComponent(RoleCell, { role: getValue() }),
-            meta: {
-                edit: {
-                    type: "select",
-                    canEdit: canEditRole,
-                    options: () => {
-                        const myLevel = roleLevel($session.data?.user?.role);
-                        return roleOptions.filter((opt) => roleLevel(opt.value) < myLevel);
-                    },
-                    commit: (user: User, newValue: string) => {
-                        pendingRoleChange = { user, oldValue: user.role ?? "", newValue };
-                        roleDialogOpen = true;
-                    },
-                },
-            },
-        },
-        {
-            id: "actions",
-            header: "",
-            size: 160,
-            enableSorting: false,
-            enableResizing: false,
-            cell: ({ row }) =>
-                renderComponent(ActionCell, {
-                    user: row.original,
-                    currentUserId: $session.data?.user?.id,
-                    currentUserLevel: roleLevel($session.data?.user?.role),
-                    processing: isProcessing === row.original.id,
-                    onOpen: () => openUserSidebar({ ...row.original, discordId: row.original.discordId ?? undefined }),
-                    onRemove: () => userActions.removeUser(row.original.id, row.original.name),
-                    onToggleBan: () => userActions.toggleBanUser(row.original.id, !!row.original.banned),
-                }),
-        },
-    ];
-
-    $effect(() => {
-        sorting; // track
-        untrack(() => list.reset());
-    });
-    loadNicknames();
-
-    function getMinDate(): string {
-        const tomorrow = new Date();
-        tomorrow.setDate(tomorrow.getDate() + 1);
-        return tomorrow.toISOString().split("T")[0];
-    }
+    void list.reset();
+    void loadNicknames();
 </script>
+
+{#snippet rowSkeleton(i: number)}
+    <div class={ROW}>
+        <div class="flex items-center gap-3">
+            <div class="size-9 shrink-0 skeleton rounded-full"></div>
+            <div class="flex flex-col">
+                <div class="flex h-5 items-center"><div class="h-3.5 skeleton" style:width="{5 + ((i * 3) % 4)}rem"></div></div>
+                <div class="flex h-4 items-center"><div class="h-3 w-32 skeleton"></div></div>
+            </div>
+        </div>
+        <div class="flex gap-1">
+            <div class="size-7 skeleton rounded-lg"></div>
+            <div class="hidden size-7 skeleton rounded-lg @3xl:block"></div>
+        </div>
+        <div class="hidden h-3 w-14 skeleton @3xl:block"></div>
+        <div class="hidden h-3 w-12 skeleton @3xl:block"></div>
+        <div class="hidden h-3.5 skeleton @5xl:block" style:width="{6 + ((i * 5) % 4)}rem"></div>
+        <div class="hidden h-3 w-16 skeleton @3xl:block"></div>
+    </div>
+{/snippet}
 
 <Seo
     title="Users"
     description="Manage users in your server. View user details, edit roles and permissions, and perform administrative actions etc."
 />
 
-<div class="relative flex size-full flex-col gap-4 overflow-hidden">
-    <div class="flex flex-col gap-4 px-4 pt-4">
-        <PageHeader title="Users" subtitleLoading={list.loading && list.rows.length === 0} subtitle="{list.total} user{list.total === 1 ? '' : 's'}">
+<div class="flex size-full flex-col">
+    <div class="flex flex-col gap-3 p-4 pb-3 lg:p-6 lg:pb-3">
+        <PageHeader
+            title="Users"
+            subtitleLoading={list.loading && list.rows.length === 0}
+            subtitle="{list.total.toLocaleString()} user{list.total === 1 ? '' : 's'}{filtered ? ' found' : ''}"
+        >
             {#snippet actions()}
-                <div class="flex min-w-60 flex-1 items-center gap-2 @4xl:max-w-96">
-                    <Input placeholder="Search anything..." bind:value={searchText} onchange={handleSearchChange} class="min-w-0 flex-1" />
-                    <Button variant="success" class="shrink-0" onclick={handleSearchChange} tooltip="Search" tooltipPlacement="bottom">
-                        <TablerSearch class="size-5" />
-                    </Button>
-                </div>
+                <Input
+                    type="search"
+                    placeholder="Search users"
+                    aria-label="Search users"
+                    bind:value={searchText}
+                    oninput={() => search(300)}
+                    onchange={() => search(0)}
+                    class="min-w-36 flex-1 @4xl:max-w-80"
+                />
+                <Select aria-label="Sort by" options={SORTS} bind:value={sort} onValueChange={restart} class="w-40 shrink-0" />
             {/snippet}
         </PageHeader>
 
-        {#if list.loading && list.rows.length === 0}
-            <div class="flex items-center gap-2 overflow-hidden" aria-hidden="true">
-                {#each [126, 92, 108, 116, 123] as width, i (i)}
-                    <div class="h-6.5 shrink-0 skeleton rounded-lg" style:width="{width}px"></div>
+        {#if list.loading && !roleCounts}
+            <div class="flex items-center gap-1.5 overflow-hidden" aria-hidden="true">
+                {#each [127, 99, 107, 117, 115, 123, 118, 152, 121, 143, 108] as width, i (i)}
+                    <div class={cn("h-8 shrink-0 skeleton rounded-xl", [6, 8, 10].includes(i) && "ml-4")} style:width="{width}px"></div>
                 {/each}
-                <div class="h-6 shrink-0 self-center border-l-2 border-stone-700/50"></div>
-                <div class="h-6.5 w-30 shrink-0 skeleton rounded-lg"></div>
-                <div class="h-6.5 w-38 shrink-0 skeleton rounded-lg"></div>
             </div>
-        {:else if roleBars.length > 0}
-            <!-- svelte-ignore a11y_no_static_element_interactions -->
-            <div
-                bind:this={scrollEl}
-                onmousedown={onDragStart}
-                class="edge-fade flex cursor-grab items-center gap-2 overflow-x-auto [&::-webkit-scrollbar]:hidden {isDragging ? 'select-none' : ''}"
-                style="scrollbar-width: none;"
-            >
-                {#each roleBars as r (r.value)}
-                    {const isActive = $derived(roleFilter === r.value)}
-                    <Badge
+        {:else if roleCounts}
+            <FilterChips label="Filter users">
+                {#each roleChips as r (r.value)}
+                    {const count = $derived(roleCounts[r.value] ?? 0)}
+                    <FilterChip
                         icon={r.icon}
-                        content="{r.label} • {r.count}"
-                        variant={r.variant}
-                        size="button"
-                        iconSize="size-4"
+                        label={r.label}
+                        {count}
+                        tone={r.variant}
+                        active={roleFilter === r.value}
+                        disabled={!count && roleFilter !== r.value}
                         onclick={() => handleRoleFilter(r.value)}
-                        class="font-medium {isActive ? '' : roleFilter !== '' ? 'opacity-50 hover:opacity-100' : ''}"
                     />
                 {/each}
-
-                <div class="h-6 shrink-0 self-center border-l-2 border-stone-700/50"></div>
-
-                <Badge
-                    icon={TablerKey}
-                    content="API Access • {apiAccessCounts.granted}"
-                    variant="purple"
-                    size="button"
-                    iconSize="size-4"
+                <FilterChip
+                    icon={SolarKey}
+                    label="API access"
+                    count={apiAccessCounts.granted}
+                    tone="green"
+                    active={apiAccessFilter === true}
+                    disabled={!apiAccessCounts.granted && apiAccessFilter !== true}
                     onclick={() => handleApiAccessFilter(true)}
-                    class="font-medium {apiAccessFilter === true ? '' : apiAccessFilter !== null ? 'opacity-50 hover:opacity-100' : ''}"
+                    class="ml-4"
                 />
-                <Badge
-                    icon={TablerKeyOff}
-                    content="No API Access • {apiAccessCounts.none}"
-                    variant="ghost"
-                    size="button"
-                    iconSize="size-4"
+                <FilterChip
+                    icon={SolarShieldKeyhole}
+                    label="No API access"
+                    count={apiAccessCounts.none}
+                    active={apiAccessFilter === false}
+                    disabled={!apiAccessCounts.none && apiAccessFilter !== false}
                     onclick={() => handleApiAccessFilter(false)}
-                    class="font-medium {apiAccessFilter === false ? '' : apiAccessFilter !== null ? 'opacity-50 hover:opacity-100' : ''}"
                 />
-            </div>
+                {#if serverCounts}
+                    <FilterChip
+                        icon={SolarUserCheck}
+                        label="In server"
+                        count={serverCounts.in}
+                        tone="blue"
+                        active={serverFilter === true}
+                        disabled={!serverCounts.in && serverFilter !== true}
+                        onclick={() => handleServerFilter(true)}
+                        class="ml-4"
+                    />
+                    <FilterChip
+                        icon={SolarUserCross}
+                        label="Not in server"
+                        count={serverCounts.out}
+                        tone="amber"
+                        active={serverFilter === false}
+                        disabled={!serverCounts.out && serverFilter !== false}
+                        onclick={() => handleServerFilter(false)}
+                    />
+                {/if}
+                <FilterChip
+                    icon={SolarForbiddenCircle}
+                    label="Banned"
+                    count={bannedCount}
+                    tone="red"
+                    active={bannedOnly}
+                    disabled={!bannedCount && !bannedOnly}
+                    onclick={() => {
+                        bannedOnly = !bannedOnly;
+                        restart();
+                    }}
+                    class="ml-4"
+                />
+            </FilterChips>
         {/if}
     </div>
 
-    <div class="min-h-0 flex-1">
-        <DataTable
-            data={list.rows}
-            {columns}
-            getRowId={(u) => u.id}
-            loading={list.loading}
-            manualSorting
-            bind:sorting
-            onEndReached={() => list.loadMore()}
-        />
+    <div
+        bind:this={scroller}
+        bind:clientHeight={viewHeight}
+        onscroll={() => (scrollTop = scroller?.scrollTop ?? 0)}
+        class="min-h-0 flex-1 scroll-pt-12 overflow-y-auto px-4 pb-4 [--bar-end:1.25rem] lg:px-6 lg:pb-6"
+    >
+        {#if list.rows.length > 0 || list.loading}
+            <div
+                class={cn(
+                    "@container rounded-3xl bg-taupe-900 p-1.5 transition-opacity duration-200",
+                    restarting && list.rows.length > 0 && "opacity-60",
+                )}
+            >
+                <ListHeader row={ROW} class="hidden @3xl:block">
+                    <span>User</span>
+                    <span>Accounts</span>
+                    <span>Discord</span>
+                    <span>Strikes</span>
+                    <span class="hidden @5xl:block">Server nickname</span>
+                    <span>Last active</span>
+                </ListHeader>
+                {#if list.rows.length > 0}
+                    <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+                    <ul
+                        aria-label="Users"
+                        onkeydown={onRowKeydown}
+                        style:padding-top="{first * ROW_HEIGHT}px"
+                        style:padding-bottom="{(list.rows.length - last) * ROW_HEIGHT}px"
+                    >
+                        {#each list.rows.slice(first, last) as user (user.id)}
+                            <UserRow
+                                {user}
+                                me={$session.data?.user}
+                                {nicknamesLoading}
+                                selected={!!panel?.isOpenFor(user.id)}
+                                onOpen={() => panel?.open(user)}
+                                onToggleBan={() => panel?.toggleBan(user)}
+                                onRemove={() => panel?.askRemove(user)}
+                            />
+                        {/each}
+                    </ul>
+                {/if}
+                {#if list.hasMore || list.rows.length === 0}
+                    {#if failed}
+                        <div class="flex justify-center p-3">
+                            <Button size="sm" onclick={() => list.loadMore()}><SolarRefresh class="size-4" />Try again</Button>
+                        </div>
+                    {:else}
+                        {#if !list.loading}<div {@attach infiniteScroll(() => list.loadMore())}></div>{/if}
+                        <div aria-busy="true">
+                            {#each { length: list.rows.length ? 3 : 12 }, i (i)}{@render rowSkeleton(i)}{/each}
+                        </div>
+                    {/if}
+                {/if}
+            </div>
+        {:else if failed}
+            <EmptyState role="alert" tone="red" icon={SolarUsersGroup} title="Couldn't load the users">
+                <Button onclick={restart}><SolarRefresh class="size-4.5" />Try again</Button>
+            </EmptyState>
+        {:else}
+            <EmptyState icon={SolarUsersGroup} title="No users match">
+                {#if filtered}<Button onclick={clearFilters}>Clear filters</Button>{/if}
+            </EmptyState>
+        {/if}
     </div>
 </div>
 
-<Sidebar bind:this={userSidebar}>
-    {#if selectedSidebarUser}
-        <UserManagementSidebar
-            user={selectedSidebarUser}
-            onBanToggle={(userId, banned) => userActions.toggleBanUser(userId, banned)}
-            onRemove={(userId) => userActions.removeUser(userId, selectedSidebarUser?.name)}
-            onUserUpdated={(userId) => syncUserViews(userId)}
-            isCurrentUser={selectedSidebarUser.id === $session.data?.user?.id}
-            isProcessing={isProcessing === selectedSidebarUser.id}
-        />
-    {/if}
-</Sidebar>
-
-<Dialog
-    bind:open={banUserDialogOpen}
-    title="Ban User"
-    description="Are you sure you want to ban this user?"
-    confirmText="Ban"
-    onConfirm={async () => {
-        await banUser(selectedUser.userId, selectedUser.reason, selectedUser.duration);
-    }}
-    onClose={() => {
-        selectedUser = { userId: "", reason: "", duration: [] };
-    }}
->
-    <div class="flex flex-col gap-4">
-        <div class="flex flex-col items-start justify-center gap-1">
-            <p class="text-sm font-medium">Reason</p>
-            <Input placeholder="Enter reason for ban (optional)" bind:value={selectedUser.reason} />
-        </div>
-        <div class="flex flex-col items-start justify-center gap-1">
-            <p class="text-sm font-medium">Duration</p>
-            <Input type="date" bind:value={selectedUser.duration} min={getMinDate()} />
-        </div>
-    </div>
-</Dialog>
-
-<Dialog
-    bind:open={removeUserDialogOpen}
-    title="Remove User"
-    description={pendingRemoval
-        ? `Permanently delete ${pendingRemoval.name}? This also removes their sessions and linked logins, and cannot be undone.`
-        : "Permanently delete this user? This cannot be undone."}
-    confirmText="Remove user"
-    onConfirm={confirmRemoveUser}
-    onClose={() => (pendingRemoval = null)}
->
-    {#if pendingRemoval}
-        <div class="flex items-start gap-2 rounded-lg border-2 border-red-700/50 bg-red-900 p-2 text-sm text-red-200">
-            <TablerAlertTriangle class="mt-0.5 size-4 shrink-0" />
-            <span>Ban the user instead if you only need to revoke their access; removal is not recoverable.</span>
-        </div>
-    {/if}
-</Dialog>
-
-<Dialog
-    bind:open={roleDialogOpen}
-    title="Change Role"
-    description={pendingRoleChange
-        ? `Are you sure you want to change ${pendingRoleChange.user.name}'s role?`
-        : "Are you sure you want to change this user's role?"}
-    confirmText="Change role"
-    onConfirm={confirmRoleChange}
-    onClose={cancelRoleChange}
->
-    {#if pendingRoleChange}
-        <div class="flex items-center justify-center gap-3">
-            <RoleBadge role={pendingRoleChange.oldValue} />
-            <TablerArrowRight class="size-5 shrink-0 text-stone-400" />
-            <RoleBadge role={pendingRoleChange.newValue} />
-        </div>
-    {/if}
-</Dialog>
+<UserPanel
+    bind:this={panel}
+    onChanged={changed}
+    onAccounts={(id, accounts) =>
+        list.update(
+            (u) => u.id === id,
+            () => ({ accounts }),
+        )}
+/>

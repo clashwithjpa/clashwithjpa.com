@@ -1,27 +1,37 @@
 <script lang="ts">
-    /* oxlint-disable typescript/no-explicit-any */
-    import CocAccountSidebar from "#lib/components/CocAccountSidebar.svelte";
+    import ClanBadge from "#lib/components/ClanBadge.svelte";
+    import CocAccountPanel from "#lib/components/CocAccountPanel.svelte";
+    import FrameBar from "#lib/components/dock/FrameBar.svelte";
+    import Field from "#lib/components/form/Field.svelte";
+    import FormError from "#lib/components/form/FormError.svelte";
+    import { spaForm } from "#lib/components/form/spaForm.js";
+    import SubmitButton from "#lib/components/form/SubmitButton.svelte";
     import CocAccountCell from "#lib/components/grid/CocAccountCell.svelte";
-    import CocOwnerCell from "#lib/components/grid/CocOwnerCell.svelte";
     import CwlNicknameCell from "#lib/components/grid/CwlNicknameCell.svelte";
-    import Toolbar from "#lib/components/Toolbar.svelte";
+    import UserCell from "#lib/components/grid/UserCell.svelte";
+    import SidePanel from "#lib/components/shell/SidePanel.svelte";
+    import ActionMenu from "#lib/components/ui/ActionMenu.svelte";
     import Button from "#lib/components/ui/Button.svelte";
     import ConfirmationDialog from "#lib/components/ui/ConfirmationDialog.svelte";
     import Dialog from "#lib/components/ui/Dialog.svelte";
     import Input from "#lib/components/ui/Input.svelte";
+    import { FIELD } from "#lib/components/ui/input/field.js";
     import PageHeader from "#lib/components/ui/PageHeader.svelte";
-    import ScrollArea from "#lib/components/ui/ScrollArea.svelte";
     import Seo from "#lib/components/ui/Seo.svelte";
-    import { Sidebar } from "#lib/components/ui/sidebar/index.js";
     import Spinner from "#lib/components/ui/Spinner.svelte";
     import DataTable from "#lib/components/ui/table/DataTable.svelte";
     import type { TableColumn } from "#lib/components/ui/table/features.js";
     import { InfiniteRows } from "#lib/components/ui/table/infinite.svelte.js";
     import Toggle from "#lib/components/ui/Toggle.svelte";
+    import { TONE_TEXT } from "#lib/components/ui/tones.js";
     import UserCombobox, { type ComboboxUser } from "#lib/components/ui/UserCombobox.svelte";
     import { loadGuildNicknames } from "#lib/discordNicknames.js";
+    import { jobs } from "#lib/jobs.svelte.js";
     import { toast } from "#lib/toast.js";
-    import { errorMessage } from "#lib/utils.js";
+    import { cn, errorMessage } from "#lib/utils.js";
+    import { details, listNames, lookupName } from "#lib/utils/names.js";
+    import { submitForm } from "#lib/utils/submitForm.js";
+    import { Clipboard } from "@ark-ui/svelte/clipboard";
     import {
         createCocAccount,
         deleteCocAccountsBulk,
@@ -37,16 +47,17 @@
         type SyncCocAccountWarWeightsResponse,
     } from "@repo/clashofclans-client";
     import { renderComponent, renderSnippet, type RowSelectionState, type SortingState } from "@tanstack/svelte-table";
-    import { untrack } from "svelte";
-    import TablerCheck from "~icons/tabler/check";
-    import TablerCopy from "~icons/tabler/copy";
-    import TablerDownload from "~icons/tabler/download";
-    import TablerScale from "~icons/tabler/scale";
-    import TablerSearch from "~icons/tabler/search";
-    import TablerTableDashed from "~icons/tabler/table-dashed";
-    import TablerTrash from "~icons/tabler/trash";
-    import TablerUserPlus from "~icons/tabler/user-plus";
-    import TablerX from "~icons/tabler/x";
+    import { onDestroy, untrack } from "svelte";
+    import { z } from "zod";
+    import SolarAdd from "~icons/solar/add-linear";
+    import SolarCheck from "~icons/solar/check-linear";
+    import SolarClose from "~icons/solar/close-linear";
+    import SolarCopy from "~icons/solar/copy-linear";
+    import SolarDownloadMinimalistic from "~icons/solar/download-minimalistic-bold-duotone";
+    import SolarScale from "~icons/solar/scale-bold-duotone";
+    import SolarSquareArrowRightUp from "~icons/solar/square-arrow-right-up-linear";
+    import SolarTrashBinTrash from "~icons/solar/trash-bin-trash-bold-duotone";
+    import SolarWidget4 from "~icons/solar/widget-4-bold-duotone";
 
     type SyncResult = SyncCocAccountsResponse["data"];
     type WarWeightSyncResult = SyncCocAccountWarWeightsResponse["data"];
@@ -57,6 +68,9 @@
     let guildNicknames: Record<string, string> = {};
     let nicknamesLoading = $state(false);
     let searchText = $state("");
+    // Kept apart from the field, or typing while more rows load would mix two searches.
+    let query = "";
+    let searchTimer: ReturnType<typeof setTimeout> | undefined;
     let sorting = $state<SortingState>([{ id: "warWeight", desc: true }]);
     let rowSelection = $state<RowSelectionState>({});
     let selectedIds = $derived(
@@ -66,32 +80,74 @@
     );
     let bulkProcessing = $state(false);
     let downloading = $state(false);
-    let syncDialogOpen = $state(false);
-    let sheetUrl = $state("");
-    let syncResult = $state<SyncResult | null>(null);
-    let syncResultOpen = $state(false);
-    let warWeightDialogOpen = $state(false);
-    let warWeightSyncing = $state(false);
-    let warWeightResult = $state<WarWeightSyncResult | null>(null);
-    let warWeightResultOpen = $state(false);
-    let pastedFwa = $state("");
-    let applyingPaste = $state(false);
-    let accountSidebar: Sidebar | null = $state(null);
-    let selectedAccount = $state<Record<string, unknown> | null>(null);
-    let copied: Record<string, boolean> = $state({});
+
+    let accountPanel = $state<CocAccountPanel>();
+
+    let sheetDialogOpen = $state(false);
+    let sheetPanel: SidePanel | null = $state(null);
+    let sheetResult = $state.raw<SyncResult | null>(null);
+
+    const WEIGHT_JOB = "coc-accounts:war-weights";
+    let weightDialogOpen = $state(false);
+    let weightSyncing = $derived(jobs.running(WEIGHT_JOB));
+    let weightPanel: SidePanel | null = $state(null);
+    let weightResult = $state.raw<WarWeightSyncResult | null>(null);
 
     let addOpen = $state(false);
-    let addSelectedUser = $state<ComboboxUser | null>(null);
-    let addTag = $state("");
-    let addWarWeight = $state(0);
-    let addExternal = $state(false);
-    let addSubmitting = $state(false);
+    let addMember = $state.raw<ComboboxUser | null>(null);
+
+    const nameOf = (account: Account) => (account.name ? Promise.resolve(account.name) : lookupName(account.cocAccountTag));
+    const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
+    const addForm = spaForm(
+        z.object({
+            userId: z.string().min(1, "Pick a member").default(""),
+            tag: z
+                .string()
+                .trim()
+                .min(1, "Enter an account tag")
+                .transform((tag) => (tag.startsWith("#") ? tag : `#${tag}`))
+                .pipe(z.string().max(20, "That's too long for a tag"))
+                .default(""),
+            warWeight: z
+                .number()
+                .int("Use a whole number")
+                .min(0, "Can't be negative")
+                .nullable()
+                .transform((weight) => weight ?? 0)
+                .default(0),
+            isExternal: z.boolean().default(false),
+        }),
+        {
+            onSubmit: async (body) => {
+                try {
+                    const resp = await createCocAccount({ body });
+                    if (!resp.data) return errorMessage(resp.error) ?? "Failed to add account";
+                    addOpen = false;
+                    const { cocAccountTag: tag, isExternal } = resp.data.data.account;
+                    const owner = addMember?.name;
+                    void lookupName(tag).then((name) =>
+                        toast.success(`${name} linked to ${owner}`, {
+                            description: details(name !== tag && tag, isExternal && "External, only for CWL"),
+                        }),
+                    );
+                    list.refresh();
+                } catch (error) {
+                    return errorMessage(error) ?? "Failed to add account";
+                }
+            },
+        },
+    );
+    const { form: addValues, attach: addAttach, submitting: adding } = addForm;
+
+    function setAddMember(member: ComboboxUser | null) {
+        addMember = member;
+        $addValues.userId = member?.id ?? "";
+    }
 
     function openAdd() {
-        addSelectedUser = null;
-        addTag = "";
-        addWarWeight = 0;
-        addExternal = false;
+        addForm.reset();
+        addMember = null;
         addOpen = true;
     }
 
@@ -99,62 +155,17 @@
         try {
             const resp = await getAdminUsers({ query: { search: query, limit: 8 } });
             if (resp.data) return resp.data.data.users as ComboboxUser[];
-        } catch {
-            // return empty on failure
-        }
+        } catch {}
         return [];
-    }
-
-    async function submitAdd() {
-        if (!addSelectedUser) {
-            toast.error("Select a member first");
-            addOpen = true;
-            return;
-        }
-        const tag = addTag.trim();
-        if (!tag) {
-            toast.error("Enter a Clash of Clans account tag");
-            addOpen = true;
-            return;
-        }
-        const warWeight = Number(addWarWeight);
-        if (!Number.isInteger(warWeight) || warWeight < 0) {
-            toast.error("War weight must be a non-negative whole number");
-            addOpen = true;
-            return;
-        }
-        addSubmitting = true;
-        try {
-            const resp = await createCocAccount({
-                body: { userId: addSelectedUser.id, tag: tag.startsWith("#") ? tag : `#${tag}`, warWeight, isExternal: addExternal },
-            });
-            if (resp.data) {
-                toast.success(`Linked ${resp.data.data.account.cocAccountTag} to ${addSelectedUser.name}`);
-                list.refresh();
-            } else {
-                toast.error(errorMessage(resp.error) ?? "Failed to add account");
-                addOpen = true;
-            }
-        } catch (error) {
-            toast.error("Failed to add account", { description: error instanceof Error ? error.message : undefined });
-            addOpen = true;
-        } finally {
-            addSubmitting = false;
-        }
-    }
-
-    function openAccountSidebar(account: Account) {
-        selectedAccount = account;
-        accountSidebar?.open(String(account.id));
     }
 
     const list = new InfiniteRows<Account>(async (offset, limit) => {
         const sort = sorting[0];
         try {
             const resp = await getAdminCocAccounts({
-                query: { limit, offset, search: searchText || undefined, sortBy: sort?.id, sortDir: sort ? (sort.desc ? "desc" : "asc") : undefined },
+                query: { limit, offset, search: query || undefined, sortBy: sort?.id, sortDir: sort ? (sort.desc ? "desc" : "asc") : undefined },
             });
-            if (!resp.data) throw new Error();
+            if (!resp.data) throw new Error(errorMessage(resp.error));
             return {
                 rows: resp.data.data.accounts.map((a) => ({ ...a, discordNickname: a.discordUserId ? guildNicknames[a.discordUserId] : undefined })),
                 total: resp.data.data.total,
@@ -165,9 +176,15 @@
         }
     });
 
-    function handleSearchChange() {
-        list.reset();
+    function search(delay: number) {
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(() => {
+            if (query === searchText.trim()) return;
+            query = searchText.trim();
+            list.reset();
+        }, delay);
     }
+    onDestroy(() => clearTimeout(searchTimer));
 
     async function loadNicknames() {
         nicknamesLoading = true;
@@ -182,116 +199,98 @@
         }
     }
 
-    async function handleSync() {
-        if (!sheetUrl.trim()) {
-            toast.error("Paste a Google Sheet URL first");
-            return;
-        }
-        const toastId = toast.loading("Syncing from Google Sheet…");
-        try {
-            const resp = await syncCocAccounts({ body: { sheetUrl: sheetUrl.trim() } });
-            if (!resp.data) throw new Error(errorMessage(resp.error) ?? "Sheet could not be read");
-            const result = resp.data.data;
-            toast.success(`Synced ${result.updated} account${result.updated === 1 ? "" : "s"}`, { id: toastId });
-            syncResult = result;
-            syncResultOpen = true;
-            sheetUrl = "";
-            list.reset();
-        } catch (error) {
-            toast.error("Sync failed", {
-                id: toastId,
-                description: error instanceof Error && error.message ? error.message : "Make sure the sheet is link-viewable",
-            });
-            // Dialog auto-closes on confirm; reopen so the URL can be fixed and retried.
-            syncDialogOpen = true;
-        }
-    }
+    const sheetForm = spaForm(
+        z.object({ sheetUrl: z.string().trim().min(1, "Paste a Google Sheet link").pipe(z.url("That isn't a link")).default("") }),
+        {
+            onSubmit: async ({ sheetUrl }) => {
+                try {
+                    const resp = await syncCocAccounts({ body: { sheetUrl } });
+                    if (!resp.data) return errorMessage(resp.error) ?? "Sheet could not be read";
+                    sheetResult = resp.data.data;
+                    sheetDialogOpen = false;
+                    sheetPanel?.open("sheet-sync");
+                    toast.success(`Synced ${plural(sheetResult.updated, "account")}`);
+                    list.reset();
+                } catch (error) {
+                    return errorMessage(error) ?? "Sync failed. Make sure anyone with the link can view the sheet.";
+                }
+            },
+        },
+    );
+    const { form: sheetValues, attach: sheetAttach, submitting: sheetSyncing } = sheetForm;
 
-    type FwaMember = { tag: string; weight: number };
+    function openSheetSync() {
+        if (!$sheetSyncing) sheetForm.reset();
+        sheetDialogOpen = true;
+    }
 
     const fwaMembersUrl = (clanTag: string) => `https://fwastats.com/Clan/${encodeURIComponent(clanTag.replace(/^#/, ""))}/Members.json`;
 
-    async function handleWarWeightSync() {
-        warWeightSyncing = true;
-        const toastId = toast.loading("Syncing war weights from FWA…");
-        try {
-            const resp = await syncCocAccountWarWeights({ body: {} });
-            if (!resp.data) throw new Error(errorMessage(resp.error) ?? "Failed to sync war weights");
-            const result = resp.data.data;
-
-            const failed = result.failedClans.length;
-            const suffix = failed ? ` (${failed} clan${failed === 1 ? "" : "s"} need manual paste)` : "";
-            toast.success(`Updated ${result.updated} war weight${result.updated === 1 ? "" : "s"}${suffix}`, { id: toastId });
-            warWeightResult = result;
-            pastedFwa = "";
-            warWeightResultOpen = true;
-            list.reset();
-        } catch (error) {
-            toast.error("War weight sync failed", {
-                id: toastId,
-                description: error instanceof Error && error.message ? error.message : undefined,
-            });
-            // Dialog auto-closes on confirm; reopen so it can be retried.
-            warWeightDialogOpen = true;
-        } finally {
-            warWeightSyncing = false;
-        }
+    function syncWarWeights() {
+        jobs.start(WEIGHT_JOB, "Syncing war weights from FWA", async () => {
+            try {
+                const resp = await syncCocAccountWarWeights({ body: {} });
+                if (!resp.data) throw new Error(errorMessage(resp.error) ?? "Failed to sync war weights");
+                const { updated, failedClans } = resp.data.data;
+                const message = `Updated ${plural(updated, "war weight")}`;
+                if (failedClans.length) toast.warning(message, { description: `${plural(failedClans.length, "clan")} couldn't be reached` });
+                else toast.success(message);
+                return resp.data.data;
+            } catch (error) {
+                toast.error("War weight sync failed", { description: errorMessage(error), action: { label: "Try again", onClick: syncWarWeights } });
+            }
+        });
     }
+    jobs.onResult<WarWeightSyncResult | undefined>(WEIGHT_JOB, (result) => {
+        if (!result) return;
+        weightResult = result;
+        pasteForm.reset();
+        weightPanel?.open("war-weights");
+        list.reset();
+    });
 
-    async function applyPastedFwa() {
-        const text = pastedFwa.trim();
-        if (!text) {
-            toast.error("Paste a clan's Members.json first");
-            return;
-        }
-        let members: FwaMember[];
+    type FwaMember = { tag: string; weight: number };
+
+    function parseFwaMembers(text: string): FwaMember[] | null {
         try {
-            const parsed = JSON.parse(text);
-            if (!Array.isArray(parsed)) throw new Error();
-            members = parsed;
+            const parsed: unknown = JSON.parse(text);
+            if (!Array.isArray(parsed)) return null;
+            return (parsed as Partial<FwaMember>[])
+                .filter((m): m is FwaMember => !!m && typeof m.tag === "string" && typeof m.weight === "number" && m.weight > 0)
+                .map(({ tag, weight }) => ({ tag, weight }));
         } catch {
-            toast.error("That doesn't look like valid FWA JSON");
-            return;
-        }
-        const clean = members
-            .filter((m) => m && typeof m.tag === "string" && typeof m.weight === "number" && m.weight > 0)
-            .map((m) => ({ tag: m.tag, weight: m.weight }));
-        if (clean.length === 0) {
-            toast.error("No usable weights found in the pasted data");
-            return;
-        }
-
-        applyingPaste = true;
-        const toastId = toast.loading("Applying pasted weights…");
-        try {
-            const resp = await syncCocAccountWarWeights({ body: { members: clean } });
-            if (!resp.data) throw new Error(errorMessage(resp.error) ?? "Failed to apply weights");
-            const { updated } = resp.data.data;
-            toast.success(`Updated ${updated} war weight${updated === 1 ? "" : "s"} from pasted data`, { id: toastId });
-            pastedFwa = "";
-            list.reset();
-        } catch (error) {
-            toast.error("Failed to apply pasted weights", {
-                id: toastId,
-                description: error instanceof Error && error.message ? error.message : undefined,
-            });
-        } finally {
-            applyingPaste = false;
+            return null;
         }
     }
 
-    async function copyList(rows: { name: string; tag: string }[], key: string) {
-        const text = rows.map((r) => `${r.name} ${r.tag}`.trim()).join("\n");
-        try {
-            await navigator.clipboard.writeText(text);
-            copied[key] = true;
-            setTimeout(() => {
-                copied[key] = false;
-            }, 2000);
-        } catch {
-            toast.error("Couldn't copy to clipboard");
-        }
-    }
+    const pasteForm = spaForm(
+        z.object({
+            json: z
+                .string()
+                .trim()
+                .min(1, "Paste a clan's Members.json")
+                .superRefine((text, context) => {
+                    const members = text ? parseFwaMembers(text) : [];
+                    if (!members) context.addIssue({ code: "custom", message: "That doesn't look like FWA JSON" });
+                    else if (text && members.length === 0) context.addIssue({ code: "custom", message: "There are no usable weights in it" });
+                })
+                .default(""),
+        }),
+        {
+            resetForm: true,
+            onSubmit: async ({ json }) => {
+                try {
+                    const resp = await syncCocAccountWarWeights({ body: { members: parseFwaMembers(json) ?? [] } });
+                    if (!resp.data) return errorMessage(resp.error) ?? "Failed to apply weights";
+                    toast.success(`Updated ${plural(resp.data.data.updated, "war weight")} from the pasted roster`);
+                    list.reset();
+                } catch (error) {
+                    return errorMessage(error) ?? "Failed to apply weights";
+                }
+            },
+        },
+    );
+    const { form: pasteValues, attach: pasteAttach, submitting: pasting } = pasteForm;
 
     function clearSelection() {
         rowSelection = {};
@@ -309,18 +308,21 @@
         if (selectedIds.length === 0) return;
         bulkProcessing = true;
         const ids = selectedIds;
+        const wanted = new Set(ids);
+        const picked = list.rows.filter((a) => wanted.has(a.id));
+        const naming = Promise.all(picked.slice(0, 3).map(nameOf));
         try {
             let count = 0;
             for (const batch of chunk(ids, BULK_BATCH_SIZE)) {
                 const resp = await deleteCocAccountsBulk({ body: { ids: batch } });
-                if (!resp.data) throw new Error("Failed to delete accounts");
+                if (!resp.data) throw new Error(errorMessage(resp.error));
                 count += resp.data.data.count;
             }
-            toast.success(`${count} account${count === 1 ? "" : "s"} deleted`);
+            toast.success(`${count} account${count === 1 ? "" : "s"} deleted`, { description: listNames(await naming, count) });
             clearSelection();
             list.refresh();
         } catch (error) {
-            toast.error("Failed to delete accounts", { description: error instanceof Error ? error.message : undefined });
+            toast.error(`Couldn't delete ${ids.length} account${ids.length === 1 ? "" : "s"}`, { description: errorMessage(error) });
             list.refresh();
         } finally {
             bulkProcessing = false;
@@ -354,7 +356,7 @@
             const PAGE = 200;
             const rows: Record<string, unknown>[] = [];
             for (let offset = 0; ; offset += PAGE) {
-                const resp = await getAdminCocAccounts({ query: { limit: PAGE, offset, search: searchText || undefined } });
+                const resp = await getAdminCocAccounts({ query: { limit: PAGE, offset, search: query || undefined } });
                 if (!resp.data) throw new Error("Failed to load accounts");
                 rows.push(
                     ...resp.data.data.accounts.map((a) => ({ ...a, discordNickname: a.discordUserId ? guildNicknames[a.discordUserId] : undefined })),
@@ -394,35 +396,41 @@
 
     async function saveWarWeight(account: Account, warWeight: number) {
         if (!Number.isInteger(warWeight) || warWeight < 0) {
-            toast.error("War weight must be a non-negative whole number");
+            toast.error("War weight has to be a whole number, 0 or more", { description: `Nothing changed for ${account.cocAccountTag}` });
             return;
         }
         const previous = account.warWeight;
+        const naming = nameOf(account);
         const same = (a: Account) => a.id === account.id;
         list.update(same, () => ({ warWeight }));
         try {
             const resp = await updateCocAccountWarWeight({ path: { id: account.id }, body: { warWeight } });
-            if (!resp.data) throw new Error();
+            if (!resp.data) throw new Error(errorMessage(resp.error));
             list.update(same, () => ({ warWeight: resp.data.data.account.warWeight }));
-            toast.success(`War weight updated for ${account.cocAccountTag}`);
+            toast.success(`${await naming}: war weight set to ${resp.data.data.account.warWeight.toLocaleString()}`, {
+                description: details(`Was ${(previous ?? 0).toLocaleString()}`, `Owned by ${account.ownerName}`),
+            });
         } catch (error) {
             list.update(same, () => ({ warWeight: previous }));
-            toast.error("Failed to update war weight", { description: error instanceof Error ? error.message : undefined });
+            toast.error(`Couldn't change the war weight of ${await naming}`, { description: errorMessage(error) });
         }
     }
 
     async function saveExternal(account: Account, isExternal: boolean) {
         const previous = account.isExternal;
+        const naming = nameOf(account);
         const same = (a: Account) => a.id === account.id;
         list.update(same, () => ({ isExternal }));
         try {
             const resp = await updateCocAccountExternal({ path: { id: account.id }, body: { isExternal } });
-            if (!resp.data) throw new Error();
+            if (!resp.data) throw new Error(errorMessage(resp.error));
             list.update(same, () => ({ isExternal: resp.data.data.account.isExternal }));
-            toast.success(`${account.cocAccountTag} set to ${resp.data.data.account.isExternal ? "external" : "main"}`);
+            toast.success(`${await naming} is now ${resp.data.data.account.isExternal ? "an external" : "a main"} account`, {
+                description: details(account.cocAccountTag, `Owned by ${account.ownerName}`),
+            });
         } catch (error) {
             list.update(same, () => ({ isExternal: previous }));
-            toast.error("Failed to update external status", { description: error instanceof Error ? error.message : undefined });
+            toast.error(`Couldn't make ${await naming} ${isExternal ? "an external" : "a main"} account`, { description: errorMessage(error) });
         }
     }
 
@@ -434,22 +442,27 @@
         } else {
             const n = Number(input);
             if (!Number.isInteger(n) || n < 0) {
-                toast.error(`${label} must be a non-negative whole number`);
+                toast.error(`${label} has to be a whole number, 0 or more`, { description: `Nothing changed for ${account.cocAccountTag}` });
                 return;
             }
             value = n;
         }
         const previous = account[field];
+        const naming = nameOf(account);
         const same = (a: Account) => a.id === account.id;
-        list.update(same, () => ({ [field]: value }));
+        list.update(same, () => ({ [field]: value, ...(field === "currentClan" && { currentClanBadge: null }) }));
         try {
             const resp = await updateCocAccountStats({ path: { id: account.id }, body: { [field]: value } });
-            if (!resp.data) throw new Error();
+            if (!resp.data) throw new Error(errorMessage(resp.error));
             list.update(same, () => ({ [field]: (resp.data.data.account as Record<string, unknown>)[field] }));
-            toast.success(`${label} updated for ${account.cocAccountTag}`);
+            const shown = (v: unknown) => (typeof v === "number" ? v.toLocaleString() : v || "empty");
+            toast.success(`${await naming}: ${label.toLowerCase()} ${value === null ? "cleared" : `set to ${shown(value)}`}`, {
+                description: details(`Was ${shown(previous)}`, `Owned by ${account.ownerName}`),
+            });
+            if (field === "currentClan") void list.refresh();
         } catch (error) {
-            list.update(same, () => ({ [field]: previous }));
-            toast.error(`Failed to update ${label.toLowerCase()}`, { description: error instanceof Error ? error.message : undefined });
+            list.update(same, () => ({ [field]: previous, currentClanBadge: account.currentClanBadge }));
+            toast.error(`Couldn't change ${label.toLowerCase()} for ${await naming}`, { description: errorMessage(error) });
         }
     }
 
@@ -468,7 +481,8 @@
             accessorKey: "ownerName",
             header: "User",
             size: 220,
-            cell: ({ row }) => renderComponent(CocOwnerCell, { account: row.original }),
+            cell: ({ row: { original: a } }) =>
+                renderComponent(UserCell, { name: a.ownerName, image: a.ownerImage, discordId: a.discordUserId, role: a.ownerRole }),
         },
         {
             accessorKey: "discordNickname",
@@ -480,19 +494,26 @@
         {
             accessorKey: "cocAccountTag",
             header: "Account",
-            size: 220,
-            cell: ({ row }) => renderComponent(CocAccountCell, { account: row.original, onOpen: () => openAccountSidebar(row.original) }),
+            size: 312,
+            cell: ({ row }) =>
+                renderComponent(CocAccountCell, {
+                    account: { ...row.original, cocAccountName: row.original.name ?? undefined },
+                    onOpen: () => accountPanel?.open(row.original),
+                }),
         },
         {
             accessorKey: "currentClan",
             header: "Clan",
-            size: 160,
-            cell: ({ getValue }) => getValue() ?? "",
-            meta: { edit: { type: "text", commit: (a: Account, v: string) => saveStat(a, "currentClan", "Clan", v) } },
+            size: 180,
+            cell: ({ row }) => renderSnippet(clanCell, row.original),
+            meta: {
+                note: "Entered by hand or from the sheet, so it may not be the clan they're in now. Open the account to see their real clan.",
+                edit: { type: "text", commit: (a: Account, v: string) => saveStat(a, "currentClan", "Clan", v) },
+            },
         },
         {
             accessorKey: "warWeight",
-            header: "War Weight",
+            header: "War weight",
             size: 130,
             cell: ({ getValue }) => formatNumber(getValue()),
             meta: { edit: { type: "number", commit: saveWarWeight } },
@@ -503,12 +524,12 @@
             size: 110,
             cell: ({ row }) => renderSnippet(externalCell, row.original),
         },
-        statColumn("totalDonated", "Total Donated", 140),
-        statColumn("totalReceived", "Total Received", 140),
-        statColumn("clanGames", "Clan Games", 130),
-        statColumn("capitalGoldLooted", "Capital Looted", 140),
-        statColumn("capitalGoldContributed", "Capital Contributed", 170),
-        statColumn("activityScore", "Activity Score", 140),
+        statColumn("totalDonated", "Donated", 140),
+        statColumn("totalReceived", "Received", 140),
+        statColumn("clanGames", "Clan games", 130),
+        statColumn("capitalGoldLooted", "Capital looted", 140),
+        statColumn("capitalGoldContributed", "Capital contributed", 170),
+        statColumn("activityScore", "Activity score", 140),
     ];
 
     $effect(() => {
@@ -517,6 +538,14 @@
     });
     loadNicknames();
 </script>
+
+{#snippet clanCell(account: Account)}
+    {#if account.currentClan}
+        <span class="flex min-w-0 items-center gap-2.5">
+            <ClanBadge src={account.currentClanBadge} /><span class="truncate">{account.currentClan}</span>
+        </span>
+    {/if}
+{/snippet}
 
 {#snippet externalCell(account: Account)}
     <Input
@@ -528,66 +557,87 @@
     />
 {/snippet}
 
+{#snippet copyList(title: string, note: string, rows: { name: string | null; tag: string }[], empty: string)}
+    <section class="flex flex-col gap-2">
+        <div class="flex min-h-9 items-center justify-between gap-2">
+            <div class="flex min-w-0 flex-col">
+                <h3 class="text-sm font-semibold text-taupe-50">
+                    {title} <span class="font-normal text-taupe-500 tabular-nums">{rows.length}</span>
+                </h3>
+                <p class="text-xs text-taupe-400">{rows.length ? note : empty}</p>
+            </div>
+            {#if rows.length}
+                <Clipboard.Root value={rows.map((r) => `${r.name ?? ""} ${r.tag}`.trim()).join("\n")} timeout={1500} class="shrink-0">
+                    <Clipboard.Trigger
+                        class="tap flex h-8 items-center gap-1.5 rounded-xl bg-taupe-800 px-3 text-xs font-medium text-taupe-100 outline-none hover:bg-taupe-700 focus-visible:ring-2 focus-visible:ring-taupe-400/70"
+                    >
+                        <Clipboard.Context>
+                            {#snippet render(clipboard)}
+                                {#if clipboard().copied}
+                                    <SolarCheck class="size-4 {TONE_TEXT.green}" />Copied
+                                {:else}
+                                    <SolarCopy class="size-4" />Copy all
+                                {/if}
+                            {/snippet}
+                        </Clipboard.Context>
+                    </Clipboard.Trigger>
+                </Clipboard.Root>
+            {/if}
+        </div>
+        {#if rows.length}
+            <ul class="flex flex-col text-sm">
+                {#each rows as row, i (i)}
+                    <li class="flex min-h-8 items-center justify-between gap-3">
+                        <span class={row.name ? "truncate text-taupe-200" : "text-taupe-500"}>{row.name || "Unknown"}</span>
+                        <span class="shrink-0 font-mono text-xs text-taupe-400">{row.tag}</span>
+                    </li>
+                {/each}
+            </ul>
+        {/if}
+    </section>
+{/snippet}
+
 <Seo title="COC Accounts" description="View linked Clash of Clans accounts and manage their war weights." />
 
-<div class="relative flex size-full flex-col gap-4 overflow-hidden">
+<div class="flex size-full flex-col">
     <PageHeader
         title="COC Accounts"
         subtitleLoading={list.loading && list.rows.length === 0}
-        subtitle="{list.total} account{list.total === 1 ? '' : 's'}"
-        class="px-4 pt-4"
+        subtitle={plural(list.total, "account")}
+        class="p-4 pb-3 lg:p-6 lg:pb-4"
     >
         {#snippet actions()}
-            <div class="flex min-w-60 flex-1 items-center gap-2 @4xl:max-w-96">
-                <Input placeholder="Search anything..." bind:value={searchText} onchange={handleSearchChange} class="min-w-0 flex-1" />
-                <Button variant="success" class="shrink-0" onclick={handleSearchChange} tooltip="Search" tooltipPlacement="bottom">
-                    <TablerSearch class="size-5" />
-                </Button>
-            </div>
-            <div class="flex shrink-0 items-center gap-2">
-                {#if data.canDelete}
-                    <Button variant="base" class="shrink-0" onclick={openAdd} tooltip="Add an account" tooltipPlacement="bottom">
-                        <TablerUserPlus class="size-5" />
-                    </Button>
-                {/if}
-                <Button
-                    variant="base"
-                    class="shrink-0"
-                    onclick={() => (syncDialogOpen = true)}
-                    tooltip="Sync from Google Sheet"
-                    tooltipPlacement="bottom"
-                >
-                    <TablerTableDashed class="size-5" />
-                </Button>
-                <Button
-                    variant="base"
-                    class="shrink-0"
-                    disabled={warWeightSyncing}
-                    onclick={() => (warWeightDialogOpen = true)}
-                    tooltip="Sync war weights from FWA"
-                    tooltipPlacement="bottom"
-                >
-                    {#if warWeightSyncing}
-                        <Spinner class="size-5" />
-                    {:else}
-                        <TablerScale class="size-5" />
-                    {/if}
-                </Button>
-                <Button
-                    variant="base"
-                    class="shrink-0"
-                    disabled={downloading}
-                    onclick={downloadCsv}
-                    tooltip="Download as CSV"
-                    tooltipPlacement="bottom"
-                >
-                    {#if downloading}
-                        <Spinner class="size-5" />
-                    {:else}
-                        <TablerDownload class="size-5" />
-                    {/if}
-                </Button>
-            </div>
+            <Input
+                type="search"
+                placeholder="Search accounts"
+                aria-label="Search accounts"
+                bind:value={searchText}
+                oninput={() => search(300)}
+                onchange={() => search(0)}
+                class="min-w-28 flex-1 @4xl:max-w-80"
+            />
+            {#if data.canDelete}
+                <Button variant="success" onclick={openAdd}><SolarAdd class="size-5" />Add account</Button>
+            {/if}
+            <ActionMenu
+                label="More actions"
+                class="size-10 rounded-2xl bg-taupe-800 hover:bg-taupe-700 data-[state=open]:bg-taupe-700"
+                items={[
+                    { value: "sheet", label: $sheetSyncing ? "Syncing from Google Sheet…" : "Sync from Google Sheet", icon: SolarWidget4 },
+                    {
+                        value: "weights",
+                        label: weightSyncing ? "Syncing war weights…" : "Sync war weights from FWA",
+                        icon: SolarScale,
+                        disabled: weightSyncing,
+                    },
+                    { value: "csv", label: downloading ? "Exporting CSV…" : "Export as CSV", icon: SolarDownloadMinimalistic, disabled: downloading },
+                ]}
+                onSelect={(action) => {
+                    if (action === "sheet") openSheetSync();
+                    else if (action === "weights") weightDialogOpen = true;
+                    else downloadCsv();
+                }}
+            />
         {/snippet}
     </PageHeader>
 
@@ -601,296 +651,204 @@
             bind:sorting
             selectable
             bind:rowSelection
+            emptyText="No accounts match"
             onEndReached={() => list.loadMore()}
+            rowClass={(a) => accountPanel?.isOpenFor(a.id) && "bg-taupe-900"}
         />
     </div>
 
     {#if selectedIds.length > 0}
-        <Toolbar class="flex-col items-start lg:flex-row lg:items-center">
-            <span class="text-sm font-medium whitespace-nowrap text-stone-200">{selectedIds.length} selected</span>
-            <div class="flex w-full gap-2">
-                {#if data.canDelete}
-                    <ConfirmationDialog
-                        title="Delete accounts?"
-                        description="Permanently delete {selectedIds.length} selected Clash of Clans account{selectedIds.length === 1
-                            ? ''
-                            : 's'}. This also removes their CWL applications and cannot be undone."
-                        confirmText="Delete accounts"
-                        onConfirm={bulkDelete}
-                    >
-                        <Button variant="danger" class="shrink-0" disabled={bulkProcessing} tooltip="Delete selected" tooltipPlacement="top">
-                            {#if bulkProcessing}
-                                <Spinner class="size-5" />
-                            {:else}
-                                <TablerTrash class="size-5" />
-                            {/if}
-                        </Button>
-                    </ConfirmationDialog>
-                {/if}
-                <Button
-                    variant="ghost"
-                    class="shrink-0"
-                    disabled={bulkProcessing}
-                    onclick={clearSelection}
-                    tooltip="Clear selection"
-                    tooltipPlacement="top"
+        <FrameBar label="Selected accounts">
+            <span class="mr-auto text-sm font-medium text-taupe-100 tabular-nums">{selectedIds.length} selected</span>
+            {#if data.canDelete}
+                <ConfirmationDialog
+                    title="Delete {plural(selectedIds.length, 'account')}?"
+                    description="This also deletes their CWL applications and cannot be undone."
+                    confirmText="Delete"
+                    tone="danger"
+                    onConfirm={bulkDelete}
                 >
-                    <TablerX class="size-5" />
-                </Button>
-            </div>
-        </Toolbar>
+                    <Button variant="danger" disabled={bulkProcessing}>
+                        {#if bulkProcessing}<Spinner class="size-5" />{:else}<SolarTrashBinTrash class="size-5" />{/if}
+                        Delete
+                    </Button>
+                </ConfirmationDialog>
+            {/if}
+            <Button
+                variant="ghost"
+                size="icon"
+                class="size-10 rounded-2xl"
+                disabled={bulkProcessing}
+                onclick={clearSelection}
+                tooltip="Clear selection"
+            >
+                <SolarClose />
+            </Button>
+        </FrameBar>
     {/if}
 </div>
 
-<Sidebar bind:this={accountSidebar}>
-    {#if selectedAccount}
-        <CocAccountSidebar account={selectedAccount as any} />
-    {/if}
-</Sidebar>
+<CocAccountPanel
+    bind:this={accountPanel}
+    onChanged={() => list.refresh()}
+    onPlayer={(id, { townHallLevel: townHall, name }) =>
+        list.update(
+            (a) => a.id === id,
+            () => ({ townHall, name }),
+        )}
+/>
 
-<Dialog
-    bind:open={syncDialogOpen}
-    title="Sync from Google Sheet"
-    description="Paste a link-viewable Google Sheet URL. Rows are matched to accounts by tag, and stats columns are updated."
-    confirmText="Sync"
-    onConfirm={handleSync}
+<SidePanel
+    bind:this={sheetPanel}
+    title="Google Sheet sync"
+    description={sheetResult
+        ? `Updated ${plural(sheetResult.updated, "account")}.${sheetResult.skipped ? ` Skipped ${plural(sheetResult.skipped, "row")} without a tag.` : ""}`
+        : undefined}
 >
-    <div class="flex flex-col items-start justify-center gap-1">
-        <p class="text-sm font-medium">Sheet URL</p>
-        <Input placeholder="https://docs.google.com/spreadsheets/d/.../edit?gid=0" bind:value={sheetUrl} />
-        <p class="mt-1 text-xs text-stone-400">The sheet must be shared as “Anyone with the link → Viewer”.</p>
-    </div>
-</Dialog>
-
-<Dialog
-    bind:open={syncResultOpen}
-    title="Sync complete"
-    description={syncResult
-        ? `Updated ${syncResult.updated} account${syncResult.updated === 1 ? "" : "s"}.${syncResult.skipped ? ` ${syncResult.skipped} sheet row(s) had no tag.` : ""}`
-        : ""}
-    confirmText="Done"
-    cancelText="Close"
-    onConfirm={() => {}}
->
-    {#if syncResult}
-        <div class="flex flex-col gap-4 text-sm">
-            <div class="flex flex-col gap-1">
-                <div class="flex items-center justify-between gap-2">
-                    <p class="font-medium text-stone-100">Not in sheet ({syncResult.notInSheet.length})</p>
-                    {#if syncResult.notInSheet.length}
-                        <Button
-                            variant={copied["notInSheet"] ? "success" : "ghost"}
-                            size="icon"
-                            tooltip={copied["notInSheet"] ? "Copied!" : "Copy name + tag"}
-                            tooltipPlacement="top"
-                            onclick={() =>
-                                copyList(
-                                    syncResult!.notInSheet.map((a) => ({ name: a.ownerName ?? "", tag: a.cocAccountTag })),
-                                    "notInSheet",
-                                )}
-                        >
-                            {#if copied["notInSheet"]}
-                                <TablerCheck />
-                            {:else}
-                                <TablerCopy />
-                            {/if}
-                        </Button>
-                    {/if}
-                </div>
-                <p class="text-xs text-stone-400">Linked accounts with no matching row in the sheet.</p>
-                {#if syncResult.notInSheet.length}
-                    <ScrollArea
-                        wrapperClass="mt-1"
-                        class="max-h-40 divide-y divide-stone-800 overflow-y-auto rounded-md border border-stone-700/50 bg-stone-950/40"
-                    >
-                        {#each syncResult.notInSheet as a (a.cocAccountTag)}
-                            <div class="flex items-center justify-between gap-3 px-3 py-1.5">
-                                <span class="truncate text-stone-200">{a.ownerName ?? "—"}</span>
-                                <span class="shrink-0 font-mono text-xs text-stone-400">{a.cocAccountTag}</span>
-                            </div>
-                        {/each}
-                    </ScrollArea>
-                {:else}
-                    <p class="text-xs text-stone-500">All linked accounts were present in the sheet.</p>
-                {/if}
-            </div>
-
-            <div class="flex flex-col gap-1">
-                <div class="flex items-center justify-between gap-2">
-                    <p class="font-medium text-stone-100">Not linked ({syncResult.notLinked.length})</p>
-                    {#if syncResult.notLinked.length}
-                        <Button
-                            variant={copied["notLinked"] ? "success" : "ghost"}
-                            size="icon"
-                            tooltip={copied["notLinked"] ? "Copied!" : "Copy name + tag"}
-                            tooltipPlacement="top"
-                            onclick={() =>
-                                copyList(
-                                    syncResult!.notLinked.map((r) => ({ name: r.name, tag: r.tag })),
-                                    "notLinked",
-                                )}
-                        >
-                            {#if copied["notLinked"]}
-                                <TablerCheck />
-                            {:else}
-                                <TablerCopy />
-                            {/if}
-                        </Button>
-                    {/if}
-                </div>
-                <p class="text-xs text-stone-400">Sheet rows whose tag isn’t a linked account in the database.</p>
-                {#if syncResult.notLinked.length}
-                    <ScrollArea
-                        wrapperClass="mt-1"
-                        class="max-h-40 divide-y divide-stone-800 overflow-y-auto rounded-md border border-stone-700/50 bg-stone-950/40"
-                    >
-                        {#each syncResult.notLinked as r (r.tag)}
-                            <div class="flex items-center justify-between gap-3 px-3 py-1.5">
-                                <span class="truncate text-stone-200">{r.name || "—"}</span>
-                                <span class="shrink-0 font-mono text-xs text-stone-400">{r.tag}</span>
-                            </div>
-                        {/each}
-                    </ScrollArea>
-                {:else}
-                    <p class="text-xs text-stone-500">Every sheet row matched a linked account.</p>
-                {/if}
-            </div>
+    {#if sheetResult}
+        <div class="flex flex-col gap-6">
+            {@render copyList(
+                "Not in the sheet",
+                "Linked accounts with no matching row.",
+                sheetResult.notInSheet.map((a) => ({ name: a.ownerName, tag: a.cocAccountTag })),
+                "Every linked account was in the sheet.",
+            )}
+            {@render copyList("Not linked", "Rows whose tag isn't linked to anyone.", sheetResult.notLinked, "Every row matched a linked account.")}
         </div>
     {/if}
+</SidePanel>
+
+<SidePanel
+    bind:this={weightPanel}
+    title="War weight sync"
+    description={weightResult ? `Updated ${plural(weightResult.updated, "account")}.` : undefined}
+>
+    {#if weightResult}
+        <div class="flex flex-col gap-6">
+            {#if weightResult.failedClans.length}
+                <section class="flex flex-col gap-3">
+                    <div class="flex flex-col">
+                        <h3 class="text-sm font-semibold {TONE_TEXT.amber}">Couldn't reach {plural(weightResult.failedClans.length, "clan")}</h3>
+                        <p class="text-xs text-taupe-400">Open each link, copy all of the JSON and paste it below, one clan at a time.</p>
+                    </div>
+                    <ul class="flex flex-col gap-1">
+                        {#each weightResult.failedClans as clan (clan.tag)}
+                            <li>
+                                <a
+                                    href={fwaMembersUrl(clan.tag)}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    class="tap flex h-10 items-center gap-2 rounded-2xl bg-taupe-800 px-3.5 text-sm text-taupe-100 outline-none hover:bg-taupe-700 focus-visible:ring-2 focus-visible:ring-taupe-400/70"
+                                >
+                                    <span class="min-w-0 flex-1 truncate">{clan.name ?? clan.tag}</span>
+                                    <span class="font-mono text-xs text-taupe-400">{clan.tag}</span>
+                                    <SolarSquareArrowRightUp class="size-4 text-taupe-400" />
+                                </a>
+                            </li>
+                        {/each}
+                    </ul>
+                    <form {@attach pasteAttach} method="POST" class="flex flex-col gap-3">
+                        <Field form={pasteForm} name="json" label="Members.json">
+                            {#snippet children(props)}
+                                <textarea
+                                    {...props}
+                                    bind:value={$pasteValues.json}
+                                    rows="4"
+                                    placeholder={'[{ "tag": "#2PP0JCCL", "weight": 145000 }]'}
+                                    disabled={$pasting}
+                                    class={cn(FIELD, "h-auto resize-y px-4 py-2.5 font-mono text-xs")}></textarea>
+                            {/snippet}
+                        </Field>
+                        <FormError form={pasteForm} />
+                        <SubmitButton form={pasteForm} class="self-start">Apply weights</SubmitButton>
+                    </form>
+                </section>
+            {/if}
+            {@render copyList(
+                "Not on FWA",
+                "Linked main accounts with no weight in any JPA clan's roster.",
+                weightResult.notInFwa.map((a) => ({ name: a.ownerName, tag: a.cocAccountTag })),
+                "Every linked main account got a war weight.",
+            )}
+        </div>
+    {/if}
+</SidePanel>
+
+<Dialog
+    bind:open={sheetDialogOpen}
+    title="Sync from Google Sheet"
+    description="Rows are matched to accounts by tag, and their stats are overwritten with what's in the sheet."
+    confirmText="Sync"
+    confirmDisabled={$sheetSyncing}
+    onConfirm={() => submitForm(sheetForm)}
+>
+    <form {@attach sheetAttach} method="POST" class="flex flex-col gap-4">
+        <Field form={sheetForm} name="sheetUrl" label="Sheet link" help="Share it so anyone with the link can view it.">
+            {#snippet children(props)}
+                <Input
+                    {...props}
+                    inputmode="url"
+                    autocomplete="off"
+                    placeholder="https://docs.google.com/spreadsheets/d/…"
+                    bind:value={$sheetValues.sheetUrl}
+                    disabled={$sheetSyncing}
+                />
+            {/snippet}
+        </Field>
+        <FormError form={sheetForm} />
+    </form>
 </Dialog>
 
 <Dialog
-    bind:open={warWeightDialogOpen}
-    title="Sync war weights from FWA"
-    description="Fetches every JPA clan's roster from fwastats.com and overwrites the war weight of each matching linked account."
-    confirmText={warWeightSyncing ? "Syncing…" : "Sync war weights"}
-    onConfirm={handleWarWeightSync}
+    bind:open={weightDialogOpen}
+    title="Sync war weights from FWA?"
+    description="This overwrites the war weight of every linked account found in a JPA clan's roster on fwastats.com."
+    confirmText="Sync war weights"
+    onConfirm={syncWarWeights}
 >
-    <p class="text-sm text-stone-400">
-        The server pulls each clan's roster from fwastats.com and matches by tag. Accounts with an unknown (0) FWA weight, or not in a JPA clan's
-        roster, are left untouched. Any clan the server can't reach will be listed afterwards for a quick copy/paste.
+    <p class="text-sm text-taupe-400">
+        Accounts without a weight on FWA stay as they are. If a clan can't be reached, you can paste its roster in afterwards.
     </p>
 </Dialog>
 
 <Dialog
-    bind:open={warWeightResultOpen}
-    title="War weights synced"
-    description={warWeightResult ? `Updated ${warWeightResult.updated} account${warWeightResult.updated === 1 ? "" : "s"}.` : ""}
-    confirmText="Done"
-    cancelText="Close"
-    onConfirm={() => {}}
->
-    {#if warWeightResult}
-        <div class="flex flex-col gap-4 text-sm">
-            {#if warWeightResult.failedClans.length}
-                <div class="flex flex-col gap-2 rounded-md border border-amber-700/40 bg-amber-950/20 p-3">
-                    <p class="font-medium text-amber-200">Couldn't reach {warWeightResult.failedClans.length} clan on the server</p>
-                    <p class="text-xs text-stone-400">
-                        Open each link, copy the whole JSON, paste it below and apply. One clan at a time is fine — repeat for each.
-                    </p>
-                    <div class="flex flex-col gap-1">
-                        {#each warWeightResult.failedClans as clan (clan.tag)}
-                            <a
-                                href={fwaMembersUrl(clan.tag)}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                class="flex items-center justify-between gap-3 rounded px-2 py-1 text-stone-200 hover:bg-stone-800/60"
-                            >
-                                <span class="truncate">{clan.name ?? clan.tag}</span>
-                                <span class="shrink-0 font-mono text-xs text-sky-400 underline">{clan.tag}</span>
-                            </a>
-                        {/each}
-                    </div>
-                    <textarea
-                        bind:value={pastedFwa}
-                        placeholder="Paste a clan's Members.json here…"
-                        rows="4"
-                        class="mt-1 w-full resize-y rounded-lg border-2 border-stone-700/50 bg-stone-900 px-3 py-2 font-mono text-xs text-stone-50 transition-colors duration-200 ease-in-out outline-none placeholder:text-stone-400 focus-visible:border-stone-700 focus-visible:ring-4 focus-visible:ring-stone-700/50"
-                    ></textarea>
-                    <div class="flex justify-end">
-                        <Button variant="base" size="sm" disabled={applyingPaste || !pastedFwa.trim()} onclick={applyPastedFwa}>
-                            {#if applyingPaste}
-                                <Spinner class="size-4" />
-                            {:else}
-                                Apply pasted roster
-                            {/if}
-                        </Button>
-                    </div>
-                </div>
-            {/if}
-            <div class="flex flex-col gap-1">
-                <div class="flex items-center justify-between gap-2">
-                    <p class="font-medium text-stone-100">Not on FWA ({warWeightResult.notInFwa.length})</p>
-                    {#if warWeightResult.notInFwa.length}
-                        <Button
-                            variant={copied["notInFwa"] ? "success" : "ghost"}
-                            size="icon"
-                            tooltip={copied["notInFwa"] ? "Copied!" : "Copy name + tag"}
-                            tooltipPlacement="top"
-                            onclick={() =>
-                                copyList(
-                                    warWeightResult!.notInFwa.map((a) => ({ name: a.ownerName ?? "", tag: a.cocAccountTag })),
-                                    "notInFwa",
-                                )}
-                        >
-                            {#if copied["notInFwa"]}
-                                <TablerCheck />
-                            {:else}
-                                <TablerCopy />
-                            {/if}
-                        </Button>
-                    {/if}
-                </div>
-                <p class="text-xs text-stone-400">Linked main accounts with no war weight in any JPA clan's FWA roster.</p>
-                {#if warWeightResult.notInFwa.length}
-                    <ScrollArea
-                        wrapperClass="mt-1"
-                        class="max-h-40 divide-y divide-stone-800 overflow-y-auto rounded-md border border-stone-700/50 bg-stone-950/40"
-                    >
-                        {#each warWeightResult.notInFwa as a (a.cocAccountTag)}
-                            <div class="flex items-center justify-between gap-3 px-3 py-1.5">
-                                <span class="truncate text-stone-200">{a.ownerName ?? "—"}</span>
-                                <span class="shrink-0 font-mono text-xs text-stone-400">{a.cocAccountTag}</span>
-                            </div>
-                        {/each}
-                    </ScrollArea>
-                {:else}
-                    <p class="text-xs text-stone-500">Every linked main account got a war weight.</p>
-                {/if}
-            </div>
-        </div>
-    {/if}
-</Dialog>
-
-<Dialog
     bind:open={addOpen}
-    title="Add an account"
-    description="Manually link a Clash of Clans account to a member. No API token is required — staff use only."
-    confirmText={addSubmitting ? "Adding…" : "Add account"}
-    onConfirm={submitAdd}
+    title="Add account"
+    description="Links a Clash of Clans account to a member without asking for their API token."
+    confirmText="Add account"
+    confirmDisabled={$adding}
+    onConfirm={() => submitForm(addForm)}
 >
-    <div class="flex flex-col gap-4">
-        <div class="flex flex-col gap-1">
-            <p class="text-sm font-medium">Member</p>
-            <UserCombobox bind:value={addSelectedUser} search={searchUsers} placeholder="Search by name or Discord id…" />
+    <form {@attach addAttach} method="POST" class="flex flex-col gap-4">
+        <Field form={addForm} name="userId" label="Member">
+            {#snippet children(props)}
+                <UserCombobox
+                    {...props}
+                    bind:value={() => addMember, setAddMember}
+                    search={searchUsers}
+                    placeholder="Name or Discord ID"
+                    disabled={$adding}
+                />
+            {/snippet}
+        </Field>
+        <div class="grid grid-cols-2 items-start gap-3">
+            <Field form={addForm} name="tag" label="Account tag">
+                {#snippet children(props)}
+                    <Input {...props} placeholder="#2PP0JCCL" autocomplete="off" bind:value={$addValues.tag} disabled={$adding} />
+                {/snippet}
+            </Field>
+            <Field form={addForm} name="warWeight" label="War weight">
+                {#snippet children(props)}
+                    <Input {...props} type="number" min={0} bind:value={$addValues.warWeight} disabled={$adding} />
+                {/snippet}
+            </Field>
         </div>
-
-        <div class="flex flex-col gap-1">
-            <p class="text-sm font-medium">Account tag</p>
-            <Input placeholder="#ABC123XYZ" bind:value={addTag} />
-        </div>
-
-        <div class="flex flex-col gap-1">
-            <p class="text-sm font-medium">War weight</p>
-            <Input type="number" min={0} bind:value={addWarWeight} />
-        </div>
-
-        <div class="flex items-center justify-between gap-3 border-t border-stone-800 pt-3">
-            <div class="flex min-w-0 flex-col">
-                <p class="text-sm font-medium">External</p>
-                <p class="text-xs text-stone-400">Account only brought for CWL.</p>
-            </div>
-            <Toggle bind:checked={addExternal} />
-        </div>
-    </div>
+        <Field form={addForm} name="isExternal" label="External" help="Only brought in for CWL." inline>
+            {#snippet children(props)}
+                <Toggle {...props} bind:checked={$addValues.isExternal} disabled={$adding} />
+            {/snippet}
+        </Field>
+        <FormError form={addForm} />
+        <input type="submit" hidden />
+    </form>
 </Dialog>
