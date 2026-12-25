@@ -9,9 +9,6 @@ concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
-env:
-  TURBO_TELEMETRY_DISABLED: 1
-
 jobs:
   format-check:
     name: Format Check
@@ -33,12 +30,5 @@ jobs:
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
-
-      - name: Restore turbo cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-        with:
-          path: .turbo/cache
-          key: turbo-format-check-${{ github.sha }}
-          restore-keys: turbo-format-check-
 
       - run: pnpm run format:check

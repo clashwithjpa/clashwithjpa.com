@@ -1,5 +1,8 @@
 {
     "$schema": "./node_modules/turbo/schema.json",
+    "ui": "tui",
+    "cacheMaxAge": "14d",
+    "cacheMaxSize": "1GB",
     "globalEnv": ["NODE_ENV"],
     "globalPassThroughEnv": ["DEBUG"],
     "tasks": {
@@ -9,23 +12,20 @@
             "dependsOn": ["^build"]
         },
         "build": {
-            "outputs": ["dist/**", "build/**", ".svelte-kit/**"],
+            "outputs": ["dist/**"],
             "dependsOn": ["^build"]
+        },
+        "transit": {
+            "dependsOn": ["^transit"]
         },
         "typecheck": {
-            "dependsOn": ["^build"]
+            "dependsOn": ["transit"]
         },
         "lint": {
-            "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/.oxlintrc.json"],
-            "dependsOn": ["^lint"]
+            "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/.oxlintrc.json"]
         },
         "lint:fix": {
-            "dependsOn": ["^lint:fix"],
             "cache": false
-        },
-        "//#format": {
-            "cache": false
-        },
-        "//#format:check": {}
+        }
     }
 }

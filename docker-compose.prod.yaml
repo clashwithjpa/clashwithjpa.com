@@ -7,14 +7,12 @@ services:
   # Release images from CI. Set JPA_IMAGE_TAG (e.g. 2.7.0) to pin or roll back.
   jpa-server:
     image: ghcr.io/clashwithjpa/server:${JPA_IMAGE_TAG:-latest}
-    # build: !reset null
     networks:
       - default
       - pangolin
 
   jpa-web:
     image: ghcr.io/clashwithjpa/web:${JPA_IMAGE_TAG:-latest}
-    # build: !reset null
     networks:
       - default
       - pangolin

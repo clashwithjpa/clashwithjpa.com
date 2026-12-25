@@ -106,7 +106,6 @@ jobs:
         run: |
           set -euo pipefail
 
-          # With no releasable commits this echoes the current version back.
           next=$(pnpm dlx "$GIT_CLIFF" --bumped-version)
           version="${next#v}"
           latest=$(git tag --sort=-v:refname | head -n1)
@@ -175,7 +174,6 @@ jobs:
             exit 0
           fi
 
-          # Almost always means a PR for this branch is already open, so look for it and retitle it.
           number=$(curl -sSf "${GITEA_API}/pulls?state=open&limit=50" \
             -H "Authorization: token ${RELEASE_TOKEN}" \
             | node -e '
@@ -253,7 +251,6 @@ jobs:
               -H "Accept: application/vnd.github+json" "$2"
           }
 
-          # Idempotent, so a release missed earlier is picked up on the next push to main.
           if [ "$(gh_api /dev/null "${api}/releases/tags/v${version}")" = "200" ]; then
             echo "GitHub already has v${version}"
             exit 0
