@@ -1,139 +1,133 @@
 <div align="center">
 
-<img src="apps/web/static/logo.webp" alt="ClashwithJPA" width="120" />
+<img src="apps/web/static/logo.webp" alt="Clash With JPA logo" width="120" />
 
 # Clash With JPA
 
-FWA experts in War-Farming, offering diverse clans and simultaneous 50v50 FWA wars and CWL action.
+The website and API of JPA, a family of Clash of Clans clans that play FWA wars and CWL together.
 
-[![Node.js](https://img.shields.io/badge/dynamic/regex?url=https%3A%2F%2Fgit.bymini.dev%2Fclashwithjpa%2Fclashwithjpa.com%2Fraw%2Fbranch%2Fmain%2F.node-version&search=%28%5Cd%2B%29&replace=%241&style=for-the-badge&logo=nodedotjs&logoColor=%23FFFFFF&label=Node.js&labelColor=%23339933&color=%23000000)](https://nodejs.org)
-[![Turborepo](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fgit.bymini.dev%2Fclashwithjpa%2Fclashwithjpa.com%2Fraw%2Fbranch%2Fmain%2Fpackage.json&query=%24.devDependencies%5B%22turbo%22%5D&style=for-the-badge&logo=turborepo&logoColor=%23FFFFFF&label=Turborepo&labelColor=%23EF4444&color=%23000000)](https://turborepo.com)
-[![Hono](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fgit.bymini.dev%2Fclashwithjpa%2Fclashwithjpa.com%2Fraw%2Fbranch%2Fmain%2Fapps%2Fserver%2Fpackage.json&query=%24.dependencies%5B%22hono%22%5D&style=for-the-badge&logo=hono&logoColor=%23FFFFFF&label=Hono&labelColor=%23E36002&color=%23000000)](https://hono.dev)
-[![Svelte](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fgit.bymini.dev%2Fclashwithjpa%2Fclashwithjpa.com%2Fraw%2Fbranch%2Fmain%2Fapps%2Fweb%2Fpackage.json&query=%24.devDependencies%5B%22svelte%22%5D&style=for-the-badge&logo=svelte&logoColor=%23FFFFFF&label=Svelte&labelColor=%23FF3E00&color=%23000000)](https://svelte.dev)
-[![License](https://img.shields.io/badge/License-GPL--3.0-000000?style=for-the-badge&logo=gnu&logoColor=%23FFFFFF&labelColor=%23A32D2A)](LICENSE)
+[![Website](https://shieldcn.dev/badge/clashwithjpa.com-visit-fa5e24.svg?logo=lu:Globe)](https://clashwithjpa.com)
+[![Discord](https://shieldcn.dev/discord/members/baaEaJ8yDp.svg?logo=discord&color=5865f2)](https://discord.clashwithjpa.com)
+[![Release](https://shieldcn.dev/github/release/clashwithjpa/clashwithjpa.com.svg)](CHANGELOG.md)
+[![License](https://shieldcn.dev/github/license/clashwithjpa/clashwithjpa.com.svg?variant=secondary)](LICENSE)
+
+[![SvelteKit](https://shieldcn.dev/badge/dynamic/json.svg?url=https%3A%2F%2Fimg.shields.io%2Fbadge%2Fdynamic%2Fregex.json%3Furl%3Dhttps%253A%252F%252Fgit.bymini.dev%252Fclashwithjpa%252Fclashwithjpa.com%252Fraw%252Fbranch%252Fmain%252Fapps%252Fweb%252Fpackage.json%26search%3D%2522%2540sveltejs%252Fkit%2522%253A%2520%2522%255C%255E%253F%2528%255Cd%252B%255C.%255Cd%252B%2529%26replace%3Dv%25241&query=%24.value&label=SvelteKit&color=ff3e00&logo=svelte)](https://svelte.dev/docs/kit)
+[![Tailwind](https://shieldcn.dev/badge/dynamic/json.svg?url=https%3A%2F%2Fimg.shields.io%2Fbadge%2Fdynamic%2Fregex.json%3Furl%3Dhttps%253A%252F%252Fgit.bymini.dev%252Fclashwithjpa%252Fclashwithjpa.com%252Fraw%252Fbranch%252Fmain%252Fapps%252Fweb%252Fpackage.json%26search%3D%2522tailwindcss%2522%253A%2520%2522%255C%255E%253F%2528%255Cd%252B%255C.%255Cd%252B%2529%26replace%3Dv%25241&query=%24.value&label=Tailwind&color=0891b2&logo=tailwindcss)](https://tailwindcss.com)
+[![Hono](https://shieldcn.dev/badge/dynamic/json.svg?url=https%3A%2F%2Fimg.shields.io%2Fbadge%2Fdynamic%2Fregex.json%3Furl%3Dhttps%253A%252F%252Fgit.bymini.dev%252Fclashwithjpa%252Fclashwithjpa.com%252Fraw%252Fbranch%252Fmain%252Fapps%252Fserver%252Fpackage.json%26search%3D%2522hono%2522%253A%2520%2522%255C%255E%253F%2528%255Cd%252B%255C.%255Cd%252B%2529%26replace%3Dv%25241&query=%24.value&label=Hono&color=e36002&logo=hono)](https://hono.dev)
+[![Postgres](https://shieldcn.dev/badge/dynamic/json.svg?url=https%3A%2F%2Fimg.shields.io%2Fbadge%2Fdynamic%2Fregex.json%3Furl%3Dhttps%253A%252F%252Fgit.bymini.dev%252Fclashwithjpa%252Fclashwithjpa.com%252Fraw%252Fbranch%252Fmain%252Fapps%252Fserver%252Fdocker-compose.yaml%26search%3Dimage%253A%2520postgres%253A%2528%255B%255Cd.%255D%252B%2529%26replace%3Dv%25241&query=%24.value&label=Postgres&color=4169e1&logo=postgresql)](https://www.postgresql.org)
+[![Redis](https://shieldcn.dev/badge/dynamic/json.svg?url=https%3A%2F%2Fimg.shields.io%2Fbadge%2Fdynamic%2Fregex.json%3Furl%3Dhttps%253A%252F%252Fgit.bymini.dev%252Fclashwithjpa%252Fclashwithjpa.com%252Fraw%252Fbranch%252Fmain%252Fapps%252Fserver%252Fdocker-compose.yaml%26search%3Dimage%253A%2520redis%253A%2528%255B%255Cd.%255D%252B%2529%26replace%3Dv%25241&query=%24.value&label=Redis&color=dc382d&logo=redis)](https://redis.io)
 
 </div>
 
-## 🧱 Stack
+## 📦 Prerequisites
 
-A [Turborepo](https://turborepo.com) monorepo on pnpm workspaces. The site and the API behind it.
+[![Docker](https://shieldcn.dev/badge/Docker-v25.0%2B.svg?color=2496ed&logo=docker)](https://docs.docker.com/engine/install/)
+[![Just](https://shieldcn.dev/badge/Just-v1.29%2B.svg?logo=lu:SquareTerminal&variant=secondary)](https://just.systems/man/en/packages.html)
 
-| Path                           | What it is                                                                                  |
-| ------------------------------ | ------------------------------------------------------------------------------------------- |
-| `apps/web`                     | SvelteKit 5 and Tailwind 4, prerendered and served by Caddy.                                |
-| `apps/server`                  | Hono API with Drizzle ORM and better-auth. OpenAPI docs rendered by Scalar                  |
-| `packages/auth-shared`         | Auth types and access control shared by both apps                                           |
-| `packages/clashofclans-api`    | Hand-written, Redis-cached wrapper around the Clash of Clans API, used by the server        |
-| `packages/clashofclans-client` | Typed client for this repo's own API, generated by [Kubb](https://kubb.dev) and used by web |
-| `packages/typescript-config`   | Shared tsconfig presets                                                                     |
+## 🚀 Production
 
-Data lives in Postgres 19, Redis 8 and [RustFS](https://rustfs.com) (S3-compatible storage for uploads), all run
-through Docker Compose.
+The release images are built for `arm64`, so you need an `arm64` server.
+
+1. Clone the repository
+    ```sh
+    git clone https://git.bymini.dev/clashwithjpa/clashwithjpa.com jpa
+    cd jpa
+    ```
+
+2. Create the config, then fill in `apps/server/.env` and `apps/server/.env.server-db`
+    ```sh
+    just init
+    ```
 
 > [!IMPORTANT]
-> Never hand-edit generated code. `apps/server/src/lib/db/schema/ba-auth.ts` comes from
-> `pnpm --filter server ba:generate` and `packages/clashofclans-client/src/gen/**` comes from
-> `pnpm --filter @repo/clashofclans-client generate`.
+> The defaults are for local development. Set your own passwords before the first start, and swap the captcha test key for a real one. See [configuration](#-configuration).
 
-Run the development server on port 3000 before regenerating the client, or set `OPENAPI_INPUT` to the absolute path of a saved development
-OpenAPI document. The production document omits session-only routes. Run `pnpm --filter @repo/clashofclans-client test` to check the generated
-client with mocked HTTP responses.
+3. Pull the latest release and start the stack
+    ```sh
+    just up
+    ```
 
-## 🚀 Getting started
+4. Point your reverse proxy at the services in [reverse proxy](#-reverse-proxy).
 
-You need [pnpm](https://pnpm.io/installation), [Node.js](https://nodejs.org) (version pinned in `.node-version`),
-[Docker](https://docs.docker.com/get-started/get-docker) and [just](https://github.com/casey/just).
+Run `just up` again to update. Database migrations run on their own when the server starts, and `just down` stops everything.
 
-```sh
-just init --dev
-```
+| To                                   | Run                                      |
+| ------------------------------------ | ---------------------------------------- |
+| Go back to an older release          | `JPA_IMAGE_TAG=2.10.0 just up`           |
+| Move to a new major Postgres version | `just pg-upgrade --prod`, then `just up` |
+| Restore a database backup            | `just db-restore backup.dump`            |
 
-This installs dependencies and writes `apps/server/.env`, `apps/server/.env.server-db` and `apps/web/.env` from the
-examples with a generated `JPA_AUTH_SECRET`. The defaults cover the database, Redis and storage, but a few keys ship
-empty and the API refuses to boot without them:
+> [!WARNING]
+> `just db-restore` replaces the whole database.
 
-| Key                                                     | Where it comes from                                                                                                                               |
-| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `JPA_DISCORD_ID`, `_SECRET`, `_BOT_TOKEN`               | A [Discord application](https://discord.com/developers/applications). Add `http://localhost:3000/api/auth/callback/discord` as an OAuth2 redirect |
-| `JPA_COC_API_TOKEN`                                     | The [Clash of Clans developer portal](https://developer.clashofclans.com)                                                                         |
-| `JPA_TURNSTILE_SECRET_KEY`, `PUBLIC_TURNSTILE_SITE_KEY` | Cloudflare's [Turnstile test keys](https://developers.cloudflare.com/turnstile/troubleshooting/testing/) work locally. Use a matching pair        |
+## 🌐 Reverse proxy
 
-Then bring up the services, apply the schema and start both apps:
+The stack joins the `pangolin` Docker network, where [Pangolin](https://docs.pangolin.net) gives each service a hostname and handles TLS. If you use another proxy, create the network with `docker network create pangolin` and attach your proxy to it.
 
-```sh
-just up --dev
-just db-upgrade
-just dev
-```
-
-| Service         | URL                   | Notes                                           |
-| --------------- | --------------------- | ----------------------------------------------- |
-| Web             | http://localhost:5173 | Vite dev server                                 |
-| Server          | http://localhost:3000 | Scalar API docs at `/`, spec at `/openapi.json` |
-| Postgres        | `localhost:7101`      | `postgres` / `postgres`, database `jpa`         |
-| Redis           | `localhost:7102`      |                                                 |
-| Drizzle Gateway | http://localhost:7103 | Database browser                                |
-| Redis Insight   | http://localhost:7104 | Cache browser                                   |
-| RustFS          | http://localhost:7105 | S3 API. Console on `:7106`                      |
-| Spotlight       | http://localhost:8969 | Local Sentry errors and traces                  |
+| Container    | Port   | What it is                                                | Who should reach it |
+| ------------ | ------ | --------------------------------------------------------- | ------------------- |
+| `jpa-web`    | `80`   | The website                                               | Everyone            |
+| `jpa-server` | `3000` | The API                                                   | Everyone            |
+| `jpa-rustfs` | `9000` | Uploaded files                                            | Everyone            |
+| `jpa-rustfs` | `9001` | [RustFS](https://rustfs.com) console, a browser for files | Admins              |
 
 > [!TIP]
-> Drizzle Gateway runs inside Docker, so it reaches Postgres at `jpa-db:5432`, not `localhost:7101`.
+> Behind Cloudflare, turn on **Add visitor location headers** under Managed Transforms. Without it, sessions show a country at most.
 
-## 🛠️ Commands
+> [!WARNING]
+> The containers also publish ports on the host, including Postgres on `7101`. Close them in your provider's firewall, since Docker skips `ufw`.
 
-Run `just` on its own to list every task.
+## 🧭 How it fits together
 
-| Command                      | What it does                                                                            |
-| ---------------------------- | --------------------------------------------------------------------------------------- |
-| `just init [--dev]`          | Write the env files from the examples. `--dev` also installs dependencies               |
-| `just up --dev [profiles]`   | Start local services. Profiles: `all` (default), `services`, `db`, `media`, `analytics` |
-| `just down --dev [profiles]` | Stop them                                                                               |
-| `just dev`                   | Start every service, then the web and server in watch mode                              |
-| `just check`                 | Format, lint with fixes and typecheck                                                   |
-| `just db-migrate [name]`     | Write a migration from schema changes in `apps/server/src/lib/db/schema`                |
-| `just db-upgrade`            | Apply pending migrations                                                                |
-| `just db-reset`              | Drop the local database volume. Run `just db-upgrade` again after                       |
-| `just db-restore <file>`     | Replace the `jpa` database with a Databasus `.dump` backup                              |
-| `just pg-upgrade [--prod]`   | Move the data to a new Postgres major after a bump in compose                           |
-| `pnpm run build`             | Build everything                                                                        |
-| `pnpm run typecheck`         | Typecheck every workspace                                                               |
-| `pnpm run lint` / `format`   | Oxlint and Oxfmt                                                                        |
+[![The browser reaches the web and server containers through a reverse proxy. The server talks to Postgres, Redis, RustFS, Clash of Clans and Discord.](.github/diagrams/architecture.svg)](.github/diagrams/architecture.svg)
 
-Scope any pnpm command to one app with `--filter`, e.g. `pnpm --filter web dev`.
+## ⚔️ Where game data comes from
 
-## 📦 Deployment
+[![Requests check Redis first, then join one queue to Clash of Clans, most urgent first.](.github/diagrams/game-data.svg)](.github/diagrams/game-data.svg)
 
-Production runs on a single VPS behind Traefik and [Pangolin](https://github.com/fosrl/pangolin). On the server:
+The game limits how fast we can ask, so every request shares one queue. A page someone has open always goes before the background sync.
 
-```sh
-just init   # first time only, then fill in the empty keys
-just up     # git pull, pull the release images, deploy and wait for healthchecks
-just down   # stop the stack
-```
+## 🔑 Configuration
 
-- Migrations run automatically every time the server container starts.
-- App images come from `ghcr.io/clashwithjpa`, built by CI on every `v*` tag, so only released code gets deployed. Run
-  `docker login ghcr.io` once with a `read:packages` token. `JPA_IMAGE_TAG=2.7.0 just up` deploys a specific release.
-- `PUBLIC_*` variables are compiled into the web image from the repository's Actions variables, so changing one needs a
-  new image build, not just an edit to `apps/web/.env`.
-- Visitor statistics go to a self-hosted [Rybbit](https://rybbit.com) at `mtx.clashwithjpa.com`, which has its own compose
-  project on the server. The privacy policy depends on its site settings: keep user ID salting on, and IP tracking and
-  outbound link tracking off. Never call its `identify()`.
-- Audit logs older than 30 days, expired sessions and expired verifications are deleted every day by `apps/server/src/lib/retention.ts`.
-- Session locations come from Cloudflare. Turn on **Rules > Settings > Managed Transforms > Add visitor location headers**
-  for the zone, otherwise sessions show at most the country.
-- Docker reads env files when a container is created. After editing a `.env`, recreate the container.
-- After a Postgres major bump in compose, run `just pg-upgrade --prod` before `just up`, or the new image refuses to
-  start next to the old cluster. Locally it's `just pg-upgrade`. The old cluster stays in the volume as
-  `<major>/docker-before-<new>` for rollback.
-- `just db-restore backup.dump` restores a Databasus backup. It **replaces** the whole `jpa` database, but only once the
-  backup has restored cleanly.
+`just init` creates these files. The first two are read when a container is created, so run `just up` after changing them.
 
-## 🤝 Contributing
+### `apps/server/.env`
 
-Pull requests are welcome. Commits follow [Conventional Commits](https://www.conventionalcommits.org), e.g.
-`feat(cwl): add league filter to the roster table`. Be decent to each other, see the
-[Code of Conduct](CODE_OF_CONDUCT.md).
+| Key                                     | Description                                                                                                                                                                               |
+| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `JPA_AUTH_SECRET`                       | Signs the sessions. `just init` generates it.                                                                                                                                             |
+| `JPA_AUTH_URL`                          | The API's public address.                                                                                                                                                                 |
+| `JPA_APP_URL`                           | The website's public address.                                                                                                                                                             |
+| `JPA_DATABASE_URL`                      | The Postgres URL. In production the host is `jpa-db:5432`.                                                                                                                                |
+| `JPA_REDIS_URL`                         | The Redis URL. In production the host is `jpa-redis:6379`.                                                                                                                                |
+| `JPA_DISCORD_ID` / `JPA_DISCORD_SECRET` | The app from the [Discord Developer Portal](https://discord.com/developers/applications). Under **OAuth2**, add `<JPA_AUTH_URL>/api/auth/callback/discord` as a redirect.                 |
+| `JPA_DISCORD_BOT_TOKEN`                 | The bot token of the same app.                                                                                                                                                            |
+| `JPA_COC_API_TOKEN`                     | A key from the [Clash of Clans developer site](https://developer.clashofclans.com). It has to allow the IP of the [RoyaleAPI proxy](https://docs.royaleapi.com/proxy.html), not your own. |
+| `PUBLIC_COC_API_BASE_URI`               | Where the game API is called. Defaults to the RoyaleAPI proxy.                                                                                                                            |
+| `JPA_TURNSTILE_SECRET_KEY`              | The secret key from [Cloudflare Turnstile](https://developers.cloudflare.com/turnstile/get-started/). The default lets everyone through.                                                  |
+| `SENTRY_DSN`                            | *Optional.* Where errors are sent.                                                                                                                                                        |
+| `SENTRY_SPOTLIGHT`                      | Sends errors to the local Spotlight. Set it to `0` in production.                                                                                                                         |
 
-Found a vulnerability? Do not open an issue, follow [SECURITY.md](SECURITY.md) instead.
+### `apps/server/.env.server-db`
+
+| Key                                                   | Description                                                                     |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` | The database login, the same as in `JPA_DATABASE_URL`.                          |
+| `RUSTFS_ACCESS_KEY` / `RUSTFS_SECRET_KEY`             | The login for stored files and the RustFS console.                              |
+| `S3_ENDPOINT`                                         | Where the server reaches RustFS. In production that's `http://jpa-rustfs:9000`. |
+| `S3_PUBLIC_URL`                                       | The public address for uploaded files.                                          |
+
+### `apps/web/.env`
+
+These are built into the website. In production they come from the repository's Actions variables, so changing one needs a new release.
+
+| Key                         | Description                                                       |
+| --------------------------- | ----------------------------------------------------------------- |
+| `PUBLIC_SERVER_URL`         | The API's public address.                                         |
+| `PUBLIC_TURNSTILE_SITE_KEY` | The site key that goes with `JPA_TURNSTILE_SECRET_KEY`.           |
+| `PUBLIC_SENTRY_DSN`         | *Optional.* Where the website's errors are sent.                  |
+| `PUBLIC_SENTRY_SPOTLIGHT`   | Sends errors to the local Spotlight. Set it to `0` in production. |
+
+## ❤️ Contributing
+
+Contributions are welcome! See [CONTRIBUTING.md](./CONTRIBUTING.md) for how to get a local copy running and what we look for in a pull request.
