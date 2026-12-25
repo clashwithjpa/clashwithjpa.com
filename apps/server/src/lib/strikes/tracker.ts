@@ -4,6 +4,7 @@ import type { APIClanMember, APIPlayer } from "@repo/clashofclans-api";
 import { Util } from "clashofclans.js";
 import { lt, sql } from "drizzle-orm";
 
+// Stated in the privacy policy, change both together.
 const KEEP_DAYS = 120;
 const DAY_MS = 86400_000;
 

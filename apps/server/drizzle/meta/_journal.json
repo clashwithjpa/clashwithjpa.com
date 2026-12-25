@@ -316,6 +316,13 @@
             "when": 1798179895609,
             "tag": "0044_cwl_leader_town_hall",
             "breakpoints": true
+        },
+        {
+            "idx": 45,
+            "version": "7",
+            "when": 1798222433948,
+            "tag": "0045_privacy_strikes",
+            "breakpoints": true
         }
     ]
 }
