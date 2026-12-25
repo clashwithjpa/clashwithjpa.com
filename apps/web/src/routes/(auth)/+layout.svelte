@@ -1,292 +1,292 @@
 <script lang="ts">
-    /* oxlint-disable typescript/no-explicit-any */
+    import logo from "#lib/assets/logo.avif?w=80&format=avif&enhanced";
     import { authClient } from "#lib/auth.js";
-    import Avatar from "#lib/components/ui/Avatar.svelte";
+    import Dock from "#lib/components/dock/Dock.svelte";
+    import { stopImpersonating } from "#lib/components/shell/account.js";
+    import { commandPalette } from "#lib/components/shell/commandPalette.svelte.js";
+    import { groupLinks } from "#lib/components/shell/nav.js";
+    import NavList from "#lib/components/shell/NavList.svelte";
+    import PanelStack from "#lib/components/shell/PanelStack.svelte";
+    import ProfileMenu from "#lib/components/shell/ProfileMenu.svelte";
+    import ResizeHandle from "#lib/components/shell/ResizeHandle.svelte";
+    import { MAX_STACK, sidePanel } from "#lib/components/shell/sidePanel.svelte.js";
     import Button from "#lib/components/ui/Button.svelte";
     import Drawer from "#lib/components/ui/mobile/Drawer.svelte";
-    import OverlayScrollbar from "#lib/components/ui/OverlayScrollbar.svelte";
-    import ScrollArea from "#lib/components/ui/ScrollArea.svelte";
-    import { sidebarStore } from "#lib/components/ui/sidebar/index.js";
-    import type { Role } from "#lib/config/roles.js";
-    import { storage } from "#lib/utils/storage.svelte.js";
+    import TipLayer from "#lib/components/ui/TipLayer.svelte";
+    import { cn } from "#lib/utils.js";
+    import { dragToScroll } from "#lib/utils/dragToScroll.js";
+    import { edgeFade } from "#lib/utils/edgeFade.js";
+    import { glide, glideText } from "#lib/utils/glide.js";
+    import { trackScrollbars } from "#lib/utils/scrollbars.js";
+    import { PANEL_WIDTH, storage } from "#lib/utils/storage.svelte.js";
+    import { compact } from "#lib/utils/viewport.svelte.js";
+    import { onNavigate } from "$app/navigation";
     import { page } from "$app/state";
-    import { Splitter } from "@ark-ui/svelte/splitter";
-    import { MediaQuery } from "svelte/reactivity";
-    import { innerWidth } from "svelte/reactivity/window";
-    import TablerX from "~icons/tabler/x";
+    import { untrack } from "svelte";
+    import { cubicOut } from "svelte/easing";
+    import { prefersReducedMotion } from "svelte/motion";
+    import { fly } from "svelte/transition";
+    import SolarIncognito from "~icons/solar/incognito-bold-duotone";
+    import SolarMagnifer from "~icons/solar/magnifer-linear";
+    import SolarSidebarMinimalistic from "~icons/solar/sidebar-minimalistic-linear";
+    import SolarTransferHorizontal from "~icons/solar/transfer-horizontal-bold-duotone";
     import type { LayoutProps } from "./$types";
 
     let { children, data }: LayoutProps = $props();
     const session = authClient.useSession();
 
-    let links = $derived(page.url.pathname.startsWith("/admin") ? data.adminLinks : data.dashboardLinks);
+    const inAdmin = $derived(page.url.pathname.startsWith("/admin"));
+    const links = $derived(inAdmin ? data.adminLinks : data.dashboardLinks);
+    const other = $derived(inAdmin ? { name: "Dashboard", href: "/dashboard" } : data.adminLinks.length ? { name: "Admin", href: "/admin" } : null);
+    const layout = $derived(page.data.layout);
+    // A closing drawer still shows what it had, or it would go blank on its way down.
+    let drawerViews = $state.raw(sidePanel.stack);
+    $effect.pre(() => {
+        const open = sidePanel.stack;
+        untrack(() => (drawerViews = [...open, ...drawerViews.slice(open.length)]));
+    });
+    const impersonated = $derived(!!$session.data?.session?.impersonatedBy);
 
-    const desktop = new MediaQuery("(min-width: 64rem)");
-    const isMobile = $derived(!desktop.current);
-    let sidebarWidth = $state(0);
-    const windowWidth = $derived(innerWidth.current ?? 1920);
+    let stopping = $state(false);
 
-    const SIDEBAR_PX = { min: 88, collapsed: 88, max: 260 };
-    const pxToPct = (px: number) => (windowWidth > 0 ? (px / windowWidth) * 100 : px / 19.2);
+    // Gives shared components the app look. The public pages must never get it.
+    $effect.pre(() => {
+        document.documentElement.dataset.app = "";
+        const stopTracking = trackScrollbars();
+        return () => {
+            stopTracking();
+            delete document.documentElement.dataset.app;
+        };
+    });
 
-    let isSidebarExpanded = $derived(!isMobile && sidebarWidth > 120);
-
-    const noPaddingPaths: string[] = [
-        "/dashboard/apply",
-        "/dashboard/cwl",
-        "/admin/rules",
-        "/admin/privacy",
-
-        "/admin/users",
-        "/admin/coc-accounts",
-        "/admin/cwl-applications",
-        "/admin/bonus",
-        "/admin/clans",
-    ];
-
-    const noScrollPaths: string[] = ["/admin/users", "/admin/coc-accounts", "/admin/cwl-applications", "/admin/bonus", "/admin/clans"];
-
-    let showInfo = $derived(sidebarStore.isOpen && !!sidebarStore.content);
-    let infoScroller = $state<HTMLDivElement | null>(null);
     // One scroller is shared by every page, so a new page would otherwise open at the old page's offset.
-    let contentScroller = $state<HTMLDivElement | null>(null);
+    let scroller = $state<HTMLDivElement | null>(null);
     $effect(() => {
         void page.url.pathname;
-        if (contentScroller) contentScroller.scrollTop = 0;
+        if (scroller) scroller.scrollTop = 0;
     });
 
-    const LAYOUT_CONFIG = {
-        content: { min: 30, max: 85, default: 30 },
-        infoSidebar: { min: 15, max: 45 },
-    };
-
-    // About 30% on a laptop, easing to 24% at 1920px and 21% at 2560px.
-    const defaultInfoWidth = (width: number) => {
-        const pct = pxToPct(160 + 0.15 * width);
-        return Math.min(Math.max(pct, LAYOUT_CONFIG.infoSidebar.min), LAYOUT_CONFIG.infoSidebar.max);
-    };
-
-    let userSidebarWidth = $derived(pxToPct(storage.sidebarSize));
-    let draggedInfoWidth = $state<number | null>(null);
-    let userInfoWidth = $derived(draggedInfoWidth ?? defaultInfoWidth(windowWidth));
-
-    const panelSizes = $derived.by(() => {
-        if (isMobile) return [100];
-        if (showInfo) {
-            const contentWidth = 100 - userSidebarWidth - userInfoWidth;
-            return [userSidebarWidth, contentWidth, userInfoWidth];
-        }
-        return [userSidebarWidth, 100 - userSidebarWidth, 0];
+    onNavigate(({ shallow }) => {
+        if (shallow) return;
+        sidePanel.closeFrom(0);
     });
 
-    const panels = $derived.by(() => {
-        const content = { id: "content", minSize: LAYOUT_CONFIG.content.min };
-        if (isMobile) return [content];
-        return [
-            {
-                id: "sidebar",
-                minSize: pxToPct(SIDEBAR_PX.min),
-                maxSize: pxToPct(SIDEBAR_PX.max),
-                resizeBehavior: "preserve-pixel-size" as const,
-            },
-            content,
-            {
-                id: "infosidebar",
-                minSize: showInfo ? LAYOUT_CONFIG.infoSidebar.min : 0,
-                maxSize: showInfo ? LAYOUT_CONFIG.infoSidebar.max : 0,
-            },
-        ];
+    let frame = $state<HTMLElement>();
+    let panelWidth = $state(storage.panelWidth);
+    const panels = $derived(compact.current ? [] : sidePanel.stack);
+    const motion = (duration: number) => ({ duration: prefersReducedMotion.current ? 0 : duration, easing: cubicOut });
+
+    let sidebar = $state<HTMLElement | null>(null);
+    let bar = $state<HTMLElement | null>(null);
+    $effect(() => {
+        void page.url.pathname;
+        bar?.querySelector("[aria-current='page']")?.scrollIntoView({ inline: "center", block: "nearest" });
     });
 
-    function handleDragEnd(details: Splitter.ResizeEndDetails) {
-        if (isMobile) return;
-        const s = details.size;
-        if (s.length === 3) {
-            const px = (s[0] / 100) * windowWidth;
-            storage.sidebarSize = Math.round(Math.min(Math.max(px, SIDEBAR_PX.min), SIDEBAR_PX.max));
-            if (showInfo && s[2] > 0) {
-                draggedInfoWidth = s[2];
-            }
-        }
+    const BAR_ITEM =
+        "tap flex min-w-17 shrink-0 flex-col items-center gap-0.5 rounded-2xl px-2 py-1.5 text-[0.6875rem]/4 font-medium whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-taupe-400/70 focus-visible:ring-inset";
+
+    async function stop() {
+        stopping = true;
+        await stopImpersonating($session.refetch).finally(() => (stopping = false));
     }
-
-    let permittedLinks = $derived(
-        links.filter(
-            (link) => (!link.requiredPerm || data.permissions[link.requiredPerm]) && (!link.requiredFeature || data.features[link.requiredFeature]),
-        ),
-    );
-
-    let groupedLinks = $derived.by(() => {
-        const groups: { category: string; links: typeof permittedLinks }[] = [];
-        for (const link of permittedLinks) {
-            const category = link.category ?? "";
-            let group = groups.find((g) => g.category === category);
-            if (!group) {
-                group = { category, links: [] };
-                groups.push(group);
-            }
-            group.links.push(link);
-        }
-        return groups;
-    });
 </script>
 
-{#snippet button(link: any)}
-    <div>
-        <Button
-            variant={null}
-            href={link.href}
-            class="flex w-full items-center
-            {isSidebarExpanded ? 'flex-row justify-start px-4' : 'flex-col justify-center'}
-            overflow-hidden transition-colors duration-200 hover:text-stone-50
-            {page.url.pathname == link.href ? 'text-stone-50' : 'text-stone-400'}"
-        >
-            <link.icon class="size-6 shrink-0 transition-transform duration-200" />
-            <span class="{isSidebarExpanded ? 'ml-2 text-sm' : 'text-[10px]'} gap-0.5 truncate font-medium transition-opacity duration-200">
-                {link.name}
-            </span>
-        </Button>
-    </div>
+{#snippet search(expanded: boolean)}
+    <button
+        type="button"
+        class={cn(
+            "tap flex h-11 items-center gap-3 rounded-2xl text-sm text-taupe-400 outline-none hover:bg-taupe-800 hover:text-taupe-50 focus-visible:ring-2 focus-visible:ring-taupe-400/70",
+            expanded ? "bg-taupe-800/60 px-3.5" : "w-18 justify-center",
+        )}
+        aria-label="Search"
+        aria-keyshortcuts="Control+K Meta+K"
+        onclick={() => (commandPalette.isOpen = true)}
+    >
+        <SolarMagnifer class="size-5.5 shrink-0" data-glide />
+        <span class={glideText(expanded)} data-glide>Search</span>
+        <kbd class={cn("ml-auto font-rubik text-xs whitespace-nowrap text-taupe-500 pointer-coarse:hidden", glideText(expanded))} data-glide>
+            {navigator.platform.startsWith("Mac") ? "⌘K" : "Ctrl K"}
+        </kbd>
+    </button>
 {/snippet}
 
-{#snippet MobileNav()}
-    <nav class="flex w-full shrink-0 items-center justify-center bg-stone-900 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))]">
-        <div class="edge-fade w-full scrollbar-none overflow-x-auto [&::-webkit-scrollbar]:hidden">
-            <div class="flex w-max min-w-full items-center justify-evenly gap-6 px-4">
-                {#each groupedLinks as group, i (group.category)}
-                    {#if i > 0}
-                        <div class="stagger-fade h-8 shrink-0 self-center border-l-2 border-stone-700/50" style="--i:{i}"></div>
-                    {/if}
-                    {#each group.links as link (link.href)}
-                        <div class="stagger-fade shrink-0" style="--i:{i}">
-                            {@render button(link)}
-                        </div>
+{#snippet nav()}
+    {const expanded = $derived(storage.navExpanded)}
+    <nav
+        bind:this={sidebar}
+        class={cn(
+            "min-h-0 shrink-0 overflow-clip transition-[width] duration-350 ease-smooth motion-reduce:transition-none",
+            expanded ? "w-60" : "w-24",
+        )}
+        aria-label={inAdmin ? "Admin" : "Dashboard"}
+    >
+        <div class="flex h-full w-60 flex-col gap-3 p-3">
+            <div class={cn("flex items-center", expanded ? "justify-between pl-2" : "w-18 flex-col gap-2")}>
+                <a
+                    href="/"
+                    class="flex items-center gap-2.5 rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-taupe-400/70"
+                    aria-label="Clash With JPA, back to the site"
+                >
+                    <enhanced:img src={logo} alt="" class="size-9 object-contain" data-glide />
+                    <span class={cn("font-semibold", glideText(expanded))} data-glide>{inAdmin ? "Admin" : "Dashboard"}</span>
+                </a>
+                <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label={expanded ? "Collapse sidebar" : "Expand sidebar"}
+                    aria-expanded={expanded}
+                    data-glide
+                    onclick={() => glide(sidebar, () => (storage.navExpanded = !expanded))}
+                >
+                    <SolarSidebarMinimalistic />
+                </Button>
+            </div>
+            {@render search(expanded)}
+            <div {@attach edgeFade} class="edge-fade min-h-0 flex-1 scrollbar-none overflow-y-auto py-1">
+                <NavList {links} {expanded} />
+            </div>
+            {#if other}
+                <Button
+                    variant="ghost"
+                    href={other.href}
+                    class={expanded ? "h-11 justify-start gap-3 px-3.5" : "h-auto w-18 flex-col gap-1 px-1 py-2 text-[0.6875rem] leading-tight"}
+                >
+                    <SolarTransferHorizontal class="size-5.5 shrink-0" data-glide />
+                    <span data-glide>{expanded ? `Go to ${other.name.toLowerCase()}` : other.name}</span>
+                </Button>
+            {/if}
+            <ProfileMenu {expanded} />
+        </div>
+    </nav>
+{/snippet}
+
+{#snippet bottomNav()}
+    <nav class="relative -mt-px shrink-0 bg-taupe-900 pb-[env(safe-area-inset-bottom)]" aria-label={inAdmin ? "Admin" : "Dashboard"}>
+        <div
+            bind:this={bar}
+            {@attach dragToScroll}
+            {@attach edgeFade}
+            class="edge-fade scrollbar-none overflow-x-auto overscroll-x-contain select-none"
+        >
+            <div class="flex w-max min-w-full items-center justify-evenly gap-1 px-3 py-1.5">
+                <button type="button" class={cn(BAR_ITEM, "text-taupe-400")} onclick={() => (commandPalette.isOpen = true)}>
+                    <SolarMagnifer class="size-6 shrink-0" />
+                    Search
+                </button>
+                {#each groupLinks(links) as group (group.name)}
+                    <span class="h-6 w-px shrink-0 bg-taupe-800" aria-hidden="true"></span>
+                    {#each group.items as link (link.href)}
+                        {const active = $derived(page.url.pathname === link.href)}
+                        {const LinkIcon = $derived(active ? link.activeIcon : link.icon)}
+                        <a
+                            href={link.href}
+                            aria-current={active ? "page" : undefined}
+                            class={cn(
+                                BAR_ITEM,
+                                active ? "bg-taupe-700/70 text-taupe-50" : "text-taupe-400 hover:bg-taupe-800/80 hover:text-taupe-50",
+                            )}
+                        >
+                            <LinkIcon class="size-6 shrink-0" />
+                            {link.short ?? link.name}
+                        </a>
                     {/each}
                 {/each}
+                <span class="h-6 w-px shrink-0 bg-taupe-800" aria-hidden="true"></span>
+                {#if other}
+                    <a href={other.href} class={cn(BAR_ITEM, "text-taupe-400")}>
+                        <SolarTransferHorizontal class="size-6 shrink-0" />
+                        {other.name}
+                    </a>
+                {/if}
+                <ProfileMenu class={cn(BAR_ITEM, "text-taupe-400")} />
             </div>
         </div>
     </nav>
 {/snippet}
 
-{#snippet SidebarPanel()}
-    <Splitter.Panel id="sidebar" class="flex h-full flex-col items-center justify-between py-4">
-        <div
-            class="edge-fade flex min-h-0 w-full flex-1 scrollbar-none flex-col justify-start gap-6 overflow-y-auto p-2 [&::-webkit-scrollbar]:hidden"
-            bind:clientWidth={sidebarWidth}
-        >
-            {#each groupedLinks as group, i (group.category)}
-                <div class="stagger-fade flex flex-col gap-4" style="--i:{i}">
-                    {#if isSidebarExpanded}
-                        {#if group.category}
-                            <div class="flex items-center gap-2 px-4">
-                                <span class="truncate text-[10px] font-semibold tracking-wider text-stone-500 uppercase">
-                                    {group.category}
-                                </span>
-                                <div class="h-0 flex-1 border-t-2 border-stone-700/50"></div>
-                            </div>
-                        {/if}
-                    {:else if i > 0}
-                        <div class="mx-auto w-8 border-t-2 border-stone-700/50"></div>
-                    {/if}
-                    {#each group.links as link (link.href)}
-                        {@render button(link)}
-                    {/each}
-                </div>
-            {/each}
-        </div>
-        <div
-            class="flex w-full items-center overflow-hidden {isSidebarExpanded
-                ? 'justify-start px-6'
-                : 'justify-center'} pb-4 transition-all duration-200"
-        >
-            {#if $session.data}
-                <Avatar src={$session.data?.user.image} role={($session.data?.user.role as Role) || "unverified"} />
-            {:else}
-                <div class="size-12 shrink-0 skeleton rounded-full"></div>
-            {/if}
-            {#if isSidebarExpanded}
-                <div class="ml-4 flex flex-col overflow-hidden">
-                    <span class="truncate text-sm font-medium text-stone-200">{$session.data?.user.name}</span>
-                    <span class="truncate text-xs text-stone-400 capitalize">{($session.data?.user.role as Role) || "unverified"}</span>
-                </div>
-            {/if}
-        </div>
-    </Splitter.Panel>
-{/snippet}
+<TipLayer />
 
-{#snippet ContentBody()}
-    {#if $session.data}
-        <ScrollArea
-            bind:viewport={contentScroller}
-            wrapperClass="size-full"
-            class="size-full {noScrollPaths.includes(page.url.pathname) ? 'overflow-hidden' : ''}"
+<!-- Has to come before the page, or it covers the page's dialogs. -->
+{#if compact.current}
+    {#each { length: MAX_STACK }, depth (depth)}
+        {const view = $derived(drawerViews[depth])}
+        <!-- Going to desktop size unmounts these, and Ark then reports the nested ones as closed. -->
+        <Drawer
+            bind:open={() => sidePanel.stack.length > depth, (open) => !open && compact.current && sidePanel.closeFrom(depth)}
+            title={view?.title}
+            description={view?.description}
+            lead={view?.lead}
+            sub={view?.sub}
+            steady
         >
-            {#key page.url.pathname}
-                <div class="page-enter {!noPaddingPaths.includes(page.url.pathname) ? 'p-4' : 'size-full'}">
-                    {@render children()}
-                </div>
-            {/key}
-        </ScrollArea>
-    {:else if $session.isPending}
-        <div data-booting hidden></div>
-    {/if}
-{/snippet}
-
-{#snippet InfoSidebar()}
-    {#if isMobile}
-        <Drawer bind:open={sidebarStore.isOpen} onClose={() => sidebarStore.close()} isParent={true}>
-            {@render sidebarStore.content?.()}
+            {@render view?.content()}
         </Drawer>
-    {:else}
-        <Splitter.Panel id="infosidebar" class="h-full lg:rounded-2xl {!showInfo ? 'hidden' : ''}">
-            {#if showInfo && sidebarStore.content}
-                {#key sidebarStore.contentKey}
-                    <div class="sidebar-enter relative size-full">
-                        <Button size="icon" variant="ghost" class="absolute top-4 right-4 z-20" onclick={() => sidebarStore.close()}>
-                            <TablerX />
-                        </Button>
-                        <div bind:this={infoScroller} class="size-full overflow-y-auto p-4">
-                            {@render sidebarStore.content()}
-                        </div>
-                        <OverlayScrollbar viewport={infoScroller} />
-                    </div>
-                {/key}
-            {/if}
-        </Splitter.Panel>
-    {/if}
-{/snippet}
+    {/each}
+{/if}
 
-<div class="flex size-full flex-col overflow-hidden bg-stone-900">
-    <Splitter.Root
-        orientation="horizontal"
-        class="min-h-0 flex-1 lg:p-2 {showInfo ? 'lg:pr-0' : ''}"
-        size={panelSizes}
-        onResizeEnd={handleDragEnd}
-        {panels}
-    >
-        {#if !isMobile}
-            {@render SidebarPanel()}
-            <Splitter.ResizeTrigger id="sidebar:content" class="group relative flex items-center justify-center outline-none">
-                <div class="h-full w-1 rounded-full transition-colors duration-200 group-hover:bg-stone-400"></div>
-            </Splitter.ResizeTrigger>
+<div class="flex h-dvh flex-col overflow-hidden bg-taupe-900 text-taupe-50 lg:flex-row">
+    {#if !compact.current}{@render nav()}{/if}
+
+    <div class={cn("flex min-h-0 min-w-0 flex-1 flex-col lg:py-2", !panels.length && "lg:pr-2")}>
+        {#if impersonated}
+            <div class="flex shrink-0 items-center gap-3 px-4 py-2 text-sm lg:pt-0" role="status">
+                <SolarIncognito class="size-5 shrink-0 text-amber-400" />
+                <span class="min-w-0 truncate text-taupe-200">
+                    Viewing as <strong class="font-semibold text-taupe-50">{$session.data?.user.name}</strong>
+                </span>
+                <Button variant="warning" size="sm" class="ml-auto" disabled={stopping} onclick={stop}>{stopping ? "Stopping…" : "Stop"}</Button>
+            </div>
         {/if}
-        <Splitter.Panel id="content" class="size-full min-w-0 rounded-b-2xl bg-stone-950 lg:rounded-2xl">
-            {@render ContentBody()}
-        </Splitter.Panel>
-        {#if !isMobile}
-            <Splitter.ResizeTrigger
-                id="content:infosidebar"
-                disabled={!showInfo}
-                class={!showInfo ? "hidden" : "group relative flex items-center justify-center outline-none"}
-            >
-                {#if showInfo}
-                    <div class="h-full w-1 rounded-full transition-colors duration-200 group-hover:bg-stone-400"></div>
+        <div bind:this={frame} class="relative flex min-h-0 flex-1 overflow-x-clip">
+            <div class="relative min-w-0 flex-1 overflow-hidden rounded-b-3xl bg-taupe-950 lg:rounded-4xl">
+                {#if $session.data}
+                    <div
+                        bind:this={scroller}
+                        class={cn(
+                            "size-full [--bar-end:1.25rem] [--bar-start:1.25rem]",
+                            layout === "fill" ? "overflow-hidden" : "overflow-auto",
+                            !layout && "scrollbar-gutter-stable",
+                        )}
+                    >
+                        {#key page.url.pathname}
+                            <div class={cn("page-enter", layout ? "size-full" : "p-4 lg:p-6 pointer-fine:pr-1.5 pointer-fine:lg:pr-3.5")}>
+                                {@render children()}
+                            </div>
+                        {/key}
+                    </div>
                 {/if}
-            </Splitter.ResizeTrigger>
-        {/if}
-        {@render InfoSidebar()}
-    </Splitter.Root>
-    {#if isMobile}
-        {@render MobileNav()}
+                <Dock framed />
+            </div>
+
+            {#if panels.length}
+                <ResizeHandle
+                    bind:width={panelWidth}
+                    min={PANEL_WIDTH.min}
+                    max={() => (frame?.clientWidth ?? 0) / 2}
+                    label="Resize details panel"
+                    tight={panels.length > 1}
+                    onCommit={(width) => (storage.panelWidth = width)}
+                    onReset={() => (storage.panelWidth = panelWidth = PANEL_WIDTH.default)}
+                />
+            {/if}
+            {#if panels.length}
+                <aside
+                    class="relative isolate max-w-1/2 shrink-0 bg-taupe-900 data-leaving:absolute data-leaving:inset-y-0 data-leaving:right-0"
+                    style:width="{panelWidth}px"
+                    style:min-width="{PANEL_WIDTH.min}px"
+                    aria-label={panels.at(-1)?.title ?? "Details"}
+                    transition:fly={{ x: 24, ...motion(220) }}
+                    onintrostart={(event) => delete event.currentTarget.dataset.leaving}
+                    onoutrostart={(event) => (event.currentTarget.dataset.leaving = "")}
+                >
+                    <PanelStack {panels} width={panelWidth} />
+                </aside>
+            {/if}
+        </div>
+    </div>
+
+    {#if compact.current}
+        {@render bottomNav()}
     {/if}
 </div>

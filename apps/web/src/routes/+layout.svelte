@@ -1,9 +1,14 @@
 <script lang="ts">
-    import Island from "#lib/components/island/Island.svelte";
+    import { authClient } from "#lib/auth.js";
+    import Dock from "#lib/components/dock/Dock.svelte";
+    import { dock } from "#lib/components/dock/dock.svelte.js";
+    import { stopImpersonating } from "#lib/components/shell/account.js";
+    import CommandPalette from "#lib/components/shell/CommandPalette.svelte";
     import Snowfall from "#lib/components/Snowfall.svelte";
+    import { installRipple } from "#lib/utils/ripple.js";
     import { dev } from "$app/env";
     import { beforeNavigate } from "$app/navigation";
-    import { updated } from "$app/state";
+    import { page, updated } from "$app/state";
     import "@cartamd/plugin-anchor/default.css";
     import "@cartamd/plugin-code/default.css";
     import "@cartamd/plugin-emoji/default.css";
@@ -15,6 +20,21 @@
     import "./layout.css";
 
     let { children } = $props();
+
+    const session = authClient.useSession();
+    const framed = $derived(!!page.route.id?.startsWith("/(auth)") && !page.error);
+
+    $effect(() => installRipple());
+
+    $effect(() => {
+        const data = $session.data;
+        if (framed || !data?.session?.impersonatedBy) return;
+        const id = dock.show("impersonation", `Viewing as ${data.user.name}`, {
+            id: "impersonation",
+            action: { label: "Stop", onClick: () => stopImpersonating($session.refetch) },
+        });
+        return () => dock.dismiss(id);
+    });
 
     // A deploy removes the old build's chunks, so once a newer version is spotted the next navigation is a full page load.
     beforeNavigate(({ willUnload, shallow, to }) => {
@@ -44,6 +64,10 @@
     {@render children()}
 </div>
 
-<Island />
+{#if !framed}
+    <Dock />
+{/if}
+
+<CommandPalette />
 
 <Snowfall />

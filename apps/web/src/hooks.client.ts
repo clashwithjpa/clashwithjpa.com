@@ -1,3 +1,4 @@
+import { authClient } from "#lib/auth.js";
 import { dev } from "$app/env";
 import { PUBLIC_SENTRY_DSN, PUBLIC_SENTRY_SPOTLIGHT, PUBLIC_SERVER_URL } from "$app/env/public";
 import { client } from "@repo/clashofclans-client";
@@ -50,6 +51,8 @@ function reloadIntoNewBuild(error: unknown) {
 
 export const init: ClientInit = () => {
     client.setConfig({ baseURL: PUBLIC_SERVER_URL, credentials: "include" });
+    // Early, or it queues behind the page's own requests.
+    authClient.useSession().subscribe(() => {});
 };
 
 export const handleError: HandleClientError = ({ kind, error, event }) => {

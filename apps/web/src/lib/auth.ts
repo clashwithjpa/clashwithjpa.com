@@ -1,6 +1,6 @@
 import { PUBLIC_SERVER_URL } from "$app/env/public";
 import { apiKeyClient } from "@better-auth/api-key/client";
-import { ac, admin, manager, reviewer, statement, superadmin, unverified, verified } from "@repo/auth-shared";
+import { ac, admin, manager, reviewer, superadmin, unverified, verified } from "@repo/auth-shared";
 import { adminClient, inferAdditionalFields } from "better-auth/client/plugins";
 import { createAuthClient } from "better-auth/svelte";
 
@@ -30,18 +30,18 @@ export const authClient = createAuthClient({
     ],
 });
 
-export async function hasPermission(userId: string | undefined, requiredPerm?: (typeof statement.jpa)[number]): Promise<boolean> {
-    if (!requiredPerm) return true;
-    if (!userId) return false;
+export async function loadUser() {
+    const session = authClient.useSession();
+    const { isPending, refetch } = session.get();
+    if (!isPending) await refetch();
 
-    const { data: permsData } = await authClient.admin.hasPermission({
-        userId,
-        permissions: {
-            jpa: [requiredPerm],
-        },
+    return new Promise<typeof authClient.$Infer.Session.user | null>((resolve) => {
+        const stop = session.subscribe(({ data, isPending, isRefetching }) => {
+            if (isPending || isRefetching) return;
+            resolve(data?.user ?? null);
+            queueMicrotask(() => stop());
+        });
     });
-
-    return permsData?.success || false;
 }
 
 export const AUTH_POPUP_CHANNEL = "jpa:auth-popup";
