@@ -45,6 +45,7 @@ export async function getDiscordAccountId(userId: string): Promise<string | null
         .select({ accountId: account.accountId })
         .from(account)
         .where(and(eq(account.userId, userId), eq(account.providerId, "discord")))
+        .orderBy(account.createdAt)
         .limit(1);
 
     return result[0]?.accountId ?? null;
@@ -372,14 +373,14 @@ export async function deleteClanApplication(id: number) {
 }
 
 export async function deleteUserRecords(userId: string) {
-    const [discord] = await db
+    const linked = await db
         .select({ id: account.accountId })
         .from(account)
         .where(and(eq(account.userId, userId), eq(account.providerId, "discord")));
-    if (!discord) return;
+    const discordIds = linked.map(({ id }) => id);
     await db.transaction(async (tx) => {
-        await tx.delete(clanApplicationTable).where(eq(clanApplicationTable.discordUserId, discord.id));
-        await tx.delete(cwlBonusTable).where(eq(cwlBonusTable.discordUserId, discord.id));
+        await tx.delete(clanApplicationTable).where(inArray(clanApplicationTable.discordUserId, discordIds));
+        await tx.delete(cwlBonusTable).where(inArray(cwlBonusTable.discordUserId, discordIds));
     });
 }
 

@@ -202,7 +202,7 @@
 <Dialog
     bind:open={removeOpen}
     title="Remove {removing?.name ?? 'user'}?"
-    description="This permanently deletes the account with its sessions, linked logins, community posts and comments, and can't be undone. To only take away their access, ban them instead."
+    description="This permanently deletes their clash accounts, applications, CWL sign-ups and bonuses, community posts and comments. It can't be undone. To only take away their access, ban them instead."
     confirmText="Remove user"
     tone="danger"
     alert

@@ -10,7 +10,7 @@ import { getCachedSettings } from "@/lib/settings-cache";
 import { startSync, stopSync } from "@/lib/sync";
 import { ErrorResponseSchema, SuccessResponseSchema, type AppEnv } from "@/lib/types";
 import { serve } from "@hono/node-server";
-import { auth } from "@lib/auth";
+import { handleAuth } from "@lib/auth";
 import { Scalar } from "@scalar/hono-api-reference";
 import * as Sentry from "@sentry/node";
 import "dotenv/config";
@@ -93,7 +93,7 @@ app.onError((err, c) => {
 });
 
 app.on(["POST", "GET"], "/api/auth/*", (c) => {
-    return auth.handler(c.req.raw);
+    return handleAuth(c.req.raw);
 });
 
 const getRulesData = z4.object({
@@ -281,7 +281,7 @@ app.get(
             },
             showDeveloperTools: "never",
             authentication: { preferredSecurityScheme: "x-api-key" },
-            favicon: "https://avatars.githubusercontent.com/u/154704188?s=200&v=4",
+            favicon: new URL("/favicon.ico", config.JPA_APP_URL).href,
             showOperationId: true,
             metaData: {
                 title: "ClashWithJPA API Documentation",

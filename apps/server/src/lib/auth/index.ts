@@ -1,4 +1,5 @@
 import { diffFields, entity, logActionForActor, userEntity, type LogActionInput } from "@/lib/audit";
+import { verifiedDiscordEmail } from "@/lib/auth/discord-identity";
 import { config } from "@/lib/config";
 import { countApiKeysForUser, deleteUserRecords } from "@/lib/db/functions";
 import { apikey } from "@/lib/db/schema";
@@ -20,6 +21,7 @@ const TARGETED_USER_PATHS = new Set(["/admin/ban-user", "/admin/unban-user", "/a
 // POST /api-keys skips this hook and repeats the same three checks. Keep them in step.
 const API_KEY_MUTATING_PATHS = new Set(["/api-key/create", "/api-key/update"]);
 export const MAX_API_KEYS_PER_USER = 5;
+const SIGN_IN_PAGE = new URL("/auth/popup", config.JPA_APP_URL).href;
 
 function scopesOf(permissions: unknown): string[] | undefined {
     const parsed = typeof permissions === "string" ? safeJson(permissions) : permissions;
@@ -274,12 +276,8 @@ export const auth = betterAuth({
     }),
     account: {
         encryptOAuthTokens: true,
-        accountLinking: {
-            enabled: true,
-            disableImplicitLinking: false,
-            trustedProviders: ["discord"],
-            updateUserInfoOnLink: true,
-        },
+        // Keep this off. People are matched by Discord ID only.
+        accountLinking: { enabled: false },
     },
     user: {
         additionalFields: {
@@ -297,6 +295,7 @@ export const auth = betterAuth({
             },
         },
     },
+    onAPIError: { errorURL: SIGN_IN_PAGE },
     emailAndPassword: {
         enabled: false,
         disableSignUp: true,
@@ -308,8 +307,9 @@ export const auth = betterAuth({
             overrideUserInfoOnSignIn: true,
             disableDefaultScope: true,
             scope: ["identify", "email"],
-            mapProfileToUser: (profile) => ({
+            mapProfileToUser: async (profile) => ({
                 discordUsername: profile.username,
+                ...(await verifiedDiscordEmail(profile)),
             }),
         },
     },
@@ -532,3 +532,11 @@ export const auth = betterAuth({
     },
     trustedOrigins: config.NODE_ENV === "production" ? [config.JPA_APP_URL] : ["http://localhost:5173", config.JPA_APP_URL],
 });
+
+export async function handleAuth(request: Request) {
+    const response = await auth.handler(request);
+    // The visitor sees this response, so a failure has to land on a page.
+    if (response.status < 400 || !new URL(request.url).pathname.includes("/callback/")) return response;
+    const body = asRecord(await response.json().catch(() => null));
+    return Response.redirect(`${SIGN_IN_PAGE}?error=${encodeURIComponent(asString(body.code) ?? "unknown")}`, 302);
+}
