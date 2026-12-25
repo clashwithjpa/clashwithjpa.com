@@ -245,7 +245,7 @@ export type GetWarLogWarPath = {
     tag: string;
     /**
      * @minimum 1
-     * @maximum 9007199254740991
+     * @maximum 2147483647
      */
     id: number;
 };
@@ -468,6 +468,148 @@ export type GetWarLogPlayersResponses = {
  * @description Union of all possible responses
  */
 export type GetWarLogPlayersResponse = GetWarLogPlayersStatus200;
+
+export type GetStrikeClansStatus200 = {
+    success: true;
+    data: {
+        clans: {
+            tag: string;
+            code: string;
+            name: string | null;
+            badge: string | null;
+            withStrikes: number;
+            atLimit: number;
+        }[];
+    };
+};
+
+export type GetStrikeClansStatus500 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type GetStrikeClansOptions = {
+    body?: never;
+    path?: never;
+    query?: never;
+    headers?: never;
+};
+
+export type GetStrikeClansResponses = {
+    "200": GetStrikeClansStatus200;
+    "500": GetStrikeClansStatus500;
+};
+
+/**
+ * @description Union of all possible responses
+ */
+export type GetStrikeClansResponse = GetStrikeClansStatus200;
+
+export type GetClanStrikesPath = {
+    /**
+     * @minLength 1
+     * @maxLength 20
+     * @pattern ^#
+     */
+    tag: string;
+};
+
+export type GetClanStrikesStatus200 = {
+    success: true;
+    data: {
+        strikes: {
+            kickAt: number;
+            rules: {
+                label: string;
+                points: number;
+            }[];
+            reduceDays: number[];
+            resetMonths: number;
+            updatedAt: string | null;
+            players: {
+                tag: string;
+                name: string;
+                townHall: number | null;
+                member: {
+                    name: string;
+                    image: string | null;
+                    role: string | null;
+                } | null;
+                total: number;
+                entries: {
+                    points: number;
+                    reason: string;
+                    context: string | null;
+                    at: string;
+                }[];
+            }[];
+            notice: {
+                at: string;
+                endsAt: string;
+                note: string | null;
+                items: {
+                    name: string;
+                    townHall: number | null;
+                    member: {
+                        name: string;
+                        image: string | null;
+                        role: string | null;
+                    } | null;
+                    kind: "donations" | "attacks";
+                    value: number;
+                    target: number;
+                }[];
+            } | null;
+        };
+    };
+};
+
+export type GetClanStrikesStatus400 = {
+    success: false;
+    error: unknown[];
+    data: unknown;
+};
+
+export type GetClanStrikesStatus404 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type GetClanStrikesStatus500 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type GetClanStrikesOptions = {
+    body?: never;
+    path: GetClanStrikesPath;
+    query?: never;
+    headers?: never;
+};
+
+export type GetClanStrikesResponses = {
+    "200": GetClanStrikesStatus200;
+    "400": GetClanStrikesStatus400;
+    "404": GetClanStrikesStatus404;
+    "500": GetClanStrikesStatus500;
+};
+
+/**
+ * @description Union of all possible responses
+ */
+export type GetClanStrikesResponse = GetClanStrikesStatus200;
 
 export type GetCOCPlayerPath = {
     /**
@@ -1478,6 +1620,7 @@ export type GetJPAClansStatus200 = {
                 clanTag: string;
                 clanCode: string;
                 clanName: string | null;
+                clanBadge: string | null;
                 clanLevel: number | null;
                 discord: {
                     clanRoleId: string;
@@ -1531,6 +1674,7 @@ export type GetJPACwlClansStatus200 = {
             [key: string]: {
                 clanTag: string;
                 clanName: string;
+                clanBadge: string | null;
                 clanLeague: string;
                 clanLeader: string;
             };
@@ -1669,6 +1813,12 @@ export type GetCommunityPostsStatus200 = {
             updatedAt: string;
             visibility: "published" | "hidden";
             author: string;
+            /**
+             * @description Only sent to reviewers
+             */
+            authorId: string | null;
+            authorImage: string | null;
+            authorRole: string | null;
             mine: boolean;
             pinnedAt: string | null;
             likeCount: number;
@@ -1681,6 +1831,10 @@ export type GetCommunityPostsStatus200 = {
             }[];
         }[];
         cursor: string | null;
+        /**
+         * @description Cursor for the posts above these, when there are any
+         */
+        newer: string | null;
     };
 };
 
@@ -1887,6 +2041,414 @@ export type CreateCommunityPostResponses = {
  */
 export type CreateCommunityPostResponse = CreateCommunityPostStatus200;
 
+export type GetNewerCommunityPostsQuery = {
+    kind: "army" | "base";
+    /**
+     * @pattern ^\d{13}:[1-9]\d{0,8}$
+     */
+    cursor: string;
+};
+
+export type GetNewerCommunityPostsStatus200 = {
+    success: true;
+    data: {
+        posts: {
+            kind: "army" | "base";
+            link: string;
+            townHall: number | null;
+            layoutType: ("HV" | "WB") | null;
+            army: {
+                heroes: {
+                    id: number;
+                    name: string;
+                    icon: string | null;
+                    mode: number | null;
+                    pet: {
+                        id: number;
+                        name: string;
+                        icon: string | null;
+                    } | null;
+                    equipment: {
+                        id: number;
+                        name: string;
+                        icon: string | null;
+                    }[];
+                }[];
+                main: {
+                    troops: {
+                        id: number;
+                        name: string;
+                        icon: string | null;
+                        count: number;
+                    }[];
+                    siege: {
+                        id: number;
+                        name: string;
+                        icon: string | null;
+                        count: number;
+                    }[];
+                    spells: {
+                        id: number;
+                        name: string;
+                        icon: string | null;
+                        count: number;
+                    }[];
+                    troopSpace: number | null;
+                    spellSpace: number | null;
+                };
+                castle: {
+                    troops: {
+                        id: number;
+                        name: string;
+                        icon: string | null;
+                        count: number;
+                    }[];
+                    siege: {
+                        id: number;
+                        name: string;
+                        icon: string | null;
+                        count: number;
+                    }[];
+                    spells: {
+                        id: number;
+                        name: string;
+                        icon: string | null;
+                        count: number;
+                    }[];
+                    troopSpace: number | null;
+                    spellSpace: number | null;
+                };
+                unknown: {
+                    section: string;
+                    id: number;
+                }[];
+            } | null;
+            id: number;
+            /**
+             * @maximum 2147483647
+             */
+            revision: number;
+            title: string;
+            notesMarkdown: string;
+            createdAt: string;
+            updatedAt: string;
+            visibility: "published" | "hidden";
+            author: string;
+            /**
+             * @description Only sent to reviewers
+             */
+            authorId: string | null;
+            authorImage: string | null;
+            authorRole: string | null;
+            mine: boolean;
+            pinnedAt: string | null;
+            likeCount: number;
+            liked: boolean;
+            commentCount: number;
+            reports: {
+                reason: "broken_link" | "mismatched_image" | "abuse";
+                postRevision: number;
+                count: number;
+            }[];
+        }[];
+        cursor: string | null;
+        /**
+         * @description Cursor for the posts above these, when there are any
+         */
+        newer: string | null;
+    };
+};
+
+export type GetNewerCommunityPostsStatus400 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type GetNewerCommunityPostsStatus401 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type GetNewerCommunityPostsStatus403 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type GetNewerCommunityPostsStatus404 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type GetNewerCommunityPostsStatus409 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type GetNewerCommunityPostsStatus413 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type GetNewerCommunityPostsStatus429 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type GetNewerCommunityPostsOptions = {
+    body?: never;
+    path?: never;
+    query: GetNewerCommunityPostsQuery;
+    headers?: never;
+};
+
+export type GetNewerCommunityPostsResponses = {
+    "200": GetNewerCommunityPostsStatus200;
+    "400": GetNewerCommunityPostsStatus400;
+    "401": GetNewerCommunityPostsStatus401;
+    "403": GetNewerCommunityPostsStatus403;
+    "404": GetNewerCommunityPostsStatus404;
+    "409": GetNewerCommunityPostsStatus409;
+    "413": GetNewerCommunityPostsStatus413;
+    "429": GetNewerCommunityPostsStatus429;
+};
+
+/**
+ * @description Union of all possible responses
+ */
+export type GetNewerCommunityPostsResponse = GetNewerCommunityPostsStatus200;
+
+export type GetCommunityPostsAroundPath = {
+    /**
+     * @minimum 1
+     * @maximum 2147483647
+     */
+    id: number;
+};
+
+export type GetCommunityPostsAroundStatus200 = {
+    success: true;
+    data: {
+        posts: {
+            kind: "army" | "base";
+            link: string;
+            townHall: number | null;
+            layoutType: ("HV" | "WB") | null;
+            army: {
+                heroes: {
+                    id: number;
+                    name: string;
+                    icon: string | null;
+                    mode: number | null;
+                    pet: {
+                        id: number;
+                        name: string;
+                        icon: string | null;
+                    } | null;
+                    equipment: {
+                        id: number;
+                        name: string;
+                        icon: string | null;
+                    }[];
+                }[];
+                main: {
+                    troops: {
+                        id: number;
+                        name: string;
+                        icon: string | null;
+                        count: number;
+                    }[];
+                    siege: {
+                        id: number;
+                        name: string;
+                        icon: string | null;
+                        count: number;
+                    }[];
+                    spells: {
+                        id: number;
+                        name: string;
+                        icon: string | null;
+                        count: number;
+                    }[];
+                    troopSpace: number | null;
+                    spellSpace: number | null;
+                };
+                castle: {
+                    troops: {
+                        id: number;
+                        name: string;
+                        icon: string | null;
+                        count: number;
+                    }[];
+                    siege: {
+                        id: number;
+                        name: string;
+                        icon: string | null;
+                        count: number;
+                    }[];
+                    spells: {
+                        id: number;
+                        name: string;
+                        icon: string | null;
+                        count: number;
+                    }[];
+                    troopSpace: number | null;
+                    spellSpace: number | null;
+                };
+                unknown: {
+                    section: string;
+                    id: number;
+                }[];
+            } | null;
+            id: number;
+            /**
+             * @maximum 2147483647
+             */
+            revision: number;
+            title: string;
+            notesMarkdown: string;
+            createdAt: string;
+            updatedAt: string;
+            visibility: "published" | "hidden";
+            author: string;
+            /**
+             * @description Only sent to reviewers
+             */
+            authorId: string | null;
+            authorImage: string | null;
+            authorRole: string | null;
+            mine: boolean;
+            pinnedAt: string | null;
+            likeCount: number;
+            liked: boolean;
+            commentCount: number;
+            reports: {
+                reason: "broken_link" | "mismatched_image" | "abuse";
+                postRevision: number;
+                count: number;
+            }[];
+        }[];
+        cursor: string | null;
+        /**
+         * @description Cursor for the posts above these, when there are any
+         */
+        newer: string | null;
+    };
+};
+
+export type GetCommunityPostsAroundStatus400 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type GetCommunityPostsAroundStatus401 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type GetCommunityPostsAroundStatus403 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type GetCommunityPostsAroundStatus404 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type GetCommunityPostsAroundStatus409 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type GetCommunityPostsAroundStatus413 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type GetCommunityPostsAroundStatus429 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type GetCommunityPostsAroundOptions = {
+    body?: never;
+    path: GetCommunityPostsAroundPath;
+    query?: never;
+    headers?: never;
+};
+
+export type GetCommunityPostsAroundResponses = {
+    "200": GetCommunityPostsAroundStatus200;
+    "400": GetCommunityPostsAroundStatus400;
+    "401": GetCommunityPostsAroundStatus401;
+    "403": GetCommunityPostsAroundStatus403;
+    "404": GetCommunityPostsAroundStatus404;
+    "409": GetCommunityPostsAroundStatus409;
+    "413": GetCommunityPostsAroundStatus413;
+    "429": GetCommunityPostsAroundStatus429;
+};
+
+/**
+ * @description Union of all possible responses
+ */
+export type GetCommunityPostsAroundResponse = GetCommunityPostsAroundStatus200;
+
 export type GetCommunityReviewQuery = {
     kind?: "army" | "base";
     /**
@@ -1905,6 +2467,7 @@ export type GetCommunityReviewQuery = {
      * @pattern ^\d{13}:[1-9]\d{0,9}(?::\d{1,10})?$
      */
     cursor?: string;
+    status?: "reported" | "hidden";
 };
 
 export type GetCommunityReviewStatus200 = {
@@ -1992,6 +2555,12 @@ export type GetCommunityReviewStatus200 = {
             updatedAt: string;
             visibility: "published" | "hidden";
             author: string;
+            /**
+             * @description Only sent to reviewers
+             */
+            authorId: string | null;
+            authorImage: string | null;
+            authorRole: string | null;
             mine: boolean;
             pinnedAt: string | null;
             likeCount: number;
@@ -2004,6 +2573,10 @@ export type GetCommunityReviewStatus200 = {
             }[];
         }[];
         cursor: string | null;
+        /**
+         * @description Cursor for the posts above these, when there are any
+         */
+        newer: string | null;
     };
 };
 
@@ -2093,8 +2666,109 @@ export type GetCommunityReviewResponses = {
  */
 export type GetCommunityReviewResponse = GetCommunityReviewStatus200;
 
+export type GetCommunityReviewCountsStatus200 = {
+    success: true;
+    data: {
+        posts: {
+            reported: number;
+            hidden: number;
+        };
+        comments: {
+            reported: number;
+            hidden: number;
+        };
+    };
+};
+
+export type GetCommunityReviewCountsStatus400 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type GetCommunityReviewCountsStatus401 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type GetCommunityReviewCountsStatus403 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type GetCommunityReviewCountsStatus404 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type GetCommunityReviewCountsStatus409 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type GetCommunityReviewCountsStatus413 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type GetCommunityReviewCountsStatus429 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type GetCommunityReviewCountsOptions = {
+    body?: never;
+    path?: never;
+    query?: never;
+    headers?: never;
+};
+
+export type GetCommunityReviewCountsResponses = {
+    "200": GetCommunityReviewCountsStatus200;
+    "400": GetCommunityReviewCountsStatus400;
+    "401": GetCommunityReviewCountsStatus401;
+    "403": GetCommunityReviewCountsStatus403;
+    "404": GetCommunityReviewCountsStatus404;
+    "409": GetCommunityReviewCountsStatus409;
+    "413": GetCommunityReviewCountsStatus413;
+    "429": GetCommunityReviewCountsStatus429;
+};
+
+/**
+ * @description Union of all possible responses
+ */
+export type GetCommunityReviewCountsResponse = GetCommunityReviewCountsStatus200;
+
 export type GetCommunityPostPath = {
     /**
+     * @minimum 1
      * @maximum 2147483647
      */
     id: number;
@@ -2184,6 +2858,12 @@ export type GetCommunityPostStatus200 = {
         updatedAt: string;
         visibility: "published" | "hidden";
         author: string;
+        /**
+         * @description Only sent to reviewers
+         */
+        authorId: string | null;
+        authorImage: string | null;
+        authorRole: string | null;
         mine: boolean;
         pinnedAt: string | null;
         likeCount: number;
@@ -2285,6 +2965,7 @@ export type GetCommunityPostResponse = GetCommunityPostStatus200;
 
 export type UpdateCommunityPostPath = {
     /**
+     * @minimum 1
      * @maximum 2147483647
      */
     id: number;
@@ -2413,6 +3094,7 @@ export type UpdateCommunityPostResponse = UpdateCommunityPostStatus200;
 
 export type DeleteCommunityPostPath = {
     /**
+     * @minimum 1
      * @maximum 2147483647
      */
     id: number;
@@ -2420,6 +3102,7 @@ export type DeleteCommunityPostPath = {
 
 export type DeleteCommunityPostQuery = {
     /**
+     * @minimum 1
      * @maximum 2147483647
      */
     revision: number;
@@ -2690,10 +3373,19 @@ export type PreviewCommunityLinkResponse = PreviewCommunityLinkStatus200;
 
 export type GetCommunityMediaPath = {
     /**
+     * @minimum 1
      * @maximum 2147483647
      */
     id: number;
     size: "thumbnail" | "full";
+};
+
+export type GetCommunityMediaQuery = {
+    /**
+     * @description Post revision, lets the browser keep the image
+     * @maxLength 20
+     */
+    v?: string;
 };
 
 /**
@@ -2710,7 +3402,7 @@ export type GetCommunityMediaStatus400 = {
 export type GetCommunityMediaOptions = {
     body?: never;
     path: GetCommunityMediaPath;
-    query?: never;
+    query?: GetCommunityMediaQuery;
     headers?: never;
 };
 
@@ -2724,8 +3416,44 @@ export type GetCommunityMediaResponses = {
  */
 export type GetCommunityMediaResponse = GetCommunityMediaStatus200;
 
+export type GetCommunityGifQuery = {
+    /**
+     * @maxLength 1000
+     */
+    url: string;
+};
+
+/**
+ * Format: `binary`
+ */
+export type GetCommunityGifStatus200 = Blob;
+
+export type GetCommunityGifStatus400 = {
+    success: false;
+    error: unknown[];
+    data: unknown;
+};
+
+export type GetCommunityGifOptions = {
+    body?: never;
+    path?: never;
+    query: GetCommunityGifQuery;
+    headers?: never;
+};
+
+export type GetCommunityGifResponses = {
+    "200": GetCommunityGifStatus200;
+    "400": GetCommunityGifStatus400;
+};
+
+/**
+ * @description Union of all possible responses
+ */
+export type GetCommunityGifResponse = GetCommunityGifStatus200;
+
 export type ReportCommunityPostPath = {
     /**
+     * @minimum 1
      * @maximum 2147483647
      */
     id: number;
@@ -2834,6 +3562,7 @@ export type ReportCommunityPostResponse = ReportCommunityPostStatus200;
 
 export type ModerateCommunityPostPath = {
     /**
+     * @minimum 1
      * @maximum 2147483647
      */
     id: number;
@@ -2942,6 +3671,7 @@ export type ModerateCommunityPostResponse = ModerateCommunityPostStatus200;
 
 export type SetCommunityLikePath = {
     /**
+     * @minimum 1
      * @maximum 2147483647
      */
     id: number;
@@ -3047,6 +3777,7 @@ export type SetCommunityLikeResponse = SetCommunityLikeStatus200;
 
 export type SetCommunityPinPath = {
     /**
+     * @minimum 1
      * @maximum 2147483647
      */
     id: number;
@@ -3250,6 +3981,7 @@ export type GetCommunityStorageResponse = GetCommunityStorageStatus200;
 
 export type GetCommunityCommentsPath = {
     /**
+     * @minimum 1
      * @maximum 2147483647
      */
     id: number;
@@ -3257,6 +3989,7 @@ export type GetCommunityCommentsPath = {
 
 export type GetCommunityCommentsQuery = {
     /**
+     * @minimum 1
      * @maximum 2147483647
      */
     cursor?: number;
@@ -3270,6 +4003,12 @@ export type GetCommunityCommentsStatus200 = {
             postId: number;
             postTitle: string;
             author: string;
+            /**
+             * @description Only sent to reviewers
+             */
+            authorId: string | null;
+            authorImage: string | null;
+            authorRole: string | null;
             mine: boolean;
             /**
              * @maximum 2147483647
@@ -3374,6 +4113,7 @@ export type GetCommunityCommentsResponse = GetCommunityCommentsStatus200;
 
 export type CreateCommunityCommentPath = {
     /**
+     * @minimum 1
      * @maximum 2147483647
      */
     id: number;
@@ -3483,9 +4223,11 @@ export type CreateCommunityCommentResponse = CreateCommunityCommentStatus200;
 
 export type GetCommunityCommentReviewQuery = {
     /**
+     * @minimum 1
      * @maximum 2147483647
      */
     cursor?: number;
+    status?: "reported" | "hidden";
 };
 
 export type GetCommunityCommentReviewStatus200 = {
@@ -3496,6 +4238,12 @@ export type GetCommunityCommentReviewStatus200 = {
             postId: number;
             postTitle: string;
             author: string;
+            /**
+             * @description Only sent to reviewers
+             */
+            authorId: string | null;
+            authorImage: string | null;
+            authorRole: string | null;
             mine: boolean;
             /**
              * @maximum 2147483647
@@ -3600,10 +4348,12 @@ export type GetCommunityCommentReviewResponse = GetCommunityCommentReviewStatus2
 
 export type UpdateCommunityCommentPath = {
     /**
+     * @minimum 1
      * @maximum 2147483647
      */
     id: number;
     /**
+     * @minimum 1
      * @maximum 2147483647
      */
     commentId: number;
@@ -3717,10 +4467,12 @@ export type UpdateCommunityCommentResponse = UpdateCommunityCommentStatus200;
 
 export type DeleteCommunityCommentPath = {
     /**
+     * @minimum 1
      * @maximum 2147483647
      */
     id: number;
     /**
+     * @minimum 1
      * @maximum 2147483647
      */
     commentId: number;
@@ -3728,6 +4480,7 @@ export type DeleteCommunityCommentPath = {
 
 export type DeleteCommunityCommentQuery = {
     /**
+     * @minimum 1
      * @maximum 2147483647
      */
     revision: number;
@@ -3829,10 +4582,12 @@ export type DeleteCommunityCommentResponse = DeleteCommunityCommentStatus200;
 
 export type ReportCommunityCommentPath = {
     /**
+     * @minimum 1
      * @maximum 2147483647
      */
     id: number;
     /**
+     * @minimum 1
      * @maximum 2147483647
      */
     commentId: number;
@@ -3940,10 +4695,12 @@ export type ReportCommunityCommentResponse = ReportCommunityCommentStatus200;
 
 export type ModerateCommunityCommentPath = {
     /**
+     * @minimum 1
      * @maximum 2147483647
      */
     id: number;
     /**
+     * @minimum 1
      * @maximum 2147483647
      */
     commentId: number;
@@ -4051,10 +4808,897 @@ export type ModerateCommunityCommentResponses = {
  */
 export type ModerateCommunityCommentResponse = ModerateCommunityCommentStatus200;
 
+export type GetStrikeBoardPath = {
+    /**
+     * @minLength 1
+     * @maxLength 20
+     * @pattern ^#
+     */
+    tag: string;
+};
+
+export type GetStrikeBoardStatus200 = {
+    success: true;
+    data: {
+        clan: {
+            tag: string;
+            code: string;
+            name: string | null;
+            hasChannel: boolean;
+        };
+        config: {
+            /**
+             * @minimum 0.5
+             * @maximum 100
+             */
+            kickAt: number;
+            rules: {
+                /**
+                 * @minLength 1
+                 * @maxLength 40
+                 */
+                id: string;
+                /**
+                 * @minLength 1
+                 * @maxLength 100
+                 */
+                label: string;
+                /**
+                 * @minimum -20
+                 * @maximum 20
+                 */
+                points: number;
+                check:
+                    | (
+                          | "war_missed_one"
+                          | "war_missed_all"
+                          | "war_mirror_first"
+                          | "war_mirror_win"
+                          | "war_triple_lose"
+                          | "raid_attacks"
+                          | "raid_gold"
+                          | "season_donations"
+                          | "season_attacks"
+                          | "games_min"
+                          | "games_max"
+                      )
+                    | null;
+                target: number | null;
+            }[];
+            reduceDays: number[];
+            /**
+             * @minimum 0
+             * @maximum 12
+             */
+            resetMonths: number;
+            saved: boolean;
+        };
+        autoRules: {
+            /**
+             * @minLength 1
+             * @maxLength 40
+             */
+            id: string;
+            /**
+             * @minLength 1
+             * @maxLength 100
+             */
+            label: string;
+            /**
+             * @minimum -20
+             * @maximum 20
+             */
+            points: number;
+            check:
+                | (
+                      | "war_missed_one"
+                      | "war_missed_all"
+                      | "war_mirror_first"
+                      | "war_mirror_win"
+                      | "war_triple_lose"
+                      | "raid_attacks"
+                      | "raid_gold"
+                      | "season_donations"
+                      | "season_attacks"
+                      | "games_min"
+                      | "games_max"
+                  )
+                | null;
+            target: number | null;
+        }[];
+        suggestions: {
+            id: string;
+            kind: "war" | "raid" | "season" | "games";
+            title: string;
+            at: string;
+            items: {
+                key: string;
+                player: {
+                    tag: string;
+                    name: string;
+                    townHall: number | null;
+                    owner: {
+                        id: string | null;
+                        discordId: string;
+                        name: string | null;
+                        image: string | null;
+                        role: string | null;
+                    } | null;
+                };
+                points: number;
+                reason: string;
+                detail: string | null;
+            }[];
+        }[];
+        skipped: {
+            id: string;
+            kind: "war" | "raid" | "season" | "games";
+            title: string;
+            at: string;
+            items: {
+                key: string;
+                player: {
+                    tag: string;
+                    name: string;
+                    townHall: number | null;
+                    owner: {
+                        id: string | null;
+                        discordId: string;
+                        name: string | null;
+                        image: string | null;
+                        role: string | null;
+                    } | null;
+                };
+                points: number;
+                reason: string;
+                detail: string | null;
+            }[];
+        }[];
+        players: {
+            tag: string;
+            name: string;
+            townHall: number | null;
+            owner: {
+                id: string | null;
+                discordId: string;
+                name: string | null;
+                image: string | null;
+                role: string | null;
+            } | null;
+            total: number;
+            entries: {
+                id: number;
+                points: number;
+                reason: string;
+                context: string | null;
+                at: string;
+                automatic: boolean;
+            }[];
+        }[];
+        season: {
+            endsAt: string;
+            asOf: string | null;
+            donations: number;
+            attacks: number;
+            members: {
+                tag: string;
+                name: string;
+                townHall: number | null;
+                owner: {
+                    id: string | null;
+                    discordId: string;
+                    name: string | null;
+                    image: string | null;
+                    role: string | null;
+                } | null;
+                donations: number;
+                attacks: number | null;
+                isNew: boolean;
+            }[];
+        };
+        unsent: {
+            id: number;
+            kind: "strikes" | "notice";
+            error: string | null;
+            players: string[];
+        }[];
+    };
+};
+
+export type GetStrikeBoardStatus400 = {
+    success: false;
+    error: unknown[];
+    data: unknown;
+};
+
+export type GetStrikeBoardStatus401 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type GetStrikeBoardStatus404 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type GetStrikeBoardStatus500 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type GetStrikeBoardOptions = {
+    body?: never;
+    path: GetStrikeBoardPath;
+    query?: never;
+    headers?: never;
+};
+
+export type GetStrikeBoardResponses = {
+    "200": GetStrikeBoardStatus200;
+    "400": GetStrikeBoardStatus400;
+    "401": GetStrikeBoardStatus401;
+    "404": GetStrikeBoardStatus404;
+    "500": GetStrikeBoardStatus500;
+};
+
+/**
+ * @description Union of all possible responses
+ */
+export type GetStrikeBoardResponse = GetStrikeBoardStatus200;
+
+export type PostStrikesPath = {
+    /**
+     * @minLength 1
+     * @maxLength 20
+     * @pattern ^#
+     */
+    tag: string;
+};
+
+export type PostStrikesStatus200 = {
+    success: true;
+    data: {
+        added: number;
+        discord: "off" | "sending" | "sent" | "failed";
+        discordError: string | null;
+    };
+};
+
+export type PostStrikesStatus400 = {
+    success: false;
+    error: unknown[];
+    data: unknown;
+};
+
+export type PostStrikesStatus401 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type PostStrikesStatus404 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type PostStrikesStatus409 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type PostStrikesStatus500 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type PostStrikesBody = {
+    entries: {
+        /**
+         * @maxLength 120
+         */
+        key?: string;
+        /**
+         * @minLength 2
+         * @maxLength 20
+         * @pattern ^#
+         */
+        playerTag: string;
+        /**
+         * @minLength 1
+         * @maxLength 50
+         */
+        playerName: string;
+        /**
+         * @minimum -20
+         * @maximum 20
+         */
+        points: number;
+        /**
+         * @minLength 1
+         * @maxLength 100
+         */
+        reason: string;
+        context?: string | null;
+    }[];
+    /**
+     * @default null
+     */
+    note?: string | null;
+    notify: boolean;
+};
+
+export type PostStrikesOptions = {
+    body: PostStrikesBody;
+    path: PostStrikesPath;
+    query?: never;
+    headers?: never;
+};
+
+export type PostStrikesResponses = {
+    "200": PostStrikesStatus200;
+    "400": PostStrikesStatus400;
+    "401": PostStrikesStatus401;
+    "404": PostStrikesStatus404;
+    "409": PostStrikesStatus409;
+    "500": PostStrikesStatus500;
+};
+
+/**
+ * @description Union of all possible responses
+ */
+export type PostStrikesResponse = PostStrikesStatus200;
+
+export type PostStrikeNoticePath = {
+    /**
+     * @minLength 1
+     * @maxLength 20
+     * @pattern ^#
+     */
+    tag: string;
+};
+
+export type PostStrikeNoticeStatus200 = {
+    success: true;
+    data: {
+        added: number;
+        discord: "off" | "sending" | "sent" | "failed";
+        discordError: string | null;
+    };
+};
+
+export type PostStrikeNoticeStatus400 = {
+    success: false;
+    error: unknown[];
+    data: unknown;
+};
+
+export type PostStrikeNoticeStatus401 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type PostStrikeNoticeStatus404 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type PostStrikeNoticeStatus409 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type PostStrikeNoticeStatus500 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type PostStrikeNoticeBody = {
+    playerTags: string[];
+    half: boolean;
+    /**
+     * @default null
+     */
+    note?: string | null;
+    notify: boolean;
+};
+
+export type PostStrikeNoticeOptions = {
+    body: PostStrikeNoticeBody;
+    path: PostStrikeNoticePath;
+    query?: never;
+    headers?: never;
+};
+
+export type PostStrikeNoticeResponses = {
+    "200": PostStrikeNoticeStatus200;
+    "400": PostStrikeNoticeStatus400;
+    "401": PostStrikeNoticeStatus401;
+    "404": PostStrikeNoticeStatus404;
+    "409": PostStrikeNoticeStatus409;
+    "500": PostStrikeNoticeStatus500;
+};
+
+/**
+ * @description Union of all possible responses
+ */
+export type PostStrikeNoticeResponse = PostStrikeNoticeStatus200;
+
+export type SendStrikePostPath = {
+    /**
+     * @minLength 1
+     * @maxLength 20
+     * @pattern ^#
+     */
+    tag: string;
+    /**
+     * @minimum 1
+     * @maximum 2147483647
+     */
+    id: number;
+};
+
+export type SendStrikePostStatus200 = {
+    success: true;
+    data: {
+        added: number;
+        discord: "off" | "sending" | "sent" | "failed";
+        discordError: string | null;
+    };
+};
+
+export type SendStrikePostStatus400 = {
+    success: false;
+    error: unknown[];
+    data: unknown;
+};
+
+export type SendStrikePostStatus401 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type SendStrikePostStatus404 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type SendStrikePostStatus409 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type SendStrikePostStatus500 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type SendStrikePostOptions = {
+    body?: never;
+    path: SendStrikePostPath;
+    query?: never;
+    headers?: never;
+};
+
+export type SendStrikePostResponses = {
+    "200": SendStrikePostStatus200;
+    "400": SendStrikePostStatus400;
+    "401": SendStrikePostStatus401;
+    "404": SendStrikePostStatus404;
+    "409": SendStrikePostStatus409;
+    "500": SendStrikePostStatus500;
+};
+
+/**
+ * @description Union of all possible responses
+ */
+export type SendStrikePostResponse = SendStrikePostStatus200;
+
+export type SkipStrikeSuggestionsPath = {
+    /**
+     * @minLength 1
+     * @maxLength 20
+     * @pattern ^#
+     */
+    tag: string;
+};
+
+export type SkipStrikeSuggestionsStatus200 = {
+    success: true;
+    data: {
+        done: boolean;
+    };
+};
+
+export type SkipStrikeSuggestionsStatus400 = {
+    success: false;
+    error: unknown[];
+    data: unknown;
+};
+
+export type SkipStrikeSuggestionsStatus401 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type SkipStrikeSuggestionsStatus404 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type SkipStrikeSuggestionsStatus500 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type SkipStrikeSuggestionsBody = {
+    keys: string[];
+    skip: boolean;
+};
+
+export type SkipStrikeSuggestionsOptions = {
+    body: SkipStrikeSuggestionsBody;
+    path: SkipStrikeSuggestionsPath;
+    query?: never;
+    headers?: never;
+};
+
+export type SkipStrikeSuggestionsResponses = {
+    "200": SkipStrikeSuggestionsStatus200;
+    "400": SkipStrikeSuggestionsStatus400;
+    "401": SkipStrikeSuggestionsStatus401;
+    "404": SkipStrikeSuggestionsStatus404;
+    "500": SkipStrikeSuggestionsStatus500;
+};
+
+/**
+ * @description Union of all possible responses
+ */
+export type SkipStrikeSuggestionsResponse = SkipStrikeSuggestionsStatus200;
+
+export type ClearStrikesPath = {
+    /**
+     * @minLength 1
+     * @maxLength 20
+     * @pattern ^#
+     */
+    tag: string;
+};
+
+export type ClearStrikesStatus200 = {
+    success: true;
+    data: {
+        cleared: number;
+    };
+};
+
+export type ClearStrikesStatus400 = {
+    success: false;
+    error: unknown[];
+    data: unknown;
+};
+
+export type ClearStrikesStatus401 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type ClearStrikesStatus404 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type ClearStrikesStatus500 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type ClearStrikesOptions = {
+    body?: never;
+    path: ClearStrikesPath;
+    query?: never;
+    headers?: never;
+};
+
+export type ClearStrikesResponses = {
+    "200": ClearStrikesStatus200;
+    "400": ClearStrikesStatus400;
+    "401": ClearStrikesStatus401;
+    "404": ClearStrikesStatus404;
+    "500": ClearStrikesStatus500;
+};
+
+/**
+ * @description Union of all possible responses
+ */
+export type ClearStrikesResponse = ClearStrikesStatus200;
+
+export type RemoveStrikePath = {
+    /**
+     * @minLength 1
+     * @maxLength 20
+     * @pattern ^#
+     */
+    tag: string;
+    /**
+     * @minimum 1
+     * @maximum 2147483647
+     */
+    id: number;
+};
+
+export type RemoveStrikeStatus200 = {
+    success: true;
+    data: {
+        total: number;
+    };
+};
+
+export type RemoveStrikeStatus400 = {
+    success: false;
+    error: unknown[];
+    data: unknown;
+};
+
+export type RemoveStrikeStatus401 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type RemoveStrikeStatus404 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type RemoveStrikeStatus500 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type RemoveStrikeOptions = {
+    body?: never;
+    path: RemoveStrikePath;
+    query?: never;
+    headers?: never;
+};
+
+export type RemoveStrikeResponses = {
+    "200": RemoveStrikeStatus200;
+    "400": RemoveStrikeStatus400;
+    "401": RemoveStrikeStatus401;
+    "404": RemoveStrikeStatus404;
+    "500": RemoveStrikeStatus500;
+};
+
+/**
+ * @description Union of all possible responses
+ */
+export type RemoveStrikeResponse = RemoveStrikeStatus200;
+
+export type UpdateStrikeConfigPath = {
+    /**
+     * @minLength 1
+     * @maxLength 20
+     * @pattern ^#
+     */
+    tag: string;
+};
+
+export type UpdateStrikeConfigStatus200 = {
+    success: true;
+    data: {
+        done: boolean;
+    };
+};
+
+export type UpdateStrikeConfigStatus400 = {
+    success: false;
+    error: unknown[];
+    data: unknown;
+};
+
+export type UpdateStrikeConfigStatus401 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type UpdateStrikeConfigStatus404 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type UpdateStrikeConfigStatus500 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type UpdateStrikeConfigBody = {
+    /**
+     * @minimum 0.5
+     * @maximum 100
+     */
+    kickAt: number;
+    rules: {
+        /**
+         * @minLength 1
+         * @maxLength 40
+         */
+        id: string;
+        /**
+         * @minLength 1
+         * @maxLength 100
+         */
+        label: string;
+        /**
+         * @minimum -20
+         * @maximum 20
+         */
+        points: number;
+        check:
+            | (
+                  | "war_missed_one"
+                  | "war_missed_all"
+                  | "war_mirror_first"
+                  | "war_mirror_win"
+                  | "war_triple_lose"
+                  | "raid_attacks"
+                  | "raid_gold"
+                  | "season_donations"
+                  | "season_attacks"
+                  | "games_min"
+                  | "games_max"
+              )
+            | null;
+        target: number | null;
+    }[];
+    reduceDays: number[];
+    /**
+     * @minimum 0
+     * @maximum 12
+     */
+    resetMonths: number;
+    /**
+     * @default []
+     */
+    copyTo?: string[];
+};
+
+export type UpdateStrikeConfigOptions = {
+    body: UpdateStrikeConfigBody;
+    path: UpdateStrikeConfigPath;
+    query?: never;
+    headers?: never;
+};
+
+export type UpdateStrikeConfigResponses = {
+    "200": UpdateStrikeConfigStatus200;
+    "400": UpdateStrikeConfigStatus400;
+    "401": UpdateStrikeConfigStatus401;
+    "404": UpdateStrikeConfigStatus404;
+    "500": UpdateStrikeConfigStatus500;
+};
+
+/**
+ * @description Union of all possible responses
+ */
+export type UpdateStrikeConfigResponse = UpdateStrikeConfigStatus200;
+
 export type GetAdminUsersQuery = {
+    /**
+     * @minLength 1
+     */
+    id?: string;
     search?: string;
     role?: string;
     apiAccess?: string;
+    banned?: string;
+    inServer?: string;
     /**
      * @minimum 1
      * @maximum 200
@@ -4083,6 +5727,11 @@ export type GetAdminUsersStatus200 = {
             granted: number;
             none: number;
         };
+        bannedCount: number;
+        serverCounts: {
+            in: number;
+            out: number;
+        } | null;
     };
 };
 
@@ -4110,6 +5759,15 @@ export type GetAdminUsersStatus500 = {
           };
 };
 
+export type GetAdminUsersStatus503 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
 export type GetAdminUsersOptions = {
     body?: never;
     path?: never;
@@ -4122,6 +5780,7 @@ export type GetAdminUsersResponses = {
     "400": GetAdminUsersStatus400;
     "401": GetAdminUsersStatus401;
     "500": GetAdminUsersStatus500;
+    "503": GetAdminUsersStatus503;
 };
 
 /**
@@ -4218,6 +5877,8 @@ export type GetUserCocAccountsByUserIdStatus200 = {
             cocAccountTag: string;
             warWeight: number;
             isExternal: boolean;
+            playerName: string | null;
+            townHall: number;
         }[];
     };
 };
@@ -4265,8 +5926,93 @@ export type GetUserCocAccountsByUserIdResponses = {
  */
 export type GetUserCocAccountsByUserIdResponse = GetUserCocAccountsByUserIdStatus200;
 
+export type GetUserOverviewPath = {
+    /**
+     * @minLength 1
+     */
+    userid: string;
+};
+
+export type GetUserOverviewStatus200 = {
+    success: true;
+    data: {
+        accounts: {
+            id: number;
+            cocAccountTag: string;
+            name: string | null;
+            townHall: number;
+            warWeight: number;
+            isExternal: boolean;
+            clan: {
+                name: string;
+                badge: string | null;
+                role: string | null;
+            } | null;
+            seen: boolean;
+            strikes: number;
+        }[];
+        strikes: {
+            total: number;
+            atLimit: boolean;
+        };
+        cwl: {
+            season: string;
+            applied: number;
+            placed: number;
+        } | null;
+        clanGames: number | null;
+    };
+};
+
+export type GetUserOverviewStatus400 = {
+    success: false;
+    error: unknown[];
+    data: unknown;
+};
+
+export type GetUserOverviewStatus401 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type GetUserOverviewStatus500 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type GetUserOverviewOptions = {
+    body?: never;
+    path: GetUserOverviewPath;
+    query?: never;
+    headers?: never;
+};
+
+export type GetUserOverviewResponses = {
+    "200": GetUserOverviewStatus200;
+    "400": GetUserOverviewStatus400;
+    "401": GetUserOverviewStatus401;
+    "500": GetUserOverviewStatus500;
+};
+
+/**
+ * @description Union of all possible responses
+ */
+export type GetUserOverviewResponse = GetUserOverviewStatus200;
+
 export type GetJoinApplicationsQuery = {
     status?: "pending" | "accepted" | "rejected";
+    /**
+     * @maxLength 100
+     */
+    search?: string;
     /**
      * @minimum 1
      * @maximum 200
@@ -4348,7 +6094,7 @@ export type GetJoinApplicationsResponse = GetJoinApplicationsStatus200;
 export type UpdateJoinApplicationStatusPath = {
     /**
      * @minimum 1
-     * @maximum 9007199254740991
+     * @maximum 2147483647
      */
     id: number;
 };
@@ -4433,7 +6179,7 @@ export type UpdateJoinApplicationStatusResponse = UpdateJoinApplicationStatusSta
 export type DeleteJoinApplicationPath = {
     /**
      * @minimum 1
-     * @maximum 9007199254740991
+     * @maximum 2147483647
      */
     id: number;
 };
@@ -4556,12 +6302,12 @@ export type ClearAcceptedJoinApplicationsResponse = ClearAcceptedJoinApplication
 
 export type GetCwlApplicationsQuery = {
     /**
-     * @minimum -9007199254740991
-     * @maximum 9007199254740991
+     * @minimum 1
+     * @maximum 2147483647
      */
     seasonId?: number;
     assignedTo?: string;
-    unassigned?: boolean;
+    unassigned?: string;
     /**
      * @minimum 1
      * @maximum 9007199254740991
@@ -4599,6 +6345,9 @@ export type GetCwlApplicationsStatus200 = {
             assignedTo: string | null;
             cocAccountId: number;
             ownerRole: string | null;
+            townHall: number;
+            clanName: string | null;
+            clanBadge: string | null;
         }[];
         total: number;
         seasonId: number | null;
@@ -4731,7 +6480,7 @@ export type CreateCwlApplicationBody = {
     preferenceNum?: number;
     /**
      * @minimum 1
-     * @maximum 9007199254740991
+     * @maximum 2147483647
      */
     seasonId?: number;
 };
@@ -4760,7 +6509,7 @@ export type CreateCwlApplicationResponse = CreateCwlApplicationStatus200;
 export type AssignCwlApplicationPath = {
     /**
      * @minimum 1
-     * @maximum 9007199254740991
+     * @maximum 2147483647
      */
     id: number;
 };
@@ -4967,8 +6716,8 @@ export type DeleteCwlApplicationsBulkResponse = DeleteCwlApplicationsBulkStatus2
 
 export type GetBonusDataQuery = {
     /**
-     * @minimum -9007199254740991
-     * @maximum 9007199254740991
+     * @minimum 1
+     * @maximum 2147483647
      */
     seasonId?: number;
 };
@@ -4986,6 +6735,8 @@ export type GetBonusDataStatus200 = {
             cocAccountName: string;
             cocAccountTag: string;
             cocAccountClan: string | null;
+            clanName: string | null;
+            clanBadge: string | null;
             preferenceNum: number;
             assignedTo: string | null;
             isExternal: boolean;
@@ -5001,6 +6752,7 @@ export type GetBonusDataStatus200 = {
             ownerName: string | null;
             ownerImage: string | null;
             ownerRole: string | null;
+            strikes: number;
         }[];
         total: number;
         seasonId: number | null;
@@ -5094,8 +6846,8 @@ export type SetUserSeasonBonusBody = {
      */
     discordUserId: string;
     /**
-     * @minimum -9007199254740991
-     * @maximum 9007199254740991
+     * @minimum 1
+     * @maximum 2147483647
      */
     seasonId: number;
     cocAccountTag: string | null;
@@ -5130,6 +6882,8 @@ export type GetCwlSeasonsStatus200 = {
             month: string;
             year: number;
             createdAt: string | null;
+            applications: number;
+            bonuses: number;
         }[];
     };
 };
@@ -5245,7 +6999,7 @@ export type CreateCwlSeasonResponse = CreateCwlSeasonStatus200;
 export type DeleteCwlSeasonPath = {
     /**
      * @minimum 1
-     * @maximum 9007199254740991
+     * @maximum 2147483647
      */
     id: number;
 };
@@ -5313,7 +7067,7 @@ export type DeleteCwlSeasonResponse = DeleteCwlSeasonStatus200;
 export type RenameCwlSeasonPath = {
     /**
      * @minimum 1
-     * @maximum 9007199254740991
+     * @maximum 2147483647
      */
     id: number;
 };
@@ -5450,8 +7204,8 @@ export type GetBonusLedgerResponse = GetBonusLedgerStatus200;
 
 export type GetCwlStatsQuery = {
     /**
-     * @minimum -9007199254740991
-     * @maximum 9007199254740991
+     * @minimum 1
+     * @maximum 2147483647
      */
     seasonId?: number;
 };
@@ -5602,8 +7356,11 @@ export type UpdateAdminSettingsStatus200 = {
 
 export type UpdateAdminSettingsStatus400 = {
     success: false;
-    error: unknown[];
-    data: unknown;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
 };
 
 export type UpdateAdminSettingsStatus401 = {
@@ -5616,6 +7373,15 @@ export type UpdateAdminSettingsStatus401 = {
 };
 
 export type UpdateAdminSettingsStatus500 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type UpdateAdminSettingsStatus503 = {
     success: false;
     error:
         | string
@@ -5646,12 +7412,73 @@ export type UpdateAdminSettingsResponses = {
     "400": UpdateAdminSettingsStatus400;
     "401": UpdateAdminSettingsStatus401;
     "500": UpdateAdminSettingsStatus500;
+    "503": UpdateAdminSettingsStatus503;
 };
 
 /**
  * @description Union of all possible responses
  */
 export type UpdateAdminSettingsResponse = UpdateAdminSettingsStatus200;
+
+export type GetDiscordServersStatus200 = {
+    success: true;
+    data: {
+        servers: {
+            id: string;
+            name: string;
+            iconUrl: string | null;
+            bannerUrl: string | null;
+            members: number | null;
+            online: number | null;
+        }[];
+    };
+};
+
+export type GetDiscordServersStatus401 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type GetDiscordServersStatus500 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type GetDiscordServersStatus503 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type GetDiscordServersOptions = {
+    body?: never;
+    path?: never;
+    query?: never;
+    headers?: never;
+};
+
+export type GetDiscordServersResponses = {
+    "200": GetDiscordServersStatus200;
+    "401": GetDiscordServersStatus401;
+    "500": GetDiscordServersStatus500;
+    "503": GetDiscordServersStatus503;
+};
+
+/**
+ * @description Union of all possible responses
+ */
+export type GetDiscordServersResponse = GetDiscordServersStatus200;
 
 export type SetPrivacyStatus200 = {
     success: true;
@@ -6045,6 +7872,7 @@ export type GetAdminClansStatus200 = {
             cocClanTag: string;
             discordClanRoleId: string;
             discordClanChannelId: string;
+            discordStrikeChannelId: string | null;
             discordMemberRoleId: string;
             discordElderRoleId: string;
             discordColeaderRoleId: string;
@@ -6104,6 +7932,7 @@ export type CreateAdminClanStatus200 = {
             cocClanTag: string;
             discordClanRoleId: string;
             discordClanChannelId: string;
+            discordStrikeChannelId: string | null;
             discordMemberRoleId: string;
             discordElderRoleId: string;
             discordColeaderRoleId: string;
@@ -6187,6 +8016,7 @@ export type CreateAdminClanBody = {
      * @minLength 1
      */
     discordClanChannelId: string;
+    discordStrikeChannelId?: string | null;
     /**
      * @minLength 1
      */
@@ -6249,7 +8079,7 @@ export type CreateAdminClanResponse = CreateAdminClanStatus200;
 export type UpdateAdminClanPath = {
     /**
      * @minimum 1
-     * @maximum 9007199254740991
+     * @maximum 2147483647
      */
     id: number;
 };
@@ -6265,6 +8095,7 @@ export type UpdateAdminClanStatus200 = {
             cocClanTag: string;
             discordClanRoleId: string;
             discordClanChannelId: string;
+            discordStrikeChannelId: string | null;
             discordMemberRoleId: string;
             discordElderRoleId: string;
             discordColeaderRoleId: string;
@@ -6349,6 +8180,7 @@ export type UpdateAdminClanBody =
            * @minLength 1
            */
           discordClanChannelId?: string;
+          discordStrikeChannelId?: string | null;
           /**
            * @minLength 1
            */
@@ -6412,7 +8244,7 @@ export type UpdateAdminClanResponse = UpdateAdminClanStatus200;
 export type DeleteAdminClanPath = {
     /**
      * @minimum 1
-     * @maximum 9007199254740991
+     * @maximum 2147483647
      */
     id: number;
 };
@@ -6428,6 +8260,7 @@ export type DeleteAdminClanStatus200 = {
             cocClanTag: string;
             discordClanRoleId: string;
             discordClanChannelId: string;
+            discordStrikeChannelId: string | null;
             discordMemberRoleId: string;
             discordElderRoleId: string;
             discordColeaderRoleId: string;
@@ -6687,6 +8520,7 @@ export type VerifyAdminClanDiscordBody =
           discordColeaderRoleId?: string;
           discordLeaderRoleId?: string;
           discordClanChannelId?: string;
+          discordStrikeChannelId?: string;
           discordLeaderId?: string;
       }
     | undefined;
@@ -6714,11 +8548,24 @@ export type VerifyAdminClanDiscordResponse = VerifyAdminClanDiscordStatus200;
 export type GetAdminCwlClansStatus200 = {
     success: true;
     data: {
+        seasonName: string | null;
         clans: {
             cocClanTag: string;
             cocClanName: string;
             cocClanLeague: string;
             cocClanLeader: string;
+            cocClanBadge: string | null;
+            cocClanLeaderTownHall: number | null;
+            leader: {
+                name: string;
+                image: string | null;
+                role: string | null;
+                discordId: string | null;
+            } | null;
+            townHalls: {
+                townHall: number;
+                count: number;
+            }[];
         }[];
     };
 };
@@ -6767,6 +8614,7 @@ export type CreateAdminCwlClanStatus200 = {
             cocClanName: string;
             cocClanLeague: string;
             cocClanLeader: string;
+            cocClanBadge: string | null;
         };
     };
 };
@@ -6850,6 +8698,7 @@ export type DeleteAdminCwlClanStatus200 = {
             cocClanName: string;
             cocClanLeague: string;
             cocClanLeader: string;
+            cocClanBadge: string | null;
         };
     };
 };
@@ -6918,6 +8767,7 @@ export type SyncAdminCwlClanLeaguesStatus200 = {
             cocClanName: string;
             cocClanLeague: string;
             cocClanLeader: string;
+            cocClanBadge: string | null;
         }[];
     };
 };
@@ -6983,6 +8833,7 @@ export type GetAuditLogQuery = {
         | "cwl_application.bulk_unassign"
         | "cwl_application.bulk_delete"
         | "cwl_application.update_notes"
+        | "cwl_application.withdraw"
         | "cwl_bonus.tick"
         | "cwl_bonus.untick"
         | "cwl_season.create"
@@ -6991,6 +8842,13 @@ export type GetAuditLogQuery = {
         | "settings.update"
         | "cwl_ping.settings_update"
         | "cwl_ping.manual_run"
+        | "strike.post"
+        | "strike.notice"
+        | "strike.remove"
+        | "strike.clear"
+        | "strike.skip"
+        | "strike.unskip"
+        | "strike.rules"
         | "rules.update"
         | "privacy.update"
         | "clan.create"
@@ -7034,6 +8892,7 @@ export type GetAuditLogQuery = {
         | "cwl_application"
         | "cwl_bonus"
         | "cwl_season"
+        | "strike"
         | "settings"
         | "rules"
         | "privacy"
@@ -7099,6 +8958,7 @@ export type GetAuditLogStatus200 = {
                 | "cwl_application.bulk_unassign"
                 | "cwl_application.bulk_delete"
                 | "cwl_application.update_notes"
+                | "cwl_application.withdraw"
                 | "cwl_bonus.tick"
                 | "cwl_bonus.untick"
                 | "cwl_season.create"
@@ -7107,6 +8967,13 @@ export type GetAuditLogStatus200 = {
                 | "settings.update"
                 | "cwl_ping.settings_update"
                 | "cwl_ping.manual_run"
+                | "strike.post"
+                | "strike.notice"
+                | "strike.remove"
+                | "strike.clear"
+                | "strike.skip"
+                | "strike.unskip"
+                | "strike.rules"
                 | "rules.update"
                 | "privacy.update"
                 | "clan.create"
@@ -7151,6 +9018,7 @@ export type GetAuditLogStatus200 = {
                       | "cwl_application"
                       | "cwl_bonus"
                       | "cwl_season"
+                      | "strike"
                       | "settings"
                       | "rules"
                       | "privacy"
@@ -7340,7 +9208,7 @@ export type GetAuditLogResponse = GetAuditLogStatus200;
 export type GetAuditLogEntryPath = {
     /**
      * @minimum 1
-     * @maximum 9007199254740991
+     * @maximum 2147483647
      */
     id: number;
 };
@@ -7373,6 +9241,7 @@ export type GetAuditLogEntryStatus200 = {
                 | "cwl_application.bulk_unassign"
                 | "cwl_application.bulk_delete"
                 | "cwl_application.update_notes"
+                | "cwl_application.withdraw"
                 | "cwl_bonus.tick"
                 | "cwl_bonus.untick"
                 | "cwl_season.create"
@@ -7381,6 +9250,13 @@ export type GetAuditLogEntryStatus200 = {
                 | "settings.update"
                 | "cwl_ping.settings_update"
                 | "cwl_ping.manual_run"
+                | "strike.post"
+                | "strike.notice"
+                | "strike.remove"
+                | "strike.clear"
+                | "strike.skip"
+                | "strike.unskip"
+                | "strike.rules"
                 | "rules.update"
                 | "privacy.update"
                 | "clan.create"
@@ -7425,6 +9301,7 @@ export type GetAuditLogEntryStatus200 = {
                       | "cwl_application"
                       | "cwl_bonus"
                       | "cwl_season"
+                      | "strike"
                       | "settings"
                       | "rules"
                       | "privacy"
@@ -7623,6 +9500,11 @@ export type GetAuditLogEntryResponse = GetAuditLogEntryStatus200;
 export type GetAdminCocAccountsQuery = {
     search?: string;
     /**
+     * @description Only these account tags, separated by commas.
+     * @maxLength 1000
+     */
+    tags?: string;
+    /**
      * @minimum 1
      * @maximum 200
      * @default 50
@@ -7647,7 +9529,9 @@ export type GetAdminCocAccountsStatus200 = {
             cocAccountTag: string;
             warWeight: number;
             isExternal: boolean;
+            name: string | null;
             currentClan: string | null;
+            currentClanBadge: string | null;
             townHall: number;
             totalDonated: number;
             totalReceived: number;
@@ -7716,7 +9600,9 @@ export type CreateCocAccountStatus200 = {
             cocAccountTag: string;
             warWeight: number;
             isExternal: boolean;
+            name: string | null;
             currentClan: string | null;
+            currentClanBadge: string | null;
             townHall: number;
             totalDonated: number;
             totalReceived: number;
@@ -7971,7 +9857,7 @@ export type SyncCocAccountWarWeightsResponse = SyncCocAccountWarWeightsStatus200
 export type UpdateCocAccountWarWeightPath = {
     /**
      * @minimum 1
-     * @maximum 9007199254740991
+     * @maximum 2147483647
      */
     id: number;
 };
@@ -7985,7 +9871,9 @@ export type UpdateCocAccountWarWeightStatus200 = {
             cocAccountTag: string;
             warWeight: number;
             isExternal: boolean;
+            name: string | null;
             currentClan: string | null;
+            currentClanBadge: string | null;
             townHall: number;
             totalDonated: number;
             totalReceived: number;
@@ -8065,7 +9953,7 @@ export type UpdateCocAccountWarWeightResponse = UpdateCocAccountWarWeightStatus2
 export type UpdateCocAccountExternalPath = {
     /**
      * @minimum 1
-     * @maximum 9007199254740991
+     * @maximum 2147483647
      */
     id: number;
 };
@@ -8079,7 +9967,9 @@ export type UpdateCocAccountExternalStatus200 = {
             cocAccountTag: string;
             warWeight: number;
             isExternal: boolean;
+            name: string | null;
             currentClan: string | null;
+            currentClanBadge: string | null;
             townHall: number;
             totalDonated: number;
             totalReceived: number;
@@ -8155,7 +10045,7 @@ export type UpdateCocAccountExternalResponse = UpdateCocAccountExternalStatus200
 export type UpdateCocAccountStatsPath = {
     /**
      * @minimum 1
-     * @maximum 9007199254740991
+     * @maximum 2147483647
      */
     id: number;
 };
@@ -8169,7 +10059,9 @@ export type UpdateCocAccountStatsStatus200 = {
             cocAccountTag: string;
             warWeight: number;
             isExternal: boolean;
+            name: string | null;
             currentClan: string | null;
+            currentClanBadge: string | null;
             townHall: number;
             totalDonated: number;
             totalReceived: number;
@@ -8280,7 +10172,7 @@ export type UpdateCocAccountStatsResponse = UpdateCocAccountStatsStatus200;
 export type DeleteCocAccountPath = {
     /**
      * @minimum 1
-     * @maximum 9007199254740991
+     * @maximum 2147483647
      */
     id: number;
 };
@@ -8294,7 +10186,9 @@ export type DeleteCocAccountStatus200 = {
             cocAccountTag: string;
             warWeight: number;
             isExternal: boolean;
+            name: string | null;
             currentClan: string | null;
+            currentClanBadge: string | null;
             townHall: number;
             totalDonated: number;
             totalReceived: number;
@@ -8764,7 +10658,8 @@ export type GetAnalyticsAdminActivityResponse = GetAnalyticsAdminActivityStatus2
 
 export type GetAnalyticsCwlAssignmentQuery = {
     /**
-     * @maximum 9007199254740991
+     * @minimum 1
+     * @maximum 2147483647
      */
     seasonId?: number;
 };
@@ -8824,7 +10719,8 @@ export type GetAnalyticsCwlAssignmentResponse = GetAnalyticsCwlAssignmentStatus2
 
 export type GetAnalyticsCwlParticipationQuery = {
     /**
-     * @maximum 9007199254740991
+     * @minimum 1
+     * @maximum 2147483647
      */
     seasonId?: number;
 };
@@ -8895,6 +10791,7 @@ export type GetAnalyticsOverviewStatus200 = {
             external: number;
         };
         pendingJoinApplications: number;
+        oldestJoinApplicationAt: string | null;
         status: {
             applicationsEnabled: boolean;
             cwlEnabled: boolean;
@@ -8941,7 +10838,8 @@ export type GetAnalyticsOverviewResponse = GetAnalyticsOverviewStatus200;
 
 export type GetAnalyticsCwlSeasonOverviewQuery = {
     /**
-     * @maximum 9007199254740991
+     * @minimum 1
+     * @maximum 2147483647
      */
     seasonId?: number;
 };
@@ -8959,6 +10857,7 @@ export type GetAnalyticsCwlSeasonOverviewStatus200 = {
             tag: string;
             name: string;
             league: string;
+            badge: string | null;
             count: number;
         }[];
         byTownHall: {
@@ -9445,7 +11344,7 @@ export type ApplyUserAccountResponse = ApplyUserAccountStatus200;
 export type SetUserAccountExternalPath = {
     /**
      * @minimum 1
-     * @maximum 9007199254740991
+     * @maximum 2147483647
      */
     id: number;
 };
@@ -9668,6 +11567,137 @@ export type ApplyCwlResponses = {
  * @description Union of all possible responses
  */
 export type ApplyCwlResponse = ApplyCwlStatus200;
+
+export type GetUserApplicationsStatus200 = {
+    success: true;
+    data: {
+        applications: {
+            id: number;
+            cocAccountTag: string;
+            name: string | null;
+            townHall: number | null;
+            status: "pending" | "accepted" | "rejected";
+            /**
+             * Format: `date-time`
+             */
+            createdAt: string;
+        }[];
+    };
+};
+
+export type GetUserApplicationsStatus401 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type GetUserApplicationsStatus500 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type GetUserApplicationsOptions = {
+    body?: never;
+    path?: never;
+    query?: never;
+    headers?: never;
+};
+
+export type GetUserApplicationsResponses = {
+    "200": GetUserApplicationsStatus200;
+    "401": GetUserApplicationsStatus401;
+    "500": GetUserApplicationsStatus500;
+};
+
+/**
+ * @description Union of all possible responses
+ */
+export type GetUserApplicationsResponse = GetUserApplicationsStatus200;
+
+export type WithdrawCwlPath = {
+    /**
+     * @minimum 1
+     * @maximum 2147483647
+     */
+    id: number;
+};
+
+export type WithdrawCwlStatus200 = {
+    success: true;
+    data: {
+        id: number;
+    };
+};
+
+export type WithdrawCwlStatus400 = {
+    success: false;
+    error: unknown[];
+    data: unknown;
+};
+
+export type WithdrawCwlStatus401 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type WithdrawCwlStatus403 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type WithdrawCwlStatus409 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type WithdrawCwlStatus500 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type WithdrawCwlOptions = {
+    body?: never;
+    path: WithdrawCwlPath;
+    query?: never;
+    headers?: never;
+};
+
+export type WithdrawCwlResponses = {
+    "200": WithdrawCwlStatus200;
+    "400": WithdrawCwlStatus400;
+    "401": WithdrawCwlStatus401;
+    "403": WithdrawCwlStatus403;
+    "409": WithdrawCwlStatus409;
+    "500": WithdrawCwlStatus500;
+};
+
+/**
+ * @description Union of all possible responses
+ */
+export type WithdrawCwlResponse = WithdrawCwlStatus200;
 
 export type CreateApiKeyStatus200 = {
     success: true;

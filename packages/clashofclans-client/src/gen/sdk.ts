@@ -3,8 +3,8 @@
  * Do not edit manually.
  */
 
-import type { Options, RequestResult, Unwrappable } from "./.kubb/client.ts";
-import { client, resolveThrowOnError, securitySchemes, withUnwrap } from "./.kubb/client.ts";
+import type { Options, Unwrappable, RequestResult } from "./.kubb/client.ts";
+import { client, withUnwrap, resolveThrowOnError, securitySchemes } from "./.kubb/client.ts";
 import type {
     ApplyCwlOptions,
     ApplyCwlResponses,
@@ -16,6 +16,8 @@ import type {
     AssignCwlApplicationsBulkResponses,
     ClearAcceptedJoinApplicationsOptions,
     ClearAcceptedJoinApplicationsResponses,
+    ClearStrikesOptions,
+    ClearStrikesResponses,
     CreateAdminClanOptions,
     CreateAdminClanResponses,
     CreateAdminCwlClanOptions,
@@ -96,30 +98,38 @@ import type {
     GetBonusDataResponses,
     GetBonusLedgerOptions,
     GetBonusLedgerResponses,
-    GetCOCClanCurrentWarOptions,
-    GetCOCClanCurrentWarResponses,
+    GetCOCCWLWarOptions,
+    GetCOCCWLWarResponses,
     GetCOCClanCWLGroupOptions,
     GetCOCClanCWLGroupResponses,
+    GetCOCClanCurrentWarOptions,
+    GetCOCClanCurrentWarResponses,
     GetCOCClanMembersOptions,
     GetCOCClanMembersResponses,
     GetCOCClanOptions,
     GetCOCClanResponses,
-    GetCOCCWLWarOptions,
-    GetCOCCWLWarResponses,
     GetCOCPlayerBattleLogOptions,
     GetCOCPlayerBattleLogResponses,
     GetCOCPlayerOptions,
     GetCOCPlayerResponses,
+    GetClanStrikesOptions,
+    GetClanStrikesResponses,
     GetCommunityCommentReviewOptions,
     GetCommunityCommentReviewResponses,
     GetCommunityCommentsOptions,
     GetCommunityCommentsResponses,
+    GetCommunityGifOptions,
+    GetCommunityGifResponses,
     GetCommunityMediaOptions,
     GetCommunityMediaResponses,
     GetCommunityPostOptions,
     GetCommunityPostResponses,
+    GetCommunityPostsAroundOptions,
+    GetCommunityPostsAroundResponses,
     GetCommunityPostsOptions,
     GetCommunityPostsResponses,
+    GetCommunityReviewCountsOptions,
+    GetCommunityReviewCountsResponses,
     GetCommunityReviewOptions,
     GetCommunityReviewResponses,
     GetCommunityStorageOptions,
@@ -134,24 +144,34 @@ import type {
     GetCwlSeasonsResponses,
     GetCwlStatsOptions,
     GetCwlStatsResponses,
+    GetDiscordServersOptions,
+    GetDiscordServersResponses,
     GetFWAClanPointsOptions,
     GetFWAClanPointsResponses,
     GetGuildNicknamesOptions,
     GetGuildNicknamesResponses,
-    GetJoinApplicationsOptions,
-    GetJoinApplicationsResponses,
     GetJPAClanRequirementsOptions,
     GetJPAClanRequirementsResponses,
     GetJPAClansOptions,
     GetJPAClansResponses,
     GetJPACwlClansOptions,
     GetJPACwlClansResponses,
+    GetJoinApplicationsOptions,
+    GetJoinApplicationsResponses,
+    GetNewerCommunityPostsOptions,
+    GetNewerCommunityPostsResponses,
     GetPrivacyOptions,
     GetPrivacyResponses,
     GetRulesOptions,
     GetRulesResponses,
+    GetStrikeBoardOptions,
+    GetStrikeBoardResponses,
+    GetStrikeClansOptions,
+    GetStrikeClansResponses,
     GetUserAccountsOptions,
     GetUserAccountsResponses,
+    GetUserApplicationsOptions,
+    GetUserApplicationsResponses,
     GetUserCocAccountsByUserIdOptions,
     GetUserCocAccountsByUserIdResponses,
     GetUserCwlApplicationsOptions,
@@ -159,6 +179,8 @@ import type {
     GetUserFeaturesOptions,
     GetUserFeaturesResponses,
     GetUserOptions,
+    GetUserOverviewOptions,
+    GetUserOverviewResponses,
     GetUserResponses,
     GetWarLogClansOptions,
     GetWarLogClansResponses,
@@ -176,12 +198,18 @@ import type {
     ModerateCommunityPostResponses,
     PostCOCPlayerVerifyOptions,
     PostCOCPlayerVerifyResponses,
+    PostStrikeNoticeOptions,
+    PostStrikeNoticeResponses,
+    PostStrikesOptions,
+    PostStrikesResponses,
     PreviewCommunityLinkOptions,
     PreviewCommunityLinkResponses,
     PreviewCwlPingOptions,
     PreviewCwlPingResponses,
     RefreshDiscordUsernamesOptions,
     RefreshDiscordUsernamesResponses,
+    RemoveStrikeOptions,
+    RemoveStrikeResponses,
     RenameCwlSeasonOptions,
     RenameCwlSeasonResponses,
     ReportCommunityCommentOptions,
@@ -192,6 +220,8 @@ import type {
     RunCwlPingNowResponses,
     SearchAdminClanDiscordMembersOptions,
     SearchAdminClanDiscordMembersResponses,
+    SendStrikePostOptions,
+    SendStrikePostResponses,
     SetCommunityLikeOptions,
     SetCommunityLikeResponses,
     SetCommunityPinOptions,
@@ -206,12 +236,14 @@ import type {
     SetUserApiAccessResponses,
     SetUserSeasonBonusOptions,
     SetUserSeasonBonusResponses,
+    SkipStrikeSuggestionsOptions,
+    SkipStrikeSuggestionsResponses,
     SyncAdminCwlClanLeaguesOptions,
     SyncAdminCwlClanLeaguesResponses,
-    SyncCocAccountsOptions,
-    SyncCocAccountsResponses,
     SyncCocAccountWarWeightsOptions,
     SyncCocAccountWarWeightsResponses,
+    SyncCocAccountsOptions,
+    SyncCocAccountsResponses,
     TestCwlPingOptions,
     TestCwlPingResponses,
     UpdateAdminClanOptions,
@@ -232,8 +264,12 @@ import type {
     UpdateCwlPingSettingsResponses,
     UpdateJoinApplicationStatusOptions,
     UpdateJoinApplicationStatusResponses,
+    UpdateStrikeConfigOptions,
+    UpdateStrikeConfigResponses,
     VerifyAdminClanDiscordOptions,
     VerifyAdminClanDiscordResponses,
+    WithdrawCwlOptions,
+    WithdrawCwlResponses,
 } from "./types.ts";
 
 /**
@@ -344,6 +380,44 @@ export function getWarLogPlayers<ThrowOnError extends boolean = false>(
         apiClient<GetWarLogPlayersResponses, ThrowOnError>({
             method: "GET",
             url: "/coc/war-log/{tag}/players",
+            ...config,
+            throwOnError: resolveThrowOnError(config.throwOnError, false),
+        }),
+    );
+}
+
+/**
+ * `GET /coc/strikes/clans`
+ * @description Lists the family clans with how many members have strikes or reached the kick limit.
+ */
+export function getStrikeClans<ThrowOnError extends boolean = false>(
+    options: Options<GetStrikeClansOptions, ThrowOnError> = {},
+): Unwrappable<RequestResult<GetStrikeClansResponses, ThrowOnError>> {
+    const { client: apiClient = client, ...config } = options;
+
+    return withUnwrap<RequestResult<GetStrikeClansResponses, ThrowOnError>>(
+        apiClient<GetStrikeClansResponses, ThrowOnError>({
+            method: "GET",
+            url: "/coc/strikes/clans",
+            ...config,
+            throwOnError: resolveThrowOnError(config.throwOnError, false),
+        }),
+    );
+}
+
+/**
+ * `GET /coc/strikes/{tag}`
+ * @description A clan's current strikes, highest first, with its strike rules and the latest notice still running.
+ */
+export function getClanStrikes<ThrowOnError extends boolean = false>(
+    options: Options<GetClanStrikesOptions, ThrowOnError>,
+): Unwrappable<RequestResult<GetClanStrikesResponses, ThrowOnError>> {
+    const { client: apiClient = client, ...config } = options;
+
+    return withUnwrap<RequestResult<GetClanStrikesResponses, ThrowOnError>>(
+        apiClient<GetClanStrikesResponses, ThrowOnError>({
+            method: "GET",
+            url: "/coc/strikes/{tag}",
             ...config,
             throwOnError: resolveThrowOnError(config.throwOnError, false),
         }),
@@ -628,6 +702,46 @@ export function createCommunityPost<ThrowOnError extends boolean = false>(
 }
 
 /**
+ * `GET /community/posts/newer`
+ * @description Read the posts above a cursor
+ */
+export function getNewerCommunityPosts<ThrowOnError extends boolean = false>(
+    options: Options<GetNewerCommunityPostsOptions, ThrowOnError>,
+): Unwrappable<RequestResult<GetNewerCommunityPostsResponses, ThrowOnError>> {
+    const { client: apiClient = client, ...config } = options;
+
+    return withUnwrap<RequestResult<GetNewerCommunityPostsResponses, ThrowOnError>>(
+        apiClient<GetNewerCommunityPostsResponses, ThrowOnError>({
+            method: "GET",
+            url: "/community/posts/newer",
+            security: [securitySchemes["x-api-key"]],
+            ...config,
+            throwOnError: resolveThrowOnError(config.throwOnError, false),
+        }),
+    );
+}
+
+/**
+ * `GET /community/posts/{id}/around`
+ * @description Read a post with the posts above and below it
+ */
+export function getCommunityPostsAround<ThrowOnError extends boolean = false>(
+    options: Options<GetCommunityPostsAroundOptions, ThrowOnError>,
+): Unwrappable<RequestResult<GetCommunityPostsAroundResponses, ThrowOnError>> {
+    const { client: apiClient = client, ...config } = options;
+
+    return withUnwrap<RequestResult<GetCommunityPostsAroundResponses, ThrowOnError>>(
+        apiClient<GetCommunityPostsAroundResponses, ThrowOnError>({
+            method: "GET",
+            url: "/community/posts/{id}/around",
+            security: [securitySchemes["x-api-key"]],
+            ...config,
+            throwOnError: resolveThrowOnError(config.throwOnError, false),
+        }),
+    );
+}
+
+/**
  * `GET /community/review`
  * @description Review open reports and hidden posts
  */
@@ -640,6 +754,26 @@ export function getCommunityReview<ThrowOnError extends boolean = false>(
         apiClient<GetCommunityReviewResponses, ThrowOnError>({
             method: "GET",
             url: "/community/review",
+            security: [securitySchemes["x-api-key"]],
+            ...config,
+            throwOnError: resolveThrowOnError(config.throwOnError, false),
+        }),
+    );
+}
+
+/**
+ * `GET /community/review/counts`
+ * @description Count reported and hidden posts and comments
+ */
+export function getCommunityReviewCounts<ThrowOnError extends boolean = false>(
+    options: Options<GetCommunityReviewCountsOptions, ThrowOnError> = {},
+): Unwrappable<RequestResult<GetCommunityReviewCountsResponses, ThrowOnError>> {
+    const { client: apiClient = client, ...config } = options;
+
+    return withUnwrap<RequestResult<GetCommunityReviewCountsResponses, ThrowOnError>>(
+        apiClient<GetCommunityReviewCountsResponses, ThrowOnError>({
+            method: "GET",
+            url: "/community/review/counts",
             security: [securitySchemes["x-api-key"]],
             ...config,
             throwOnError: resolveThrowOnError(config.throwOnError, false),
@@ -742,6 +876,27 @@ export function getCommunityMedia<ThrowOnError extends boolean = false>(
         apiClient<GetCommunityMediaResponses, ThrowOnError>({
             method: "GET",
             url: "/community/posts/{id}/media/{size}",
+            security: [securitySchemes["x-api-key"]],
+            parseAs: "blob",
+            ...config,
+            throwOnError: resolveThrowOnError(config.throwOnError, false),
+        }),
+    );
+}
+
+/**
+ * `GET /community/gif`
+ * @description Load a GIF linked in a comment
+ */
+export function getCommunityGif<ThrowOnError extends boolean = false>(
+    options: Options<GetCommunityGifOptions, ThrowOnError>,
+): Unwrappable<RequestResult<GetCommunityGifResponses, ThrowOnError>> {
+    const { client: apiClient = client, ...config } = options;
+
+    return withUnwrap<RequestResult<GetCommunityGifResponses, ThrowOnError>>(
+        apiClient<GetCommunityGifResponses, ThrowOnError>({
+            method: "GET",
+            url: "/community/gif",
             security: [securitySchemes["x-api-key"]],
             parseAs: "blob",
             ...config,
@@ -999,8 +1154,172 @@ export function moderateCommunityComment<ThrowOnError extends boolean = false>(
 }
 
 /**
+ * `GET /admin/strikes/{tag}`
+ * @description Everything a leader needs for a clan's strikes: suggestions from wars, raids and requirements, current strikes, season progress and posts Discord didn't get.
+ */
+export function getStrikeBoard<ThrowOnError extends boolean = false>(
+    options: Options<GetStrikeBoardOptions, ThrowOnError>,
+): Unwrappable<RequestResult<GetStrikeBoardResponses, ThrowOnError>> {
+    const { client: apiClient = client, ...config } = options;
+
+    return withUnwrap<RequestResult<GetStrikeBoardResponses, ThrowOnError>>(
+        apiClient<GetStrikeBoardResponses, ThrowOnError>({
+            method: "GET",
+            url: "/admin/strikes/{tag}",
+            security: [securitySchemes["x-api-key"]],
+            ...config,
+            throwOnError: resolveThrowOnError(config.throwOnError, false),
+        }),
+    );
+}
+
+/**
+ * `POST /admin/strikes/{tag}/posts`
+ * @description Adds strikes (or takes some off, with negative points), shows them on the public page and posts them to the clan's strike log channel.
+ */
+export function postStrikes<ThrowOnError extends boolean = false>(
+    options: Options<PostStrikesOptions, ThrowOnError>,
+): Unwrappable<RequestResult<PostStrikesResponses, ThrowOnError>> {
+    const { client: apiClient = client, ...config } = options;
+
+    return withUnwrap<RequestResult<PostStrikesResponses, ThrowOnError>>(
+        apiClient<PostStrikesResponses, ThrowOnError>({
+            method: "POST",
+            url: "/admin/strikes/{tag}/posts",
+            security: [securitySchemes["x-api-key"]],
+            contentType: { request: "application/json" },
+            ...config,
+            throwOnError: resolveThrowOnError(config.throwOnError, false),
+        }),
+    );
+}
+
+/**
+ * `POST /admin/strikes/{tag}/notices`
+ * @description Warns members who are behind on this season's requirements. Gives no strikes.
+ */
+export function postStrikeNotice<ThrowOnError extends boolean = false>(
+    options: Options<PostStrikeNoticeOptions, ThrowOnError>,
+): Unwrappable<RequestResult<PostStrikeNoticeResponses, ThrowOnError>> {
+    const { client: apiClient = client, ...config } = options;
+
+    return withUnwrap<RequestResult<PostStrikeNoticeResponses, ThrowOnError>>(
+        apiClient<PostStrikeNoticeResponses, ThrowOnError>({
+            method: "POST",
+            url: "/admin/strikes/{tag}/notices",
+            security: [securitySchemes["x-api-key"]],
+            contentType: { request: "application/json" },
+            ...config,
+            throwOnError: resolveThrowOnError(config.throwOnError, false),
+        }),
+    );
+}
+
+/**
+ * `POST /admin/strikes/{tag}/posts/{id}/send`
+ * @description Sends a saved post to Discord, when it failed or was left out the first time.
+ */
+export function sendStrikePost<ThrowOnError extends boolean = false>(
+    options: Options<SendStrikePostOptions, ThrowOnError>,
+): Unwrappable<RequestResult<SendStrikePostResponses, ThrowOnError>> {
+    const { client: apiClient = client, ...config } = options;
+
+    return withUnwrap<RequestResult<SendStrikePostResponses, ThrowOnError>>(
+        apiClient<SendStrikePostResponses, ThrowOnError>({
+            method: "POST",
+            url: "/admin/strikes/{tag}/posts/{id}/send",
+            security: [securitySchemes["x-api-key"]],
+            ...config,
+            throwOnError: resolveThrowOnError(config.throwOnError, false),
+        }),
+    );
+}
+
+/**
+ * `POST /admin/strikes/{tag}/skips`
+ * @description Hides suggestions that don't deserve a strike, or brings them back.
+ */
+export function skipStrikeSuggestions<ThrowOnError extends boolean = false>(
+    options: Options<SkipStrikeSuggestionsOptions, ThrowOnError>,
+): Unwrappable<RequestResult<SkipStrikeSuggestionsResponses, ThrowOnError>> {
+    const { client: apiClient = client, ...config } = options;
+
+    return withUnwrap<RequestResult<SkipStrikeSuggestionsResponses, ThrowOnError>>(
+        apiClient<SkipStrikeSuggestionsResponses, ThrowOnError>({
+            method: "POST",
+            url: "/admin/strikes/{tag}/skips",
+            security: [securitySchemes["x-api-key"]],
+            contentType: { request: "application/json" },
+            ...config,
+            throwOnError: resolveThrowOnError(config.throwOnError, false),
+        }),
+    );
+}
+
+/**
+ * `DELETE /admin/strikes/{tag}/entries`
+ * @description Puts everyone in a clan back to zero strikes.
+ */
+export function clearStrikes<ThrowOnError extends boolean = false>(
+    options: Options<ClearStrikesOptions, ThrowOnError>,
+): Unwrappable<RequestResult<ClearStrikesResponses, ThrowOnError>> {
+    const { client: apiClient = client, ...config } = options;
+
+    return withUnwrap<RequestResult<ClearStrikesResponses, ThrowOnError>>(
+        apiClient<ClearStrikesResponses, ThrowOnError>({
+            method: "DELETE",
+            url: "/admin/strikes/{tag}/entries",
+            security: [securitySchemes["x-api-key"]],
+            ...config,
+            throwOnError: resolveThrowOnError(config.throwOnError, false),
+        }),
+    );
+}
+
+/**
+ * `DELETE /admin/strikes/{tag}/entries/{id}`
+ * @description Deletes one strike that was given by mistake.
+ */
+export function removeStrike<ThrowOnError extends boolean = false>(
+    options: Options<RemoveStrikeOptions, ThrowOnError>,
+): Unwrappable<RequestResult<RemoveStrikeResponses, ThrowOnError>> {
+    const { client: apiClient = client, ...config } = options;
+
+    return withUnwrap<RequestResult<RemoveStrikeResponses, ThrowOnError>>(
+        apiClient<RemoveStrikeResponses, ThrowOnError>({
+            method: "DELETE",
+            url: "/admin/strikes/{tag}/entries/{id}",
+            security: [securitySchemes["x-api-key"]],
+            ...config,
+            throwOnError: resolveThrowOnError(config.throwOnError, false),
+        }),
+    );
+}
+
+/**
+ * `PUT /admin/strikes/{tag}/config`
+ * @description Sets a clan's strike rules, kick limit and when strikes come off. The same can be saved for more clans at once.
+ */
+export function updateStrikeConfig<ThrowOnError extends boolean = false>(
+    options: Options<UpdateStrikeConfigOptions, ThrowOnError>,
+): Unwrappable<RequestResult<UpdateStrikeConfigResponses, ThrowOnError>> {
+    const { client: apiClient = client, ...config } = options;
+
+    return withUnwrap<RequestResult<UpdateStrikeConfigResponses, ThrowOnError>>(
+        apiClient<UpdateStrikeConfigResponses, ThrowOnError>({
+            method: "PUT",
+            url: "/admin/strikes/{tag}/config",
+            security: [securitySchemes["x-api-key"]],
+            contentType: { request: "application/json" },
+            ...config,
+            throwOnError: resolveThrowOnError(config.throwOnError, false),
+        }),
+    );
+}
+
+/**
  * `GET /admin/users`
- * @description Lists users with case-insensitive search across name and Discord id. Filter by role, and by apiAccess=true/false.
+ * @description Lists users with case-insensitive search across name and Discord id. Filter by user id, role, and by apiAccess, banned or inServer (true/false). Who is in the Discord server can be up to 10 minutes old, and `serverCounts` is null when Discord can't be reached.
  */
 export function getAdminUsers<ThrowOnError extends boolean = false>(
     options: Options<GetAdminUsersOptions, ThrowOnError> = {},
@@ -1060,8 +1379,28 @@ export function getUserCocAccountsByUserId<ThrowOnError extends boolean = false>
 }
 
 /**
+ * `GET /admin/users/{userid}/overview`
+ * @description A member at a glance: linked accounts with their clan as last seen in game, current strikes, CWL placement this season and clan games points this month.
+ */
+export function getUserOverview<ThrowOnError extends boolean = false>(
+    options: Options<GetUserOverviewOptions, ThrowOnError>,
+): Unwrappable<RequestResult<GetUserOverviewResponses, ThrowOnError>> {
+    const { client: apiClient = client, ...config } = options;
+
+    return withUnwrap<RequestResult<GetUserOverviewResponses, ThrowOnError>>(
+        apiClient<GetUserOverviewResponses, ThrowOnError>({
+            method: "GET",
+            url: "/admin/users/{userid}/overview",
+            security: [securitySchemes["x-api-key"]],
+            ...config,
+            throwOnError: resolveThrowOnError(config.throwOnError, false),
+        }),
+    );
+}
+
+/**
  * `GET /admin/join-applications`
- * @description Lists clan join applications with optional status filter and pagination.
+ * @description Lists clan join applications with optional status filter, search (tag, player, clan, Discord name or ID) and pagination.
  */
 export function getJoinApplications<ThrowOnError extends boolean = false>(
     options: Options<GetJoinApplicationsOptions, ThrowOnError> = {},
@@ -1287,7 +1626,7 @@ export function setUserSeasonBonus<ThrowOnError extends boolean = false>(
 
 /**
  * `GET /admin/cwl-seasons`
- * @description Lists all CWL seasons (newest first).
+ * @description Lists all CWL seasons (newest first) with how many applications and bonuses each has.
  */
 export function getCwlSeasons<ThrowOnError extends boolean = false>(
     options: Options<GetCwlSeasonsOptions, ThrowOnError> = {},
@@ -1442,6 +1781,26 @@ export function updateAdminSettings<ThrowOnError extends boolean = false>(
             url: "/admin/settings",
             security: [securitySchemes["x-api-key"]],
             contentType: { request: "application/json" },
+            ...config,
+            throwOnError: resolveThrowOnError(config.throwOnError, false),
+        }),
+    );
+}
+
+/**
+ * `GET /admin/settings/discord-servers`
+ * @description Lists the Discord servers the bot is in, any of which the site can use.
+ */
+export function getDiscordServers<ThrowOnError extends boolean = false>(
+    options: Options<GetDiscordServersOptions, ThrowOnError> = {},
+): Unwrappable<RequestResult<GetDiscordServersResponses, ThrowOnError>> {
+    const { client: apiClient = client, ...config } = options;
+
+    return withUnwrap<RequestResult<GetDiscordServersResponses, ThrowOnError>>(
+        apiClient<GetDiscordServersResponses, ThrowOnError>({
+            method: "GET",
+            url: "/admin/settings/discord-servers",
+            security: [securitySchemes["x-api-key"]],
             ...config,
             throwOnError: resolveThrowOnError(config.throwOnError, false),
         }),
@@ -1736,7 +2095,7 @@ export function verifyAdminClanDiscord<ThrowOnError extends boolean = false>(
 
 /**
  * `GET /admin/cwl-clans`
- * @description Lists all CWL clans.
+ * @description Lists all CWL clans with their leader and the Town Halls placed in each this season.
  */
 export function getAdminCwlClans<ThrowOnError extends boolean = false>(
     options: Options<GetAdminCwlClansOptions, ThrowOnError> = {},
@@ -2439,6 +2798,46 @@ export function applyCwl<ThrowOnError extends boolean = false>(
             url: "/user/cwl/apply",
             security: [securitySchemes.session_token],
             contentType: { request: "application/json" },
+            ...config,
+            throwOnError: resolveThrowOnError(config.throwOnError, false),
+        }),
+    );
+}
+
+/**
+ * `GET /user/applications`
+ * @description Fetches the current user's own clan applications that are pending or were rejected.
+ */
+export function getUserApplications<ThrowOnError extends boolean = false>(
+    options: Options<GetUserApplicationsOptions, ThrowOnError> = {},
+): Unwrappable<RequestResult<GetUserApplicationsResponses, ThrowOnError>> {
+    const { client: apiClient = client, ...config } = options;
+
+    return withUnwrap<RequestResult<GetUserApplicationsResponses, ThrowOnError>>(
+        apiClient<GetUserApplicationsResponses, ThrowOnError>({
+            method: "GET",
+            url: "/user/applications",
+            security: [securitySchemes.session_token],
+            ...config,
+            throwOnError: resolveThrowOnError(config.throwOnError, false),
+        }),
+    );
+}
+
+/**
+ * `DELETE /user/cwl/{id}`
+ * @description Withdraws one of the current user's own sign-ups for the current season, while sign-ups are open and it has no clan yet.
+ */
+export function withdrawCwl<ThrowOnError extends boolean = false>(
+    options: Options<WithdrawCwlOptions, ThrowOnError>,
+): Unwrappable<RequestResult<WithdrawCwlResponses, ThrowOnError>> {
+    const { client: apiClient = client, ...config } = options;
+
+    return withUnwrap<RequestResult<WithdrawCwlResponses, ThrowOnError>>(
+        apiClient<WithdrawCwlResponses, ThrowOnError>({
+            method: "DELETE",
+            url: "/user/cwl/{id}",
+            security: [securitySchemes.session_token],
             ...config,
             throwOnError: resolveThrowOnError(config.throwOnError, false),
         }),
