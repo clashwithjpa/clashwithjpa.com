@@ -3,14 +3,13 @@
     import Button from "#lib/components/ui/Button.svelte";
     import Input from "#lib/components/ui/Input.svelte";
     import RawPopup from "#lib/components/ui/RawPopup.svelte";
-    import ScrollArea from "#lib/components/ui/ScrollArea.svelte";
     import { cn } from "#lib/utils.js";
     import type { Column } from "@tanstack/svelte-table";
-    import TablerFilter from "~icons/tabler/filter";
-    import TablerFilterFilled from "~icons/tabler/filter-filled";
+    import SolarFilterFilled from "~icons/solar/filter-bold";
+    import SolarFilter from "~icons/solar/filter-linear";
     import { clearPopupHost } from "../popupHost";
 
-    type SetOption = { value: string; label: string; count: number };
+    type SetOption = { value: string; label: string; count: number; image?: string | null };
 
     let { column, getOptions }: { column: Column<any, any, any>; getOptions: () => SetOption[] } = $props();
 
@@ -47,45 +46,40 @@
     }
 </script>
 
-<RawPopup bind:open placement="bottom-end" maxWidth="w-72" contentClass="p-2">
+<RawPopup bind:open placement="bottom-end" label="Filter column" class="rounded-xl hover:bg-taupe-800" maxWidth="w-72" contentClass="p-2">
     {#snippet trigger()}
-        <span
-            class={cn(
-                "grid size-6 place-items-center rounded-md transition-colors hover:bg-stone-700/50 hover:text-stone-50",
-                selected.length ? "text-stone-50" : "text-stone-500",
-            )}
-            title="Filter"
-        >
+        <span class={cn("grid size-7 place-items-center transition-colors hover:text-taupe-50", selected.length ? "text-sky-400" : "text-taupe-400")}>
             {#if selected.length}
-                <TablerFilterFilled class="size-3.5" />
+                <SolarFilterFilled class="size-3.5" />
             {:else}
-                <TablerFilter class="size-3.5" />
+                <SolarFilter class="size-3.5" />
             {/if}
         </span>
     {/snippet}
 
     <div class="flex flex-col gap-2 text-sm font-normal">
         {#if options.length > 8}
-            <Input placeholder="Search…" bind:value={search} />
+            <Input type="search" placeholder="Search…" bind:value={search} />
         {/if}
-        <ScrollArea class="flex max-h-72 flex-col overflow-y-auto">
+        <div class="-mr-2 flex max-h-72 flex-col overflow-y-auto pr-2 pointer-fine:pr-0">
             {#each visible as option (option.value)}
-                <label class="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 transition-colors hover:bg-stone-700/50">
+                <label class="flex cursor-pointer items-center gap-2 rounded-xl px-2 py-1.5 transition-colors hover:bg-taupe-700/40">
                     <Input type="checkbox" checked={selected.includes(option.value)} onchange={() => toggle(option.value)} />
-                    <span class={cn("min-w-0 flex-1 truncate", option.value === "" ? "text-stone-400 italic" : "text-stone-200")}>
+                    {#if option.image}<img src={option.image} alt="" class="size-5 shrink-0 object-contain" loading="lazy" />{/if}
+                    <span class={cn("min-w-0 flex-1 truncate", option.value === "" ? "text-taupe-400 italic" : "text-taupe-200")}>
                         {option.label}
                     </span>
-                    <span class="shrink-0 text-xs text-stone-500">{option.count}</span>
+                    <span class="shrink-0 text-xs text-taupe-500">{option.count}</span>
                 </label>
             {:else}
-                <p class="py-2 text-center text-stone-400">No matches</p>
+                <p class="py-2 text-center text-taupe-400">No matches</p>
             {/each}
-        </ScrollArea>
-        <div class="flex items-center justify-between gap-2 border-t border-stone-800 pt-2">
-            <span class="text-xs text-stone-400">{selected.length ? `${selected.length} selected` : "Showing all"}</span>
+        </div>
+        <div class="flex items-center justify-between gap-2 px-1">
+            <span class="text-xs text-taupe-400">{selected.length ? `${selected.length} selected` : "Showing all"}</span>
             <div class="flex gap-2">
                 <Button variant="ghost" size="sm" disabled={visible.length === 0} onclick={selectVisible}>Select all</Button>
-                <Button variant="base" size="sm" disabled={!selected.length} onclick={clear}>Clear</Button>
+                <Button variant="ghost" size="sm" disabled={!selected.length} onclick={clear}>Clear</Button>
             </div>
         </div>
     </div>

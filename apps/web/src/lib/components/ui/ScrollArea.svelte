@@ -7,7 +7,7 @@
     interface Props extends HTMLAttributes<HTMLDivElement> {
         wrapperClass?: string;
         viewport?: HTMLDivElement | null;
-        tone?: "stone" | "coc";
+        tone?: "taupe" | "coc";
         children: Snippet;
     }
 

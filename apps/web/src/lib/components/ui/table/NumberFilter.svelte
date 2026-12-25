@@ -6,8 +6,8 @@
     import Select, { type Option } from "#lib/components/ui/Select.svelte";
     import { cn } from "#lib/utils.js";
     import type { Column } from "@tanstack/svelte-table";
-    import TablerFilter from "~icons/tabler/filter";
-    import TablerFilterFilled from "~icons/tabler/filter-filled";
+    import SolarFilterFilled from "~icons/solar/filter-bold";
+    import SolarFilter from "~icons/solar/filter-linear";
     import { clearPopupHost } from "../popupHost";
     import type { NumberFilterOp, NumberFilterValue } from "./features";
 
@@ -31,25 +31,19 @@
     let open = $state(false);
     let current = $derived(column.getFilterValue() as NumberFilterValue | undefined);
     let op = $state<string>("eq");
-    // A number input binds a number once typed into, and "" when empty.
-    let a = $state<string | number>("");
-    let b = $state<string | number>("");
+    let a = $state<number | null>(null);
+    let b = $state<number | null>(null);
     let needsValue = $derived(op !== "blank" && op !== "notBlank");
 
     $effect(() => {
         if (!open) return;
         op = current?.op ?? "eq";
-        a = current?.a != null ? String(current.a) : "";
-        b = current?.b != null ? String(current.b) : "";
+        a = current?.a ?? null;
+        b = current?.b ?? null;
     });
 
-    const toNumber = (v: string | number | null | undefined) => {
-        const s = String(v ?? "").trim();
-        return s === "" || Number.isNaN(Number(s)) ? null : Number(s);
-    };
-
     function apply() {
-        column.setFilterValue({ op: op as NumberFilterOp, a: toNumber(a), b: toNumber(b) } satisfies NumberFilterValue);
+        column.setFilterValue({ op: op as NumberFilterOp, a, b } satisfies NumberFilterValue);
         open = false;
     }
 
@@ -63,19 +57,13 @@
     }
 </script>
 
-<RawPopup bind:open placement="bottom-end" maxWidth="w-64" contentClass="p-3">
+<RawPopup bind:open placement="bottom-end" label="Filter column" class="rounded-xl hover:bg-taupe-800" maxWidth="w-64" contentClass="p-3">
     {#snippet trigger()}
-        <span
-            class={cn(
-                "grid size-6 place-items-center rounded-md transition-colors hover:bg-stone-700/50 hover:text-stone-50",
-                current ? "text-stone-50" : "text-stone-500",
-            )}
-            title="Filter"
-        >
+        <span class={cn("grid size-7 place-items-center transition-colors hover:text-taupe-50", current ? "text-sky-400" : "text-taupe-400")}>
             {#if current}
-                <TablerFilterFilled class="size-3.5" />
+                <SolarFilterFilled class="size-3.5" />
             {:else}
-                <TablerFilter class="size-3.5" />
+                <SolarFilter class="size-3.5" />
             {/if}
         </span>
     {/snippet}
@@ -90,7 +78,7 @@
         {/if}
         <div class="flex justify-end gap-2 pt-1">
             <Button variant="ghost" size="sm" onclick={clear}>Clear</Button>
-            <Button variant="base" size="sm" onclick={apply}>Apply</Button>
+            <Button variant="success" size="sm" onclick={apply}>Apply</Button>
         </div>
     </div>
 </RawPopup>

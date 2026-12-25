@@ -13,10 +13,144 @@
     --ease-glide: cubic-bezier(0.33, 1, 0.68, 1);
     --ease-glide-soft: cubic-bezier(0.25, 1, 0.5, 1);
 
-    --animate-ring-draw: ring-draw 800ms var(--ease-glide) both;
-    --animate-ring-empty: ring-empty 800ms var(--ease-glide) both;
-
     --color-parchment: #f6dfba;
+
+    --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+    --ease-soft: cubic-bezier(0.3, 1.25, 0.4, 1);
+}
+
+@utility squircle {
+    corner-shape: superellipse(1.4);
+}
+
+@layer base {
+    html[data-app] * {
+        --bar-start: 0.25rem;
+        --bar-end: 0.25rem;
+        corner-shape: superellipse(1.4);
+    }
+    html[data-app] .rounded-full {
+        corner-shape: round;
+    }
+}
+
+@layer components {
+    .tap {
+        position: relative;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+        transition:
+            border-radius 260ms var(--ease-smooth),
+            background-color 180ms ease,
+            color 180ms ease,
+            box-shadow 180ms ease,
+            opacity 180ms ease;
+    }
+    .tap:is(:disabled, [aria-disabled="true"], [data-disabled]) {
+        cursor: not-allowed;
+    }
+    /* Clips the ink, not the element, so avatar crowns can overhang. */
+    .tap-layer {
+        position: absolute;
+        inset: 0;
+        overflow: clip;
+        border-radius: inherit;
+        corner-shape: inherit;
+        pointer-events: none;
+    }
+    .tap-ink {
+        position: absolute;
+        border-radius: 9999px;
+        corner-shape: round;
+        background-color: currentColor;
+        opacity: 0.14;
+        pointer-events: none;
+        scale: 0;
+        animation: tap-ink 420ms var(--ease-smooth) forwards;
+        transition: opacity 320ms ease;
+    }
+    .tap-ink[data-released] {
+        opacity: 0;
+    }
+
+    .pop-panel {
+        transform-origin: var(--transform-origin, top);
+    }
+    .pop-panel[data-state="open"] {
+        animation: pop-in 240ms var(--ease-smooth) both;
+    }
+    .pop-panel[data-state="closed"] {
+        animation: pop-out 130ms ease-in both;
+    }
+
+    .collapse-panel[data-state="open"] {
+        animation: collapse-open 280ms var(--ease-smooth);
+    }
+    .collapse-panel[data-state="closed"] {
+        animation: collapse-open 200ms var(--ease-glide) reverse both;
+    }
+
+    .field-shake {
+        animation: field-shake 320ms ease-in-out;
+    }
+
+    .tick {
+        stroke-dasharray: 1;
+        stroke-dashoffset: 1;
+        transition: stroke-dashoffset 220ms var(--ease-smooth);
+    }
+}
+
+/* Unlayered so it beats the element's rounded-* utility. */
+@media (prefers-reduced-motion: no-preference) {
+    .tap:active:not(.rounded-full, :disabled, [aria-disabled="true"], [data-disabled]) {
+        border-radius: var(--tap-radius, 0.625rem);
+        transition-duration: 120ms;
+    }
+}
+
+@keyframes tap-ink {
+    to {
+        scale: 1;
+    }
+}
+
+@keyframes pop-in {
+    from {
+        opacity: 0;
+        transform: scaleY(0.86) scaleX(0.96);
+    }
+}
+
+@keyframes pop-out {
+    to {
+        opacity: 0;
+        transform: scale(0.97);
+    }
+}
+
+@keyframes field-shake {
+    25% {
+        translate: -4px 0;
+    }
+    50% {
+        translate: 3px 0;
+    }
+    75% {
+        translate: -2px 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .tap,
+    .tick {
+        transition-duration: 0ms;
+    }
+    .field-shake,
+    .pop-panel[data-state],
+    .collapse-panel[data-state] {
+        animation-duration: 1ms;
+    }
 }
 
 @utility card-grid {
@@ -49,7 +183,6 @@
         0 10px 30px rgba(0, 0, 0, 0.5);
 }
 
-/* Noise stretched along x gives the wood its streaks: one field darkens, one lightens. */
 :root {
     --wood-streaks: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='800' height='400'%3E%3Cfilter id='d' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.0012 0.06' numOctaves='2' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.16 0 0 0 -0.07'/%3E%3C/filter%3E%3Cfilter id='l' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.0015 0.045' numOctaves='1' seed='9' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 0.75 0 0 0 0 0.5 0 0.12 0 0 -0.055'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23d)'/%3E%3Crect width='100%25' height='100%25' filter='url(%23l)'/%3E%3C/svg%3E");
 }
@@ -136,10 +269,25 @@
 .lc-tooltip-root {
     color-scheme: dark;
     --color-primary: var(--color-blue-500);
-    --color-surface-100: var(--color-stone-900);
-    --color-surface-200: var(--color-stone-800);
-    --color-surface-300: var(--color-stone-800);
-    --color-surface-content: var(--color-stone-300);
+    --color-surface-100: var(--color-taupe-900);
+    --color-surface-200: var(--color-taupe-800);
+    --color-surface-300: var(--color-taupe-800);
+    --color-surface-content: var(--color-taupe-300);
+}
+
+html[data-app] :is(.lc-root-container, .lc-tooltip-root) {
+    --color-primary: var(--color-sky-400);
+}
+
+/* Keep in sync with `TOOLTIP` in ui/popup.ts. */
+html[data-app] .lc-tooltip-container {
+    @apply rounded-xl bg-taupe-700 px-3 py-2 text-xs text-taupe-50 shadow-lg shadow-black/30 backdrop-blur-none;
+}
+html[data-app] .lc-tooltip-header {
+    @apply mb-1 border-0 pb-0;
+}
+html[data-app] .lc-highlight-area {
+    rx: 0.75rem;
 }
 
 @font-face {
@@ -164,19 +312,18 @@
 
 html,
 html:fullscreen::backdrop {
-    background-color: var(--color-stone-950);
+    background-color: var(--color-taupe-950);
 }
 
 body {
     font-family: var(--font-rubik);
-    color: var(--color-stone-50);
+    color: var(--color-taupe-50);
     scroll-behavior: smooth;
     overflow-x: clip;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
 }
 
-/* PageScrollbar and OverlayScrollbar replace the native bars. */
 @media (pointer: fine) {
     html,
     [data-overlay-scrollbar] {
@@ -196,8 +343,57 @@ body {
     background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-    background-color: var(--color-stone-700);
+    background-color: var(--color-taupe-700);
     border-radius: 9999px;
+}
+
+/* Scrollbar parts can't transition, so the scroller's color does. Not inherited, or every row restyles each frame. */
+@property --bar-color {
+    syntax: "<color>";
+    inherits: false;
+    initial-value: transparent;
+}
+@layer base {
+    html[data-app] :is(.overflow-auto, .overflow-y-auto, .overflow-x-auto) {
+        --bar-color: transparent;
+        transition: --bar-color 600ms ease-in-out 200ms;
+    }
+    html[data-app] :is(.overflow-auto, .overflow-y-auto, .overflow-x-auto):is(:hover, :focus-visible, [data-scrolling]) {
+        --bar-color: var(--color-taupe-600);
+        transition: --bar-color 200ms ease-out;
+    }
+    html[data-app] :is(.overflow-auto, .overflow-y-auto, .overflow-x-auto)[data-bar-hover] {
+        --bar-color: var(--color-taupe-400);
+    }
+}
+@media (pointer: fine) {
+    html[data-app] ::-webkit-scrollbar {
+        width: 0.625rem;
+        height: 0.625rem;
+    }
+}
+html[data-app] ::-webkit-scrollbar-track:vertical {
+    margin-block: var(--bar-start) var(--bar-end);
+}
+html[data-app] ::-webkit-scrollbar-track:horizontal {
+    margin-inline: var(--bar-end);
+}
+html[data-app] ::-webkit-scrollbar-thumb {
+    min-width: 2.5rem;
+    min-height: 2.5rem;
+    border: 2px solid transparent;
+    --bar-color: inherit;
+    background-color: var(--bar-color);
+    background-clip: content-box;
+}
+/* Firefox only. In Chromium these would switch off the rules above. */
+@supports not selector(::-webkit-scrollbar) {
+    @layer base {
+        html[data-app] * {
+            scrollbar-width: thin;
+            scrollbar-color: var(--color-taupe-600) transparent;
+        }
+    }
 }
 
 @property --fade-l {
@@ -243,6 +439,8 @@ body {
             transparent
         );
     mask-composite: intersect;
+}
+.edge-fade[data-overflowing] {
     animation:
         edge-fade-left linear both,
         edge-fade-right linear both,
@@ -254,6 +452,18 @@ body {
         calc(100% - var(--fade-size)) 100%,
         0 var(--fade-size),
         calc(100% - var(--fade-size)) 100%;
+}
+
+@keyframes collapse-open {
+    from {
+        height: 0;
+        opacity: 0;
+        overflow: clip;
+    }
+    to {
+        height: var(--height);
+        overflow: clip;
+    }
 }
 
 @keyframes edge-fade-left {
@@ -378,25 +588,6 @@ body {
     animation-delay: 660ms;
 }
 
-/* Impersonation ring: circumference of the r=27 circle is 2πr ≈ 169.65. */
-@keyframes ring-draw {
-    from {
-        stroke-dashoffset: 169.65;
-    }
-    to {
-        stroke-dashoffset: 0;
-    }
-}
-
-@keyframes ring-empty {
-    from {
-        stroke-dashoffset: 0;
-    }
-    to {
-        stroke-dashoffset: 169.65;
-    }
-}
-
 @keyframes hero-art {
     from {
         opacity: 0;
@@ -447,10 +638,9 @@ body {
     }
 }
 
-/* No delayed fade-in: it left empty frames on screen for fast loads. */
 @utility skeleton {
     border-radius: var(--radius-md);
-    background-color: color-mix(in oklab, var(--color-stone-400) 14%, transparent);
+    background-color: color-mix(in oklab, var(--color-taupe-400) 14%, transparent);
     animation: skeleton-breathe 1.8s ease-in-out infinite;
 }
 
@@ -466,25 +656,19 @@ body {
     }
 }
 
-@keyframes sidebar-enter {
-    from {
-        opacity: 0;
-        translate: 16px 0;
-    }
-}
-
-.sidebar-enter {
-    animation: sidebar-enter 200ms var(--ease-glide) both;
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .sidebar-enter {
-        animation: none;
-    }
-}
-
 .typography {
-    @apply prose text-base prose-stone dark:prose-invert prose-headings:text-amber-400 prose-a:text-yellow-400 prose-a:hover:text-yellow-400 prose-blockquote:rounded-lg prose-blockquote:border-l-green-400 prose-blockquote:bg-green-900/20 prose-blockquote:px-4 prose-blockquote:py-1 prose-blockquote:text-sm prose-blockquote:text-green-400 prose-blockquote:not-italic prose-strong:text-amber-400 prose-ol:marker:text-amber-400 prose-ul:marker:text-amber-400 [&_blockquote_p:first-of-type]:before:content-none [&_blockquote_p:last-of-type]:after:content-none;
+    @apply prose text-base prose-invert prose-headings:text-taupe-50 prose-a:text-sky-400 prose-a:hover:text-sky-300 prose-blockquote:rounded-lg prose-blockquote:border-l-emerald-400 prose-blockquote:bg-emerald-400/10 prose-blockquote:px-4 prose-blockquote:py-1 prose-blockquote:text-sm prose-blockquote:text-emerald-400 prose-blockquote:not-italic prose-strong:text-taupe-50 prose-ol:marker:text-taupe-400 prose-ul:marker:text-taupe-400 [&_blockquote_p:first-of-type]:before:content-none [&_blockquote_p:last-of-type]:after:content-none;
+    --tw-prose-invert-body: var(--color-taupe-300);
+    --tw-prose-invert-lead: var(--color-taupe-400);
+    --tw-prose-invert-counters: var(--color-taupe-400);
+    --tw-prose-invert-bullets: var(--color-taupe-600);
+    --tw-prose-invert-hr: var(--color-taupe-700);
+    --tw-prose-invert-quotes: var(--color-taupe-100);
+    --tw-prose-invert-quote-borders: var(--color-taupe-700);
+    --tw-prose-invert-captions: var(--color-taupe-400);
+    --tw-prose-invert-pre-code: var(--color-taupe-300);
+    --tw-prose-invert-th-borders: var(--color-taupe-600);
+    --tw-prose-invert-td-borders: var(--color-taupe-700);
 }
 
 .typography a {

@@ -2,6 +2,8 @@
     import { cn } from "#lib/utils.js";
     import type { Snippet } from "svelte";
     import type { HTMLAttributes } from "svelte/elements";
+    import type { Placement } from "./popup";
+    import { TONE, TONE_HOVER } from "./tones";
     import Tooltip from "./Tooltip.svelte";
 
     let {
@@ -12,8 +14,7 @@
         class: className = "",
         disabled = false,
         tooltip = "",
-        animateClick = true,
-        tooltipPlacement = "left",
+        tooltipPlacement = "top",
         variant = "base",
         size = "base",
         type = "button",
@@ -27,79 +28,75 @@
         class?: string;
         disabled?: boolean;
         tooltip?: string;
-        animateClick?: boolean;
-        tooltipPlacement?:
-            | "top"
-            | "top-start"
-            | "top-end"
-            | "bottom"
-            | "bottom-start"
-            | "bottom-end"
-            | "left"
-            | "left-start"
-            | "left-end"
-            | "right"
-            | "right-start"
-            | "right-end";
-        variant?: "base" | "ghost" | "success" | "danger" | "waiting" | "orange" | null;
+        tooltipPlacement?: Placement;
+        variant?: "primary" | "base" | "ghost" | "ghost-danger" | "success" | "danger" | "warning" | null;
         size?: "sm" | "base" | "lg" | "icon" | "";
         type?: string;
     } & HTMLAttributes<HTMLElement> = $props();
 
-    function handleClick(e: MouseEvent) {
-        if (disabled) return;
-        if (onclick) onclick(e);
-    }
-
     const variantClasses = {
-        base: "bg-stone-800 border-stone-700/50 text-stone-200 not-disabled:hover:bg-stone-700 not-disabled:hover:text-stone-50",
-        ghost: "bg-stone-900 border-stone-700/50 text-stone-200 not-disabled:hover:bg-stone-700 not-disabled:hover:text-stone-50",
-        success: "bg-green-900 border-green-700/50 text-green-200 not-disabled:hover:bg-green-700 not-disabled:hover:text-green-50",
-        danger: "bg-red-900 border-red-700/50 text-red-200 not-disabled:hover:bg-red-700 not-disabled:hover:text-red-50",
-        waiting: "bg-yellow-900 border-yellow-700/50 text-yellow-200 not-disabled:hover:bg-yellow-700 not-disabled:hover:text-yellow-50",
-        orange: "bg-amber-900 border-amber-700/50 text-amber-200 not-disabled:hover:bg-amber-700 not-disabled:hover:text-amber-50",
+        primary: [TONE.orange, "font-semibold"],
+        base: "bg-taupe-800 text-taupe-100",
+        ghost: "text-taupe-300",
+        "ghost-danger": "text-red-400",
+        success: [TONE.green, "font-semibold"],
+        danger: TONE.red,
+        warning: TONE.amber,
+    };
+    const hoverClasses = {
+        primary: TONE_HOVER.orange,
+        base: "hover:bg-taupe-700 hover:text-taupe-50",
+        ghost: "hover:bg-taupe-50/10 hover:text-taupe-50",
+        "ghost-danger": "hover:bg-red-500/25",
+        success: TONE_HOVER.green,
+        danger: TONE_HOVER.red,
+        warning: TONE_HOVER.amber,
     };
 
     const sizeClasses = {
         "": "",
-        sm: "text-sm px-3 py-2",
-        base: "text-sm px-4 py-2",
-        lg: "text-base px-6 py-3",
-        icon: "size-8 *:size-4",
+        sm: "h-8 gap-1.5 rounded-xl px-3 text-xs",
+        base: "h-10 gap-2 rounded-2xl px-4 text-sm",
+        lg: "h-12 gap-2 rounded-2xl px-6 text-base",
+        icon: "size-9 rounded-xl *:[svg]:size-4.5",
     };
 
     const buttonClass = $derived(
         cn(
-            variant &&
-                "flex cursor-pointer items-center justify-center rounded-lg border-2 shadow-xs transition-colors duration-200 outline-none disabled:cursor-not-allowed disabled:opacity-50!",
-            variant && variantClasses[variant],
-            variant && sizeClasses[size],
-            animateClick && "press",
+            "tap outline-none focus-visible:ring-2 focus-visible:ring-taupe-400/70",
+            variant && [
+                "flex shrink-0 items-center justify-center font-medium whitespace-nowrap select-none disabled:opacity-50",
+                variantClasses[variant],
+                !disabled && hoverClasses[variant],
+                sizeClasses[size],
+            ],
             className,
         ),
     );
 </script>
 
-{#snippet button()}
+{#snippet button(triggerProps: HTMLAttributes<HTMLElement> = {})}
     <svelte:element
         this={href && !disabled ? "a" : "button"}
-        type={href ? undefined : type}
-        role={href && !disabled ? "link" : "button"}
+        {...triggerProps}
+        type={href && !disabled ? undefined : type}
         {disabled}
-        href={disabled ? undefined : href}
-        {target}
-        class={buttonClass}
-        onclick={handleClick}
+        href={disabled ? undefined : href || undefined}
+        target={target || undefined}
+        aria-label={tooltip || undefined}
         {...restProps}
+        class={buttonClass}
+        onclick={(event: MouseEvent) => {
+            (triggerProps.onclick as ((e: MouseEvent) => void) | undefined)?.(event);
+            onclick?.(event);
+        }}
     >
         {@render children()}
     </svelte:element>
 {/snippet}
 
 {#if tooltip}
-    <Tooltip title={tooltip} placement={tooltipPlacement}>
-        {@render button()}
-    </Tooltip>
+    <Tooltip title={tooltip} placement={tooltipPlacement} trigger={button} />
 {:else}
     {@render button()}
 {/if}

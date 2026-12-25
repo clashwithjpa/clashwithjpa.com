@@ -2,9 +2,9 @@
     import { cn } from "#lib/utils.js";
     import { Popover } from "@ark-ui/svelte/popover";
     import { Portal } from "@ark-ui/svelte/portal";
-    import { getContext, type Snippet } from "svelte";
-    import OverlayScrollbar from "./OverlayScrollbar.svelte";
-    import { getPopupHost } from "./popupHost";
+    import type { Snippet } from "svelte";
+    import { POPUP, usePopupLayer, type Placement } from "./popup";
+    import { tapAway } from "./tapAway";
 
     let {
         trigger,
@@ -14,79 +14,43 @@
         class: className = "",
         contentClass = "",
         maxWidth = "max-w-96",
-        onOpenChange,
+        label,
     }: {
         trigger: Snippet;
         children: Snippet;
-        placement?:
-            | "top"
-            | "top-start"
-            | "top-end"
-            | "bottom"
-            | "bottom-start"
-            | "bottom-end"
-            | "left"
-            | "left-start"
-            | "left-end"
-            | "right"
-            | "right-start"
-            | "right-end";
+        placement?: Placement;
         open?: boolean;
         class?: string;
         contentClass?: string;
         maxWidth?: string;
-        onOpenChange?: (details: Popover.OpenChangeDetails) => void;
+        label?: string;
     } = $props();
 
-    const renderInline = getContext<boolean>("render-inline") ?? false;
-    const host = getPopupHost();
-
-    let content = $state<HTMLElement | null>(null);
+    const popup = usePopupLayer();
+    const away = tapAway(() => (open = false));
 </script>
 
-<Popover.Root
-    bind:open
-    {onOpenChange}
-    positioning={{
-        placement,
-        offset: { mainAxis: 16, crossAxis: 0 },
-        // Inside a host the popup scrolls natively with its anchor, so skip the scroll-driven repositioning that would pin it in view.
-        ...(host
-            ? {
-                  boundary: () => host.boundary() ?? document.documentElement,
-                  listeners: { ancestorScroll: false, ancestorResize: true, elementResize: true, layoutShift: true },
-              }
-            : {}),
-    }}
-    closeOnInteractOutside={true}
-    autoFocus={false}
-    immediate={true}
-    unmountOnExit={true}
-    skipAnimationOnMount={true}
->
-    <Popover.Trigger class={cn("cursor-pointer border-none bg-transparent outline-none", className)}>
+<Popover.Root bind:open positioning={{ placement, gutter: 8, ...popup.positioning }} autoFocus={false} lazyMount unmountOnExit skipAnimationOnMount>
+    <Popover.Trigger class={cn("tap rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-taupe-400/70", className)} aria-label={label}>
         {@render trigger()}
     </Popover.Trigger>
 
-    <!-- Cells mount before the table binds its scroll element; remount once it exists. -->
-    {#key host?.container()}
-        <Portal disabled={renderInline} container={host?.container() ?? undefined}>
-            <!-- In a host it stays at the default stacking level, below sticky table headers. -->
-            <Popover.Positioner class={cn(host ? "" : renderInline ? "z-9999" : "z-60")}>
+    <!-- Cells mount before the table binds its scroll element. -->
+    {#key popup.container}
+        <Portal container={popup.container}>
+            <Popover.Positioner>
                 <Popover.Content
-                    bind:ref={content}
                     class={cn(
-                        "transition-all duration-200 outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95",
-                        "flex max-h-[calc(var(--available-height)-1rem)] flex-col overflow-x-hidden overflow-y-auto rounded-lg border-2 border-stone-700/50 bg-stone-900 p-4 shadow-2xl",
+                        POPUP,
+                        "flex max-h-[calc(var(--available-height)-1rem)] flex-col overflow-x-hidden overflow-y-auto overscroll-contain p-4",
                         maxWidth,
+                        popup.layer,
                         contentClass,
                     )}
+                    {@attach away}
                 >
                     {@render children()}
                 </Popover.Content>
-                <div class={cn("transition-opacity duration-200", !open && "opacity-0")} inert={!open}>
-                    <OverlayScrollbar viewport={content} />
-                </div>
             </Popover.Positioner>
         </Portal>
     {/key}

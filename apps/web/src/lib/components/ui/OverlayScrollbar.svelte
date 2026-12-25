@@ -5,10 +5,10 @@
     interface Props {
         viewport: HTMLElement | null | undefined;
         insetTop?: number;
-        tone?: "stone" | "coc";
+        tone?: "taupe" | "coc";
     }
 
-    let { viewport, insetTop = 0, tone = "stone" }: Props = $props();
+    let { viewport, insetTop = 0, tone = "taupe" }: Props = $props();
 
     type Axis = "x" | "y";
     const AXES: Axis[] = ["y", "x"];
@@ -182,10 +182,10 @@
             tone === "coc"
                 ? cn("border border-black/50", dragging === axis ? "bg-parchment/70" : wide ? "bg-parchment/60" : "bg-parchment/40")
                 : dragging === axis
-                  ? "bg-stone-400/80"
+                  ? "bg-taupe-400/80"
                   : wide
-                    ? "bg-stone-500/80"
-                    : "bg-stone-600/60",
+                    ? "bg-taupe-500/80"
+                    : "bg-taupe-600/60",
             !visible(axis) && "opacity-0",
         );
     };

@@ -5,6 +5,10 @@ declare global {
         interface Error {
             errorId?: string;
         }
+        interface PageData {
+            /** `flush` drops the padding, `fill` also stops scrolling. */
+            layout?: "flush" | "fill";
+        }
     }
 
     interface Window {

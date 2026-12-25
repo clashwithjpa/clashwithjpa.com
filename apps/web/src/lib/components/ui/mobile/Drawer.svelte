@@ -1,99 +1,115 @@
 <script lang="ts">
+    import Dock from "#lib/components/dock/Dock.svelte";
+    import { dock } from "#lib/components/dock/dock.svelte.js";
     import { cn } from "#lib/utils.js";
     import { Drawer } from "@ark-ui/svelte/drawer";
     import { Portal } from "@ark-ui/svelte/portal";
     import type { Snippet } from "svelte";
-    import TablerX from "~icons/tabler/x";
-    import Button from "../Button.svelte";
-    import ScrollArea from "../ScrollArea.svelte";
+    import Sheet from "./Sheet.svelte";
 
     interface Props {
         open?: boolean;
-        onOpenChange?: (details: Drawer.OpenChangeDetails) => void;
         onClose?: () => void;
         title?: string;
-        trigger?: Snippet;
+        description?: string;
+        lead?: Snippet;
+        sub?: Snippet;
         children: Snippet;
+        footer?: Snippet;
         class?: string;
-        isParent?: boolean;
+        steady?: boolean;
+        hushed?: boolean;
     }
 
     let {
         open = $bindable(false),
-        onOpenChange,
-        onClose = () => {},
+        onClose,
         title = "",
-        trigger,
+        description = "",
+        lead,
+        sub,
         children,
+        footer,
         class: className = "",
-        isParent = false,
+        steady = false,
+        hushed = false,
     }: Props = $props();
 
-    function handleOpenChange(details: Drawer.OpenChangeDetails) {
-        open = details.open;
-        onOpenChange?.(details);
-    }
+    const id = $props.id();
+    $effect(() => {
+        if (open) return dock.open(id);
+    });
 
-    function handleInteractOutside(event: Event) {
-        if (!isParent) {
-            event.stopPropagation();
-        }
-    }
+    let sheet = $state<HTMLElement | null>(null);
+    let tallest = $state(0);
+    $effect(() => {
+        if (!steady || !sheet) return;
+        const node = sheet;
+        const observer = new ResizeObserver(() => (tallest = Math.max(tallest, node.offsetHeight)));
+        observer.observe(node);
+        return () => {
+            observer.disconnect();
+            tallest = 0;
+        };
+    });
 </script>
 
-<Drawer.Root bind:open onOpenChange={handleOpenChange} onExitComplete={onClose} onInteractOutside={handleInteractOutside}>
-    {#if trigger}
-        <Drawer.Trigger>
-            {@render trigger()}
-        </Drawer.Trigger>
-    {/if}
-
+<Drawer.Root bind:open onExitComplete={onClose} lazyMount unmountOnExit>
     <Portal>
+        <!-- Same layer as the sheets, so a second backdrop covers the first drawer. It takes clicks itself, as Ark's block misses parts behind it that set `pointer-events-auto`. -->
         <Drawer.Backdrop
-            class={cn(
-                "pointer-events-auto fixed inset-0 bg-stone-950/60 backdrop-blur-sm transition-all duration-200",
-                "data-[state=closed]:animate-out data-[state=open]:animate-in",
-                "data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
-                "z-9999!",
-            )}
-            onpointerdown={handleInteractOutside}
+            class="pointer-events-auto fixed inset-0 z-9999 bg-taupe-950/60 duration-300 data-[state=closed]:pointer-events-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0"
         />
-
-        <Drawer.Positioner class={cn("pointer-events-none fixed inset-0 z-9999! flex items-end justify-center")}>
+        <Drawer.Positioner class="fixed inset-0 z-9999 flex items-end justify-center">
             <Drawer.Content
+                bind:ref={sheet as HTMLElement | null}
+                style={tallest ? `--tallest: ${tallest}px` : undefined}
                 class={cn(
-                    "pointer-events-auto relative flex max-h-[calc(100vh-6rem)] w-full max-w-2xl flex-col overflow-visible rounded-t-2xl border-t border-stone-700/50 bg-stone-900 transition-all duration-200 outline-none focus:outline-none",
-                    "data-[state=closed]:animate-out data-[state=open]:animate-in",
-                    "data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom",
+                    "flex max-h-[calc(100dvh-6.25rem)] w-full max-w-2xl transform-none! flex-col outline-none",
+                    // The sheet moves itself. This only keeps it mounted until it has sunk.
+                    "data-[state=closed]:animate-[drawer-sink_480ms] motion-reduce:data-[state=closed]:animate-none",
+                    "min-h-[min(var(--tallest,0px),100dvh-6.25rem)] origin-top transition-[scale,translate,min-height] duration-300 ease-smooth data-nested-drawer-open:min-h-(--drawer-frontmost-height) data-nested-drawer-open:-translate-y-3 data-nested-drawer-open:scale-93 motion-reduce:transition-none",
                     className,
                 )}
             >
-                <Button
-                    type="button"
-                    size="icon"
-                    aria-label="Close drawer"
-                    onclick={() => (open = false)}
-                    class="pointer-events-auto absolute top-0 left-1/2 z-20 grid -translate-x-1/2 -translate-y-12 cursor-pointer rounded-full"
-                >
-                    <TablerX />
-                </Button>
-
-                <div
-                    class="pointer-events-none absolute inset-x-0 top-0 bottom-[-100vh] rounded-t-2xl border-t border-stone-700/50 bg-stone-900"
-                ></div>
-
-                <div class="relative z-10 flex min-h-0 w-full flex-1 flex-col overflow-hidden rounded-t-2xl">
-                    {#if title}
-                        <div class="flex shrink-0 items-center justify-center px-4 pt-8 pb-4">
-                            <h2 class="text-xl font-semibold text-stone-50">{title}</h2>
+                <Sheet>
+                    {#snippet above(risen: boolean)}<Dock surface={id} hushed={hushed || !risen} />{/snippet}
+                    <Drawer.Grabber class="flex shrink-0 cursor-grab justify-center pt-3 pb-1 active:cursor-grabbing">
+                        <Drawer.GrabberIndicator class="h-1 w-10 rounded-full bg-taupe-700" />
+                    </Drawer.Grabber>
+                    <!-- First, so it takes the opening focus instead of a field that opens the keyboard. -->
+                    <Drawer.CloseTrigger class="sr-only">Close</Drawer.CloseTrigger>
+                    <div class="flex shrink-0 items-center gap-3 px-5 pt-2" data-avatar-host>
+                        {@render lead?.()}
+                        <div class={cn("flex min-w-0 flex-1 flex-col", sub ? "gap-0.5" : "gap-1")}>
+                            {#if title}
+                                <Drawer.Title class={cn("text-lg font-semibold text-taupe-50", sub && "truncate leading-6")}>{title}</Drawer.Title>
+                            {:else if lead}
+                                <div class="flex h-6 items-center"><div class="h-4.5 w-32 skeleton"></div></div>
+                            {/if}
+                            {#if sub}
+                                {@render sub()}
+                            {:else if description}
+                                <Drawer.Description class="text-sm text-taupe-300">{description}</Drawer.Description>
+                            {/if}
                         </div>
-                    {/if}
-
-                    <ScrollArea wrapperClass="flex min-h-0 flex-1 flex-col" class="no-drag min-h-0 flex-1 overflow-x-hidden overflow-y-auto p-4">
+                    </div>
+                    <div class="no-drag min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-5 pt-3 pb-5">
                         {@render children()}
-                    </ScrollArea>
-                </div>
+                    </div>
+                    {#if footer}
+                        <div class="flex shrink-0 gap-2 px-5 pb-5 *:flex-1">{@render footer()}</div>
+                    {/if}
+                </Sheet>
             </Drawer.Content>
         </Drawer.Positioner>
     </Portal>
 </Drawer.Root>
+
+<style>
+    @keyframes -global-drawer-sink {
+        to {
+            visibility: visible;
+        }
+    }
+</style>

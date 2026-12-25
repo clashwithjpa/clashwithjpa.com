@@ -1,9 +1,10 @@
 <script lang="ts">
     import { cn } from "#lib/utils.js";
     import { Slider } from "@ark-ui/svelte/slider";
-    import type { Snippet } from "svelte";
+    import type { Component, Snippet } from "svelte";
+    import { TONE, type Tone } from "./tones";
 
-    type Level = { value: string; label: string };
+    type Level = { value: string; label: string; icon: Component; variant: Tone };
 
     let {
         levels,
@@ -48,15 +49,21 @@
             {disabled}
             onclick={() => select(i)}
             class={cn(
-                "flex h-12 cursor-pointer items-center gap-2 pr-4 pl-14 text-left transition-colors duration-200 ease-in-out not-disabled:hover:bg-stone-800 disabled:cursor-not-allowed disabled:opacity-50!",
-                i === levels.length - 1 && "rounded-t-lg",
-                i === 0 && "rounded-b-lg",
+                "relative flex h-10 cursor-pointer items-center gap-2.5 rounded-xl pr-3 text-left text-sm transition-colors duration-200 outline-none focus-visible:ring-2 focus-visible:ring-taupe-400/70 disabled:cursor-not-allowed disabled:opacity-50 pointer-coarse:h-11",
+                isSlidable ? "pl-9" : "pl-2",
+                i === index ? "font-semibold" : "font-medium not-disabled:hover:bg-taupe-700/70",
+                reached ? "text-taupe-50" : "text-taupe-400",
             )}
         >
-            <span class="absolute left-6 size-2 -translate-x-1/2 rounded-full {reached ? 'bg-stone-200' : 'bg-stone-700'}"></span>
-            <span class="truncate text-sm font-medium transition-colors duration-200 ease-in-out {reached ? 'text-stone-50' : 'text-stone-400'}">
-                {level.label}
+            <span
+                class={cn(
+                    "grid size-7 shrink-0 place-items-center rounded-lg transition-colors duration-200",
+                    reached ? TONE[level.variant] : "bg-taupe-700/50 text-taupe-500",
+                )}
+            >
+                <level.icon class="size-4" />
             </span>
+            <span class="min-w-0 flex-1 truncate">{level.label}</span>
             {@render trailing?.(level.value)}
         </button>
     {/each}
@@ -77,20 +84,20 @@
         getAriaValueText={(details) => levels[details.value]?.label ?? String(details.value)}
     >
         {#if label}
-            <Slider.Label class="text-sm font-medium text-stone-200">{label}</Slider.Label>
+            <Slider.Label class="text-sm font-medium text-taupe-200">{label}</Slider.Label>
         {/if}
 
-        <div class="relative flex flex-col-reverse rounded-lg border-2 border-stone-700/50 bg-stone-900">
+        <div class="relative flex flex-col-reverse rounded-2xl bg-taupe-800 p-1">
             {@render rows()}
 
-            <div class="absolute inset-y-6 left-4 z-10 w-4">
+            <div class="absolute inset-y-6 left-3 z-10 w-4 pointer-coarse:inset-y-6.5">
                 <Slider.Control class="size-full">
-                    <Slider.Track class="mx-auto h-full w-1 rounded-full bg-stone-700">
-                        <Slider.Range class="w-full rounded-full bg-stone-200" />
+                    <Slider.Track class="mx-auto h-full w-1.5 rounded-full bg-taupe-700">
+                        <Slider.Range class="w-full rounded-full bg-taupe-300 transition-[height] duration-250 ease-smooth" />
                     </Slider.Track>
                     <Slider.Thumb
                         index={0}
-                        class="size-4 cursor-grab rounded-full border-2 border-stone-200 bg-stone-900 shadow-xs outline-none focus-visible:ring-4 focus-visible:ring-stone-700/50 data-disabled:cursor-not-allowed data-dragging:cursor-grabbing"
+                        class="size-4 cursor-grab rounded-full bg-taupe-50 shadow-sm shadow-taupe-950/50 transition-[bottom,scale] duration-250 ease-smooth outline-none hover:scale-115 focus-visible:ring-4 focus-visible:ring-taupe-400/40 data-disabled:cursor-not-allowed data-dragging:scale-125 data-dragging:cursor-grabbing"
                     >
                         <Slider.HiddenInput />
                     </Slider.Thumb>
@@ -101,9 +108,9 @@
 {:else}
     <div class={cn("flex flex-col gap-2", className)}>
         {#if label}
-            <span class="text-sm font-medium text-stone-200">{label}</span>
+            <span class="text-sm font-medium text-taupe-200">{label}</span>
         {/if}
-        <div class="relative flex flex-col-reverse rounded-lg border-2 border-stone-700/50 bg-stone-900">
+        <div class="relative flex flex-col-reverse rounded-2xl bg-taupe-800 p-1">
             {@render rows()}
         </div>
     </div>

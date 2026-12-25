@@ -25,11 +25,6 @@ export function num(...vals: (number | null | undefined)[]) {
     return vals.find((v) => v != null && v !== 0) ?? null;
 }
 
-// Treats "" as missing.
-export function str(...vals: (string | null | undefined)[]) {
-    return vals.find((v) => v != null && v !== "") ?? null;
-}
-
 export function getOrdinal(n: number) {
     const s = ["th", "st", "nd", "rd"],
         v = n % 100;
@@ -79,32 +74,17 @@ export function formatTimeLeft(value: string | Date) {
     return `in ${Math.round(hours / 24)}d`;
 }
 
-function toDate(value: unknown): Date {
-    if (value && typeof value === "object" && "toDate" in value) {
-        const fn = (value as { toDate?: unknown }).toDate;
-        if (typeof fn === "function") return (fn as () => Date).call(value);
-    }
-    return new Date(value as string | number | Date);
-}
-
-export function fromArkValue(val: unknown): Date | Date[] | null {
-    if (!val) return null;
-
-    if (Array.isArray(val)) {
-        return val.map(toDate);
-    }
-
-    return toDate(val);
-}
-
 export function errorMessage(error: unknown): string | undefined {
     if (isResponseError(error)) return errorMessage(error.data) ?? error.message;
+    if (error instanceof TypeError && /failed to fetch|networkerror|load failed/i.test(error.message))
+        return "Can't reach the server. Check your connection.";
     if (error instanceof Error) return error.message;
     if (typeof error === "string") return error;
     if (error && typeof error === "object") {
         const { message, error: apiError } = error as { message?: unknown; error?: unknown };
         if (typeof message === "string") return message;
         if (typeof apiError === "string") return apiError;
+        if (Array.isArray(apiError)) return errorMessage(apiError[0]);
     }
     return undefined;
 }

@@ -1,12 +1,22 @@
+<script lang="ts" module>
+    import type { Component } from "svelte";
+    import type { Tone } from "./tones";
+
+    export type Option = { label: string; value: string; icon?: Component | string; color?: string; tone?: Tone; hint?: string };
+</script>
+
 <script lang="ts">
     import { cn } from "#lib/utils.js";
-    import type { Component } from "svelte";
-    import TablerChevronDown from "~icons/tabler/chevron-down";
+    import { createListCollection } from "@ark-ui/svelte/collection";
+    import { Combobox } from "@ark-ui/svelte/combobox";
+    import { Portal } from "@ark-ui/svelte/portal";
+    import SolarAltArrowDown from "~icons/solar/alt-arrow-down-linear";
+    import SolarCheck from "~icons/solar/check-linear";
     import Icon from "./Icon.svelte";
-    import { getPopupHost } from "./popupHost";
-    import RawPopup from "./RawPopup.svelte";
-
-    export type Option = { label: string; value: string; icon?: Component | string; color?: string; hint?: string };
+    import { FIELD_WITHIN } from "./input/field";
+    import { OPTION, POPUP, usePopupLayer } from "./popup";
+    import { tapAway } from "./tapAway";
+    import { TONE } from "./tones";
 
     let {
         value = $bindable(),
@@ -17,6 +27,7 @@
         disabled = false,
         open = $bindable(false),
         onValueChange,
+        ...rest
     }: {
         open?: boolean;
         value?: string;
@@ -26,81 +37,57 @@
         triggerClass?: string;
         disabled?: boolean;
         onValueChange?: (value: string) => void;
+        id?: string;
+        name?: string;
+        "aria-label"?: string;
+        "aria-invalid"?: "true" | undefined;
+        "aria-describedby"?: string;
     } = $props();
 
-    // In a table the dropdown must stay below the sticky header. Ark copies the content's z-index onto its positioner.
-    const inHost = !!getPopupHost();
+    const SEARCH_FROM = 9;
 
-    let selectedOption = $derived(options.find((o) => o.value === value));
-    let selectedLabel = $derived(selectedOption?.label || placeholder);
+    const searchable = $derived(options.length >= SEARCH_FROM);
 
-    let search = $state("");
-    let searchRef = $state<HTMLInputElement | null>(null);
-    let listRef = $state<HTMLDivElement | null>(null);
-    let highlightedIndex = $state(-1);
-    let filteredOptions = $derived.by(() => {
-        const q = search.trim().toLowerCase();
+    const popup = usePopupLayer();
+    const away = tapAway(() => (open = false));
+    let input = $state<HTMLInputElement | null>(null);
+    let query = $state("");
+
+    const matches = $derived.by(() => {
+        const q = query.trim().toLowerCase();
         return q ? options.filter((o) => o.label.toLowerCase().includes(q) || o.hint?.toLowerCase().includes(q)) : options;
     });
+    const collection = $derived(createListCollection({ items: matches, itemToString: (o) => o.label, itemToValue: (o) => o.value }));
+    const selected = $derived(options.find((o) => o.value === value));
+    let text = $derived(selected?.label ?? "");
 
     $effect(() => {
-        filteredOptions;
-        highlightedIndex = -1;
-    });
-
-    function selectOption(val: string) {
-        value = val;
-        open = false;
-        onValueChange?.(val);
-    }
-
-    function scrollHighlightedIntoView(index: number) {
-        requestAnimationFrame(() => {
-            const item = listRef?.children[index] as HTMLElement | undefined;
-            item?.scrollIntoView({ block: "nearest" });
+        if (!open) {
+            query = "";
+            text = selected?.label ?? "";
+            return;
+        }
+        const frame = requestAnimationFrame(() => {
+            input?.focus({ preventScroll: true });
+            if (searchable) input?.select();
         });
-    }
-
-    $effect(() => {
-        if (open) {
-            highlightedIndex = -1;
-            requestAnimationFrame(() => searchRef?.select());
-        } else {
-            search = "";
-        }
+        return () => cancelAnimationFrame(frame);
     });
-
-    function onSearchKeydown(e: KeyboardEvent) {
-        if (!open) return;
-        if (e.key === "ArrowDown") {
-            e.preventDefault();
-            highlightedIndex = Math.min(highlightedIndex + 1, filteredOptions.length - 1);
-            scrollHighlightedIntoView(highlightedIndex);
-        } else if (e.key === "ArrowUp") {
-            e.preventDefault();
-            highlightedIndex = Math.max(highlightedIndex - 1, 0);
-            scrollHighlightedIntoView(highlightedIndex);
-        } else if (e.key === "Enter") {
-            e.preventDefault();
-            const target = highlightedIndex >= 0 ? filteredOptions[highlightedIndex] : filteredOptions[0];
-            if (target) selectOption(target.value);
-        } else if (e.key === "Escape") {
-            open = false;
-        } else if (e.key === " ") {
-            e.preventDefault();
-            const input = e.currentTarget as HTMLInputElement;
-            const start = input.selectionStart ?? search.length;
-            const end = input.selectionEnd ?? start;
-            search = search.slice(0, start) + " " + search.slice(end);
-            requestAnimationFrame(() => input.setSelectionRange(start + 1, start + 1));
-        }
-    }
 </script>
+
+{#snippet chip(option: Option & { tone: Tone })}
+    <span class={cn("flex w-fit min-w-0 items-center gap-1.5 rounded-lg px-2 py-0.5 text-xs font-medium", TONE[option.tone])}>
+        {#if option.icon && typeof option.icon !== "string"}
+            <option.icon class="size-3.5 shrink-0" />
+        {/if}
+        <span class="truncate">{option.label}</span>
+    </span>
+{/snippet}
 
 {#snippet marker(option: Option)}
     {#if typeof option.icon === "string"}
         {#if option.icon.includes("http")}
-            <div class="size-5 shrink-0 bg-cover bg-center" style="background-image: url({option.icon})"></div>
+            <img src={option.icon} alt="" class="size-5 shrink-0 object-contain" loading="lazy" />
         {:else}
             <Icon name={option.icon} class="size-5 shrink-0" />
         {/if}
@@ -113,73 +100,100 @@
     {/if}
 {/snippet}
 
-<RawPopup
+<Combobox.Root
+    {collection}
+    {disabled}
     bind:open
-    class={cn("relative w-full", className)}
-    contentClass={cn("p-2", !inHost && "z-9999")}
-    maxWidth="w-max min-w-(--reference-width) max-w-(--available-width)"
+    value={value ? [value] : []}
+    inputValue={text}
+    onInputValueChange={(details) => {
+        text = details.inputValue;
+        if (details.reason === "input-change") query = details.inputValue;
+    }}
+    onValueChange={(details) => {
+        const next = details.value[0];
+        if (next === undefined || next === value) return;
+        value = next;
+        onValueChange?.(next);
+    }}
+    ids={rest.id ? { input: rest.id } : undefined}
+    inputBehavior="autohighlight"
+    openOnClick
+    lazyMount
+    unmountOnExit
+    positioning={{ placement: "bottom-start", gutter: 8, sameWidth: false, ...popup.positioning }}
+    class={cn("w-full min-w-0", className)}
 >
-    {#snippet trigger()}
-        <div
-            class={cn(
-                "flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg border-2 border-stone-700/50 bg-stone-900 px-4 py-2 text-sm text-stone-50 shadow-xs transition-colors duration-200 ease-in-out outline-none focus-visible:border-stone-700 focus-visible:ring-4 focus-visible:ring-stone-700/50 disabled:cursor-not-allowed disabled:opacity-50!",
-                !value && "text-stone-400",
-                open && "border-stone-700 ring-4 ring-stone-700/50",
-                disabled && "cursor-not-allowed opacity-50!",
-                triggerClass,
-            )}
-        >
-            <div class="flex min-w-0 flex-1 items-center gap-2">
-                {#if selectedOption && !open}
-                    {@render marker(selectedOption)}
-                {/if}
-
-                <input
-                    bind:this={searchRef}
-                    value={open ? search : selectedLabel}
-                    oninput={(e) => (search = e.currentTarget.value)}
-                    onkeydown={onSearchKeydown}
-                    onpointerdown={(e) => {
-                        if (open) e.stopPropagation();
-                    }}
-                    placeholder={open && value ? selectedLabel : placeholder}
-                    readonly={!open}
-                    {disabled}
-                    class={cn(
-                        "w-full min-w-0 truncate border-0 bg-transparent p-0 text-sm text-stone-50 shadow-none ring-0 outline-none placeholder:text-stone-400 focus:ring-0 focus:outline-none",
-                        open ? "cursor-text" : "pointer-events-none cursor-pointer",
-                        !value && !open && "text-stone-400",
-                    )}
-                />
-            </div>
-            <TablerChevronDown class={cn("size-4 shrink-0 text-stone-400 transition-transform duration-200", open && "rotate-180")} />
-        </div>
-    {/snippet}
-
-    <div bind:this={listRef} class="flex flex-col gap-1">
-        {#each filteredOptions as option, i (option.value)}
-            <button
-                type="button"
-                class={cn(
-                    "flex w-full cursor-pointer items-center rounded-lg px-2 py-2 text-sm text-stone-200 transition-colors duration-200 ease-in-out outline-none hover:bg-stone-700/50 hover:text-stone-50",
-                    value === option.value && "bg-stone-800 text-stone-50",
-                    highlightedIndex === i && "bg-stone-700/50 text-stone-50",
-                )}
-                onmouseenter={() => (highlightedIndex = i)}
-                onmouseleave={() => (highlightedIndex = -1)}
-                onclick={() => selectOption(option.value)}
-            >
-                <div class="flex min-w-0 items-center gap-2 text-left">
-                    {@render marker(option)}
-                    <span class="truncate">{option.label}</span>
-                </div>
-                {#if option.hint}
-                    <span class="ml-auto shrink-0 pl-4 text-xs text-stone-500">{option.hint}</span>
-                {/if}
-            </button>
-        {/each}
-        {#if filteredOptions.length === 0}
-            <div class="py-2 text-center text-sm text-stone-400">No options found.</div>
+    <Combobox.Control
+        class={cn(
+            "relative flex h-10 w-full items-center gap-2 rounded-2xl bg-taupe-800 pr-1 pl-4 text-sm text-taupe-50 transition-[background-color,box-shadow] duration-200 hover:bg-taupe-700/70",
+            FIELD_WITHIN,
+            triggerClass,
+        )}
+    >
+        {const toned = $derived(!query && selected?.tone ? { ...selected, tone: selected.tone } : null)}
+        {#if toned}
+            <span class="pointer-events-none absolute inset-0 flex items-center pr-9 pl-[inherit]" aria-hidden="true">{@render chip(toned)}</span>
+        {:else if selected && !query}
+            {@render marker(selected)}
         {/if}
-    </div>
-</RawPopup>
+        <Combobox.Input
+            bind:ref={input as HTMLElement | null}
+            {placeholder}
+            name={rest.name}
+            aria-label={rest["aria-label"]}
+            aria-invalid={rest["aria-invalid"]}
+            aria-describedby={rest["aria-describedby"]}
+            inputmode={searchable ? "text" : "none"}
+            readonly={!searchable}
+            autocomplete="off"
+            class={cn(
+                "h-full w-full min-w-0 cursor-pointer truncate border-0 bg-transparent p-0 text-sm text-taupe-50 shadow-none outline-none selection:bg-sky-500/30 placeholder:text-taupe-500 focus:ring-0 disabled:cursor-not-allowed",
+                searchable ? "focus:cursor-text" : "caret-transparent select-none",
+                toned && "opacity-0",
+            )}
+        />
+        <Combobox.Trigger
+            class="group grid size-8 shrink-0 cursor-pointer place-items-center text-taupe-400 outline-none disabled:cursor-not-allowed"
+            aria-label="Show options"
+        >
+            <SolarAltArrowDown class="size-4 transition-transform duration-250 ease-smooth group-data-[state=open]:rotate-180" />
+        </Combobox.Trigger>
+    </Combobox.Control>
+
+    <!-- Cells mount before the table binds its scroll element. -->
+    {#key popup.container}
+        <Portal container={popup.container}>
+            <Combobox.Positioner>
+                <Combobox.Content
+                    class={cn(
+                        POPUP,
+                        "max-h-[min(20rem,calc(var(--available-height)-1rem))] w-max max-w-(--available-width) min-w-(--reference-width) overflow-y-auto overscroll-contain p-1.5",
+                        popup.layer,
+                    )}
+                    {@attach away}
+                >
+                    {#each matches as option (option.value)}
+                        <Combobox.Item item={option} class={OPTION}>
+                            {#if option.tone}
+                                <Combobox.ItemText class="min-w-0">{@render chip({ ...option, tone: option.tone })}</Combobox.ItemText>
+                            {:else}
+                                {@render marker(option)}
+                                <Combobox.ItemText class="min-w-0 truncate">{option.label}</Combobox.ItemText>
+                            {/if}
+                            {#if option.hint}
+                                <span class="ml-auto shrink-0 pl-4 text-xs text-taupe-500">{option.hint}</span>
+                            {/if}
+                            <Combobox.ItemIndicator class={cn("shrink-0 text-emerald-400", !option.hint && "ml-auto pl-2")}>
+                                <SolarCheck class="size-4" />
+                            </Combobox.ItemIndicator>
+                        </Combobox.Item>
+                    {/each}
+                    {#if matches.length === 0}
+                        <p class="px-3 py-2 text-sm text-taupe-400">No options found</p>
+                    {/if}
+                </Combobox.Content>
+            </Combobox.Positioner>
+        </Portal>
+    {/key}
+</Combobox.Root>

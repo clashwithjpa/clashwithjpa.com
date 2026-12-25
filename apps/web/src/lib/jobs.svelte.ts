@@ -1,4 +1,4 @@
-import { island } from "#lib/components/island/island.svelte.js";
+import { dock } from "#lib/components/dock/dock.svelte.js";
 import { onDestroy, untrack } from "svelte";
 import { SvelteMap } from "svelte/reactivity";
 
@@ -50,11 +50,11 @@ class Jobs {
             const { done, total } = this.#batch;
             if (labels.length === 0) {
                 this.#batch = { done: 0, total: 0 };
-                island.dismiss(BUSY_ID);
+                dock.dismiss(BUSY_ID);
             } else if (total === 1) {
-                island.show("busy", { label: labels[0]! }, { id: BUSY_ID });
+                dock.show("loading", labels[0]!, { id: BUSY_ID });
             } else {
-                island.show("busy", { label: `${done} of ${total} tasks done`, detail: labels.join(" · "), value: done / total }, { id: BUSY_ID });
+                dock.show("loading", `${done} of ${total} tasks done`, { id: BUSY_ID, description: labels.join(" · "), progress: done / total });
             }
         });
     }

@@ -1,18 +1,18 @@
 <script lang="ts" module>
-    import TablerCrown from "~icons/tabler/crown";
-    import TablerCrownFilled from "~icons/tabler/crown-filled";
-    import TablerFileText from "~icons/tabler/file-text";
-    import TablerQuestionMark from "~icons/tabler/question-mark";
-    import TablerRosetteDiscountCheck from "~icons/tabler/rosette-discount-check";
-    import TablerTool from "~icons/tabler/tool";
+    import SolarCrownMinimalistic from "~icons/solar/crown-minimalistic-bold-duotone";
+    import SolarCrownStar from "~icons/solar/crown-star-bold-duotone";
+    import SolarDocumentText from "~icons/solar/document-text-bold-duotone";
+    import SolarQuestionCircle from "~icons/solar/question-circle-bold-duotone";
+    import SolarVerifiedCheck from "~icons/solar/verified-check-bold-duotone";
+    import SolarWrench from "~icons/solar/wrench-bold-duotone";
 
     export const ROLE_DETAILS = {
-        unverified: { label: "Unverified", variant: "ghost", icon: TablerQuestionMark },
-        verified: { label: "Verified", variant: "green", icon: TablerRosetteDiscountCheck },
-        reviewer: { label: "Reviewer", variant: "purple", icon: TablerFileText },
-        manager: { label: "Manager", variant: "blue", icon: TablerTool },
-        admin: { label: "Admin", variant: "yellow", icon: TablerCrown },
-        superadmin: { label: "Superadmin", variant: "red", icon: TablerCrownFilled },
+        unverified: { label: "Unverified", variant: "ghost", icon: SolarQuestionCircle },
+        verified: { label: "Verified", variant: "green", icon: SolarVerifiedCheck },
+        reviewer: { label: "Reviewer", variant: "purple", icon: SolarDocumentText },
+        manager: { label: "Manager", variant: "blue", icon: SolarWrench },
+        admin: { label: "Admin", variant: "amber", icon: SolarCrownMinimalistic },
+        superadmin: { label: "Superadmin", variant: "red", icon: SolarCrownStar },
     } as const;
 
     export const roleOptions = Object.entries(ROLE_DETAILS).map(([value, details]) => ({
@@ -20,11 +20,11 @@
         value,
         icon: details.icon,
         variant: details.variant,
+        tone: details.variant,
     }));
 </script>
 
 <script lang="ts">
-    /* oxlint-disable typescript/no-explicit-any */
     import Badge from "#lib/components/ui/Badge.svelte";
     import type { Role } from "#lib/config/roles.js";
 

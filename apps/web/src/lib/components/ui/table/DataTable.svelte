@@ -1,7 +1,8 @@
 <script lang="ts" generics="T extends RowData">
+    import { sidePanel } from "#lib/components/shell/sidePanel.svelte.js";
     /* oxlint-disable typescript/no-explicit-any */
+    import EmptyState from "#lib/components/ui/EmptyState.svelte";
     import Input from "#lib/components/ui/Input.svelte";
-    import OverlayScrollbar from "#lib/components/ui/OverlayScrollbar.svelte";
     import Select from "#lib/components/ui/Select.svelte";
     import { cn } from "#lib/utils.js";
     import {
@@ -20,14 +21,15 @@
         type Updater,
     } from "@tanstack/svelte-table";
     import { createVirtualizer } from "@tanstack/svelte-virtual";
-    import { untrack } from "svelte";
+    import { untrack, type Component, type Snippet } from "svelte";
     import { get } from "svelte/store";
-    import TablerArrowDown from "~icons/tabler/arrow-down";
-    import TablerArrowUp from "~icons/tabler/arrow-up";
-    import TablerChevronDown from "~icons/tabler/chevron-down";
-    import TablerPencil from "~icons/tabler/pencil";
+    import SolarAltArrowDown from "~icons/solar/alt-arrow-down-linear";
+    import SolarArrowDown from "~icons/solar/arrow-down-linear";
+    import SolarArrowUp from "~icons/solar/arrow-up-linear";
+    import SolarInboxLine from "~icons/solar/inbox-line-bold-duotone";
+    import SolarInfoCircle from "~icons/solar/info-circle-bold-duotone";
+    import SolarPen from "~icons/solar/pen-bold-duotone";
     import { setPopupHost } from "../popupHost";
-    import { sidebarStore } from "../sidebar";
     import DateFilter from "./DateFilter.svelte";
     import { features, setKey, type Features, type TableColumn } from "./features";
     import NumberFilter from "./NumberFilter.svelte";
@@ -40,6 +42,8 @@
         rowHeight?: number;
         loading?: boolean;
         emptyText?: string;
+        emptyHint?: string;
+        emptyIcon?: Component;
         search?: string;
         searchText?: (row: T) => string;
         sorting?: SortingState;
@@ -50,6 +54,7 @@
         groupCompare?: (a: string, b: string) => number;
         rowClass?: (row: T) => string | false | null | undefined;
         onEndReached?: () => void;
+        footer?: Snippet;
         class?: string;
     }
 
@@ -60,6 +65,8 @@
         rowHeight = 56,
         loading = false,
         emptyText = "No rows to show",
+        emptyHint,
+        emptyIcon = SolarInboxLine,
         search = "",
         searchText,
         sorting = $bindable([]),
@@ -70,6 +77,7 @@
         groupCompare,
         rowClass,
         onEndReached,
+        footer,
         class: className = "",
     }: Props = $props();
 
@@ -151,19 +159,13 @@
         return [...groups.keys()].sort(groupCompare).flatMap((key) => groups.get(key)!);
     });
 
-    let groupMarks = $derived.by(() => {
+    let bands = $derived.by(() => {
         if (!groupBy) return null;
-        const marks: { band: boolean; divider: boolean }[] = [];
         let band = false;
-        let prev: string | null = null;
-        rows.forEach((row, i) => {
-            const key = groupBy(row.original);
-            const divider = i > 0 && key !== prev;
-            if (divider) band = !band;
-            marks.push({ band, divider });
-            prev = key;
+        return rows.map((row, i) => {
+            if (i > 0 && groupBy(row.original) !== groupBy(rows[i - 1].original)) band = !band;
+            return band;
         });
-        return marks;
     });
 
     export function getActiveFilterCount(): number {
@@ -182,7 +184,7 @@
         }
         const label = column.columnDef.meta?.filterLabel ?? ((v: string) => v || "(Blank)");
         return [...counts]
-            .map(([value, count]) => ({ value, label: label(value), count }))
+            .map(([value, count]) => ({ value, label: label(value), count, image: column.columnDef.meta?.filterImage?.(value) }))
             .sort((a, b) => (a.value === "" ? 1 : b.value === "" ? -1 : a.label.localeCompare(b.label)));
     }
 
@@ -203,7 +205,7 @@
     let viewWidth = $state(0);
     let fillWidth = $state(0);
     $effect(() => {
-        if (!sidebarStore.isOpen && viewWidth) fillWidth = viewWidth;
+        if (!sidePanel.isOpen && viewWidth) fillWidth = viewWidth;
     });
     let popupBoundary = $state<HTMLDivElement | null>(null);
     setPopupHost({ container: () => scrollEl, boundary: () => popupBoundary });
@@ -406,6 +408,7 @@
 {/snippet}
 
 <div class={cn("relative size-full", className)}>
+    <div class="absolute inset-x-0 top-0 bg-taupe-900" style:height="{HEADER_HEIGHT}px" aria-hidden="true"></div>
     <div
         bind:this={scrollEl}
         bind:clientWidth={viewWidth}
@@ -413,10 +416,11 @@
         role="grid"
         aria-rowcount={rows.length}
         onkeydown={onTableKeydown}
-        class="relative size-full overflow-auto border-t-2 border-stone-700/50 outline-none"
+        class="relative size-full overflow-auto outline-none [--bar-end:1rem]"
+        style:--bar-start="{HEADER_HEIGHT}px"
     >
         <table
-            class="table-fixed border-separate border-spacing-0 text-sm text-stone-200"
+            class="table-fixed border-separate border-spacing-0 text-sm text-taupe-200"
             style:width="{table.getTotalSize()}px"
             style:min-width={fillWidth ? `${fillWidth}px` : "100%"}
         >
@@ -431,34 +435,51 @@
                         {#each group.headers as header (header.id)}
                             {const column = $derived(header.column)}
                             {const sorted = $derived(column.getIsSorted())}
+                            {const note = $derived(column.columnDef.meta?.note)}
                             <th
                                 class={cn(
-                                    "sticky top-0 z-10 border-r border-b-2 border-stone-700/50 bg-stone-900 p-0 text-left font-semibold text-stone-200 last:border-r-0",
+                                    "group/head sticky top-0 z-10 bg-taupe-900 p-0 text-left text-xs font-medium text-taupe-300",
                                     column.columnDef.meta?.headerClass,
                                 )}
                                 style:height="{HEADER_HEIGHT}px"
                             >
                                 {#if !header.isPlaceholder}
                                     <div class="flex h-full items-center gap-1 px-3">
-                                        {#if column.getCanSort()}
-                                            <button
-                                                type="button"
-                                                class="flex min-w-0 flex-1 cursor-pointer items-center gap-1 text-left"
-                                                onclick={column.getToggleSortingHandler()}
-                                            >
-                                                <span class="truncate"><FlexRender {header} /></span>
-                                                {#if sorted === "asc"}
-                                                    <TablerArrowUp class="size-3.5 shrink-0 text-stone-400" />
-                                                {:else if sorted === "desc"}
-                                                    <TablerArrowDown class="size-3.5 shrink-0 text-stone-400" />
-                                                {/if}
-                                                {#if sorted && sorting.length > 1}
-                                                    <span class="text-xs text-stone-500">{column.getSortIndex() + 1}</span>
-                                                {/if}
-                                            </button>
-                                        {:else}
-                                            <div class="flex min-w-0 flex-1 items-center truncate"><FlexRender {header} /></div>
-                                        {/if}
+                                        <div class="relative flex min-w-0 flex-1 items-center">
+                                            {#if column.getCanSort()}
+                                                <button
+                                                    type="button"
+                                                    class={cn(
+                                                        "flex min-w-0 cursor-pointer items-center gap-1 rounded-lg text-left outline-none hover:text-taupe-50 focus-visible:ring-2 focus-visible:ring-taupe-400/70",
+                                                        note ? "after:absolute after:inset-0" : "flex-1",
+                                                    )}
+                                                    onclick={column.getToggleSortingHandler()}
+                                                >
+                                                    <span class="truncate"><FlexRender {header} /></span>
+                                                    {#if sorted === "asc"}
+                                                        <SolarArrowUp class="size-3.5 shrink-0 text-taupe-50" />
+                                                    {:else if sorted === "desc"}
+                                                        <SolarArrowDown class="size-3.5 shrink-0 text-taupe-50" />
+                                                    {/if}
+                                                    {#if sorted && sorting.length > 1}
+                                                        <span class="text-xs text-taupe-400">{column.getSortIndex() + 1}</span>
+                                                    {/if}
+                                                </button>
+                                            {:else}
+                                                <div class={cn("flex min-w-0 items-center truncate", !note && "flex-1")}><FlexRender {header} /></div>
+                                            {/if}
+                                            {#if note}
+                                                <button
+                                                    type="button"
+                                                    class="relative z-1 shrink-0 rounded-full p-1 text-taupe-400 outline-none hover:text-taupe-50 focus-visible:ring-2 focus-visible:ring-taupe-400/70"
+                                                    aria-label="About this column"
+                                                    data-tip={note}
+                                                    data-tip-tap
+                                                >
+                                                    <SolarInfoCircle class="size-4" />
+                                                </button>
+                                            {/if}
+                                        </div>
                                         {#if column.columnDef.meta?.filter === "number"}
                                             <NumberFilter column={column as Column<any, any, any>} />
                                         {:else if column.columnDef.meta?.filter === "date"}
@@ -471,8 +492,8 @@
                                         <!-- svelte-ignore a11y_no_static_element_interactions -->
                                         <div
                                             class={cn(
-                                                "absolute top-0 right-0 h-full w-1.5 cursor-col-resize touch-none transition-colors select-none hover:bg-stone-600",
-                                                column.getIsResizing() && "bg-stone-400",
+                                                "absolute inset-y-3 right-0 w-1 cursor-col-resize touch-none rounded-full bg-taupe-600 opacity-0 transition-opacity select-none group-hover/head:opacity-60 hover:opacity-100",
+                                                column.getIsResizing() && "bg-taupe-400 opacity-100",
                                             )}
                                             onmousedown={header.getResizeHandler()}
                                             ontouchstart={header.getResizeHandler()}
@@ -491,13 +512,12 @@
                 {/if}
                 {#each virtualItems as item (item.key)}
                     {const row = $derived(rows[item.index])}
-                    {const mark = $derived(groupMarks?.[item.index])}
                     {#if row}
                         <tr
                             class={cn(
-                                "group transition-colors hover:bg-stone-900",
-                                mark?.band && "bg-stone-700/16",
-                                row.getIsSelected() && "bg-stone-800 hover:bg-stone-800",
+                                "group transition-colors duration-150 hover:bg-taupe-900",
+                                bands?.[item.index] && "bg-taupe-900/50",
+                                row.getIsSelected() && "bg-emerald-500/15 hover:bg-emerald-500/20",
                                 rowClass?.(row.original),
                             )}
                             style:height="{rowHeight}px"
@@ -509,11 +529,11 @@
                                 <td
                                     data-cell="{row.id}:{cell.column.id}"
                                     class={cn(
-                                        "group/cell relative scroll-mt-12 truncate border-r border-b border-stone-700/50 px-2 last:border-r-0",
-                                        mark?.divider && "border-t-2 border-t-stone-600",
+                                        "group/cell relative scroll-mt-12 truncate border-b border-taupe-900 px-3",
                                         editable && "pr-7",
                                         editable && meta?.edit?.type === "select" && "cursor-pointer",
                                         cellEditing && "p-0",
+                                        isFocused(cell) && "outline-1 -outline-offset-1 outline-taupe-500",
                                         meta?.cellClass,
                                     )}
                                     onclick={(e) => onCellClick(e, cell)}
@@ -536,7 +556,7 @@
                                                     restoreFocus();
                                                 }}
                                                 class="h-full"
-                                                triggerClass="h-full rounded-none border-0 bg-stone-900 px-2 shadow-none ring-0"
+                                                triggerClass="h-full gap-2.5 rounded-none bg-transparent pr-0 pl-3 focus-within:ring-0 hover:bg-transparent [&>img]:size-7 [&>svg]:size-7 [&>svg]:text-taupe-600"
                                             />
                                         {:else}
                                             <input
@@ -546,23 +566,20 @@
                                                 bind:value={editing.value}
                                                 onkeydown={(e) => onEditorKeydown(e, cell)}
                                                 onblur={() => commitEdit(cell)}
-                                                class="size-full border-0 bg-stone-900 px-2 text-sm text-stone-50 shadow-none outline-none focus:border-0 focus:shadow-none focus:ring-0 focus:outline-none"
+                                                class="size-full border-0 bg-transparent px-3 text-sm text-taupe-50 shadow-none outline-none focus:border-0 focus:shadow-none focus:ring-0 focus:outline-none"
                                             />
                                         {/if}
                                     {:else}
                                         <FlexRender {cell} />
                                         {#if editable}
-                                            {const Hint = $derived(meta?.edit?.type === "select" ? TablerChevronDown : TablerPencil)}
+                                            {const Hint = $derived(meta?.edit?.type === "select" ? SolarAltArrowDown : SolarPen)}
                                             <Hint
                                                 class={cn(
-                                                    "pointer-events-none absolute top-1/2 right-2 size-3.5 -translate-y-1/2 text-stone-500 opacity-0 transition-opacity group-hover/cell:opacity-100",
+                                                    "pointer-events-none absolute top-1/2 right-2 size-3.5 -translate-y-1/2 text-taupe-500 opacity-0 transition-opacity group-hover/cell:opacity-100",
                                                     isFocused(cell) && "opacity-100",
                                                 )}
                                             />
                                         {/if}
-                                    {/if}
-                                    {#if isFocused(cell)}
-                                        <div class="pointer-events-none absolute inset-0 ring-2 ring-stone-500 ring-inset"></div>
                                     {/if}
                                 </td>
                             {/each}
@@ -576,7 +593,7 @@
                     {#each { length: 10 }, r (r)}
                         <tr aria-hidden="true" style:height="{rowHeight}px">
                             {#each allColumns as col, c (c)}
-                                <td class="border-r border-b border-stone-700/50 px-2 last:border-r-0">
+                                <td class="border-b border-taupe-900 px-3">
                                     {#if col.id === selectColumn.id}
                                         <div class="mx-auto size-4 skeleton rounded"></div>
                                     {:else}
@@ -591,10 +608,12 @@
         </table>
 
         {#if !loading && rows.length === 0}
-            <div class="absolute inset-x-0 py-10 text-center text-sm text-stone-400" style:top="{HEADER_HEIGHT}px">{emptyText}</div>
+            <div class="sticky left-0" style:width="{viewWidth}px"><EmptyState icon={emptyIcon} title={emptyText} text={emptyHint} /></div>
+        {/if}
+        {#if footer}
+            <div class="sticky left-0" style:width="{viewWidth}px">{@render footer()}</div>
         {/if}
     </div>
-    <OverlayScrollbar viewport={scrollEl} insetTop={HEADER_HEIGHT} />
     <div
         bind:this={popupBoundary}
         aria-hidden="true"

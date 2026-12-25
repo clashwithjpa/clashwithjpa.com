@@ -6,8 +6,8 @@
     import Select, { type Option } from "#lib/components/ui/Select.svelte";
     import { cn } from "#lib/utils.js";
     import type { Column } from "@tanstack/svelte-table";
-    import TablerFilter from "~icons/tabler/filter";
-    import TablerFilterFilled from "~icons/tabler/filter-filled";
+    import SolarFilterFilled from "~icons/solar/filter-bold";
+    import SolarFilter from "~icons/solar/filter-linear";
     import { clearPopupHost } from "../popupHost";
     import { localDay, type DateFilterOp, type DateFilterValue } from "./features";
 
@@ -26,10 +26,9 @@
     let open = $state(false);
     let current = $derived(column.getFilterValue() as DateFilterValue | undefined);
     let op = $state<string>("last");
-    // The date inputs bind arrays of Dates; the filter stores local YYYY-MM-DD days.
-    let a = $state<Date[] | null>(null);
-    let b = $state<Date[] | null>(null);
-    let days = $state<string | number>("");
+    let a = $state<Date | null>(null);
+    let b = $state<Date | null>(null);
+    let days = $state<number | null>(null);
     const today = new Date();
     const fromDay = (day: string) => {
         const [y, m, d] = day.split("-").map(Number);
@@ -40,18 +39,17 @@
     $effect.pre(() => {
         if (!open) return;
         op = current?.op ?? "last";
-        a = current?.a ? [fromDay(current.a)] : null;
-        b = current?.b ? [fromDay(current.b)] : null;
-        days = current?.days != null ? String(current.days) : "";
+        a = current?.a ? fromDay(current.a) : null;
+        b = current?.b ? fromDay(current.b) : null;
+        days = current?.days ?? null;
     });
 
     function apply() {
-        const n = Number(String(days).trim());
         column.setFilterValue({
             op: op as DateFilterOp,
-            a: a?.[0] ? localDay(a[0]) : null,
-            b: b?.[0] ? localDay(b[0]) : null,
-            days: Number.isFinite(n) && n > 0 ? n : null,
+            a: a ? localDay(a) : null,
+            b: b ? localDay(b) : null,
+            days: days && days > 0 ? days : null,
         } satisfies DateFilterValue);
         open = false;
     }
@@ -66,19 +64,13 @@
     }
 </script>
 
-<RawPopup bind:open placement="bottom-end" maxWidth="w-64" contentClass="p-3">
+<RawPopup bind:open placement="bottom-end" label="Filter column" class="rounded-xl hover:bg-taupe-800" maxWidth="w-64" contentClass="p-3">
     {#snippet trigger()}
-        <span
-            class={cn(
-                "grid size-6 place-items-center rounded-md transition-colors hover:bg-stone-700/50 hover:text-stone-50",
-                current ? "text-stone-50" : "text-stone-500",
-            )}
-            title="Filter"
-        >
+        <span class={cn("grid size-7 place-items-center transition-colors hover:text-taupe-50", current ? "text-sky-400" : "text-taupe-400")}>
             {#if current}
-                <TablerFilterFilled class="size-3.5" />
+                <SolarFilterFilled class="size-3.5" />
             {:else}
-                <TablerFilter class="size-3.5" />
+                <SolarFilter class="size-3.5" />
             {/if}
         </span>
     {/snippet}
@@ -88,7 +80,7 @@
         {#if op === "last"}
             <div class="flex items-center gap-2">
                 <Input type="number" placeholder="Days" min={1} bind:value={days} onkeydown={onKeydown} />
-                <span class="shrink-0 text-stone-400">days</span>
+                <span class="shrink-0 text-taupe-400">days</span>
             </div>
         {:else}
             <Input type="date" max={today} bind:value={a} />
@@ -98,7 +90,7 @@
         {/if}
         <div class="flex justify-end gap-2 pt-1">
             <Button variant="ghost" size="sm" onclick={clear}>Clear</Button>
-            <Button variant="base" size="sm" onclick={apply}>Apply</Button>
+            <Button variant="success" size="sm" onclick={apply}>Apply</Button>
         </div>
     </div>
 </RawPopup>

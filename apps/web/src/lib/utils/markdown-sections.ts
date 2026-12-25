@@ -72,7 +72,6 @@ export async function renderSections(markdown: string): Promise<{ intro: string;
     return parseSections(processedHtml);
 }
 
-// Reads a markdown link reference (`[label]: value`), which renders invisibly.
 export function extractMarkdownVar(markdown: string, label: string): string | null {
     const match = markdown.match(new RegExp(`^\\[${label}\\]:\\s*(\\S+)`, "im"));
     return match?.[1] ?? null;

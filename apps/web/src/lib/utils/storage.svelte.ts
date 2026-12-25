@@ -1,5 +1,7 @@
 const PREFIX = "jpa:";
 
+export const PANEL_WIDTH = { min: 360, default: 448 };
+
 interface Persisted<T> {
     get value(): T;
     set value(next: T);
@@ -33,10 +35,8 @@ function persisted<T>(key: string, fallback: T): Persisted<T> {
 }
 
 const snowfall = persisted<boolean>("snowfall", false);
-const sidebarSize = persisted<number>("sidebar-size", 88);
-export type IslandSide = "left" | "right";
-const islandSide = persisted<IslandSide>("island-side", "right");
-const islandEggs = persisted<boolean>("island-eggs", true);
+const navExpanded = persisted<boolean>("nav-expanded", true);
+const panelWidth = persisted<number>("details-width", PANEL_WIDTH.default);
 
 export const storage = {
     get snowfall(): boolean {
@@ -46,24 +46,17 @@ export const storage = {
         snowfall.value = value;
     },
 
-    get sidebarSize(): number {
-        return sidebarSize.value;
+    get navExpanded(): boolean {
+        return navExpanded.value;
     },
-    set sidebarSize(value: number) {
-        sidebarSize.value = value;
-    },
-
-    get islandSide(): IslandSide {
-        return islandSide.value;
-    },
-    set islandSide(value: IslandSide) {
-        islandSide.value = value;
+    set navExpanded(value: boolean) {
+        navExpanded.value = value;
     },
 
-    get islandEggs(): boolean {
-        return islandEggs.value;
+    get panelWidth(): number {
+        return panelWidth.value;
     },
-    set islandEggs(value: boolean) {
-        islandEggs.value = value;
+    set panelWidth(value: number) {
+        panelWidth.value = value;
     },
 };

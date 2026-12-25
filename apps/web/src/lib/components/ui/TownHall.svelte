@@ -14,7 +14,7 @@
 {#if failed}
     <div
         class={cn("@container grid size-full shrink-0 place-items-center rounded-md bg-black/40", className)}
-        title={level ? `Town Hall ${level}` : undefined}
+        data-tip={level ? `Town Hall ${level}` : undefined}
     >
         <span class="text-[30cqw] leading-none font-bold text-white/80">TH{level || "?"}</span>
     </div>

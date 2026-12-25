@@ -21,7 +21,6 @@ import {
 export type NumberFilterOp = "eq" | "ne" | "gt" | "gte" | "lt" | "lte" | "between" | "blank" | "notBlank";
 export type NumberFilterValue = { op: NumberFilterOp; a?: number | null; b?: number | null };
 export type DateFilterOp = "last" | "on" | "before" | "after" | "between";
-// a and b are local YYYY-MM-DD days.
 export type DateFilterValue = { op: DateFilterOp; a?: string | null; b?: string | null; days?: number | null };
 
 export type CellEditor<T> = {
@@ -32,8 +31,10 @@ export type CellEditor<T> = {
 };
 
 export type TableColumnMeta = {
+    note?: string;
     filter?: "number" | "set" | "date";
     filterLabel?: (value: string) => string;
+    filterImage?: (value: string) => string | null | undefined;
     edit?: CellEditor<any>;
     headerClass?: string;
     cellClass?: string;

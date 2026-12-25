@@ -21,13 +21,16 @@
         {} as Record<string, any>,
     );
 
-    export const themeOptions = Object.keys(themesMap).map((k) => ({
-        label: k
-            .replace(/([A-Z])/g, " $1")
-            .replace(/^./, (str) => str.toUpperCase())
-            .trim(),
-        value: k,
-    }));
+    export const themeOptions = [
+        { label: "Default", value: "" },
+        ...Object.keys(themesMap).map((k) => ({
+            label: k
+                .replace(/([A-Z])/g, " $1")
+                .replace(/^./, (str) => str.toUpperCase())
+                .trim(),
+            value: k,
+        })),
+    ];
 </script>
 
 <script lang="ts">
@@ -35,30 +38,40 @@
     import { carta } from "#lib/carta.js";
     import Button from "#lib/components/ui/Button.svelte";
     import ConfirmationDialog from "#lib/components/ui/ConfirmationDialog.svelte";
-    import OverlayScrollbar from "#lib/components/ui/OverlayScrollbar.svelte";
-    import ScrollArea from "#lib/components/ui/ScrollArea.svelte";
     import Select from "#lib/components/ui/Select.svelte";
     import Spinner from "#lib/components/ui/Spinner.svelte";
+    import Tabs from "#lib/components/ui/Tabs.svelte";
+    import { TONE_TEXT } from "#lib/components/ui/tones.js";
     import { toast } from "#lib/toast.js";
+    import { compact } from "#lib/utils/viewport.svelte.js";
     import { PUBLIC_SERVER_URL } from "$app/env/public";
     import { beforeNavigate, goto } from "$app/navigation";
+    import { FileUpload } from "@ark-ui/svelte/file-upload";
     import { Splitter } from "@ark-ui/svelte/splitter";
-    import { Tabs } from "@ark-ui/svelte/tabs";
     import { acceptCompletion, type CompletionContext, type CompletionResult } from "@codemirror/autocomplete";
     import { indentLess, indentMore } from "@codemirror/commands";
     import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
     import { indentUnit } from "@codemirror/language";
-    import { Compartment, EditorState } from "@codemirror/state";
+    import { Compartment, EditorSelection, EditorState, Prec, type Extension } from "@codemirror/state";
     import { highlightTrailingWhitespace, keymap, lineNumbers } from "@codemirror/view";
     import { PreRendered } from "carta-md";
     import { basicSetup, EditorView } from "codemirror";
     import emojilib from "emojilib";
     import * as prettierPluginMarkdown from "prettier/plugins/markdown";
     import * as prettier from "prettier/standalone";
-    import { onMount, untrack } from "svelte";
-    import TablerDeviceFloppy from "~icons/tabler/device-floppy";
-    import TablerUpload from "~icons/tabler/upload";
-    import Toolbar from "../Toolbar.svelte";
+    import { onMount, untrack, type Component, type ComponentProps } from "svelte";
+    import SolarSection from "~icons/solar/add-square-linear";
+    import SolarDiskette from "~icons/solar/diskette-bold-duotone";
+    import SolarEye from "~icons/solar/eye-bold-duotone";
+    import SolarGalleryAdd from "~icons/solar/gallery-plus-linear";
+    import SolarLink from "~icons/solar/link-linear";
+    import SolarNumbered from "~icons/solar/list-ordered-linear";
+    import SolarList from "~icons/solar/list-unordered-linear";
+    import SolarPen2 from "~icons/solar/pen-2-bold-duotone";
+    import SolarQuote from "~icons/solar/quote-linear";
+    import SolarTextBold from "~icons/solar/text-bold-linear";
+    import SolarHeading from "~icons/solar/text-heading-linear";
+    import SolarTextItalic from "~icons/solar/text-italic-linear";
 
     const emojiCompletions = Object.entries(emojilib).flatMap(([emoji, aliases]) =>
         aliases.map((alias) => ({
@@ -82,9 +95,23 @@
         };
     }
 
-    let { value = $bindable(""), isMobile = false, onSave }: { value?: string; isMobile?: boolean; onSave?: () => Promise<void> | void } = $props();
+    let {
+        title,
+        value,
+        onSave,
+    }: {
+        title: string;
+        value: string;
+        onSave: (markdown: string) => Promise<boolean>;
+    } = $props();
 
-    let hasChanges = $state(false);
+    // The editor only knows \n, so CRLF would count as an edit.
+    let doc = $state(untrack(() => value.replace(/\r\n?/g, "\n")));
+    let savedDoc = $state(untrack(() => doc));
+    const hasChanges = $derived(doc !== savedDoc);
+    let pane = $state<"write" | "preview">("write");
+    let uploading = $state(0);
+
     let pendingNavigation = $state<string | null>(null);
     let allowNavigation = $state(false);
     let showConfirmDialog = $state(false);
@@ -120,26 +147,36 @@
 
     let editorRef: HTMLDivElement;
     let editor: EditorView;
-    let editorScroller = $state<HTMLElement | null>(null);
-    let previewViewport = $state<HTMLDivElement | null>(null);
     let previewHtml = $state("");
 
     const themeCompartment = new Compartment();
 
-    let currentTheme = $state("vscodeDark");
+    let currentTheme = $state("");
+
+    const siteTheme: Extension = [
+        Prec.highest(
+            EditorView.theme({
+                "&": { backgroundColor: "transparent" },
+                ".cm-gutters": { backgroundColor: "transparent", border: "none" },
+                ".cm-activeLine, .cm-activeLineGutter": { backgroundColor: "color-mix(in oklab, var(--color-taupe-800) 60%, transparent)" },
+            }),
+        ),
+        themesMap["vscodeDark"],
+    ];
+    const themeExtension = (name: string): Extension => themesMap[name] ?? siteTheme;
 
     async function updatePreview(doc: string) {
         previewHtml = await carta.render(doc);
     }
 
     $effect(() => {
-        updatePreview(value);
+        updatePreview(doc);
     });
 
     $effect(() => {
         if (editor) {
             editor.dispatch({
-                effects: themeCompartment.reconfigure(themesMap[currentTheme] || themesMap["vscodeDark"]),
+                effects: themeCompartment.reconfigure(themeExtension(currentTheme)),
             });
         }
     });
@@ -182,7 +219,7 @@
 
     function createEditorState() {
         return EditorState.create({
-            doc: value,
+            doc,
             extensions: [
                 basicSetup,
                 markdown(),
@@ -208,12 +245,12 @@
                         key: "Mod-s",
                         preventDefault: true,
                         run: () => {
-                            handleSave();
+                            void handleSave();
                             return true;
                         },
                     },
                 ]),
-                themeCompartment.of(themesMap[currentTheme] || themesMap["vscodeDark"]),
+                themeCompartment.of(themeExtension(currentTheme)),
                 EditorView.domEventHandlers({
                     drop: (event, view) => {
                         const files = event.dataTransfer?.files;
@@ -225,7 +262,7 @@
                                     let posRaw = view.posAtCoords({ x: event.clientX, y: event.clientY });
                                     const posToUse = posRaw !== null ? (typeof posRaw === "number" ? posRaw : (posRaw as any).pos) : null;
                                     const pos = posToUse ?? view.state.selection.main.head;
-                                    handleImageFile(files[i], view, pos);
+                                    handleImageFile(files[i], pos);
                                     handled = true;
                                 }
                             }
@@ -242,8 +279,7 @@
                                     const file = items[i].getAsFile();
                                     if (file) {
                                         event.preventDefault();
-                                        const pos = view.state.selection.main.head;
-                                        handleImageFile(file, view, pos);
+                                        handleImageFile(file, view.state.selection.main.head);
                                         handled = true;
                                     }
                                 }
@@ -255,8 +291,7 @@
                 }),
                 EditorView.updateListener.of((update) => {
                     if (update.docChanged) {
-                        value = update.state.doc.toString();
-                        hasChanges = true;
+                        doc = update.state.doc.toString();
                     }
                 }),
             ],
@@ -270,13 +305,12 @@
             editorRef = node;
 
             editor = new EditorView({
-                // Attachments re-run when state they read changes, so tracking `value` here would rebuild the editor on every keystroke.
+                // Tracking `doc` here would rebuild the editor on every keystroke.
                 state: untrack(createEditorState),
                 parent: editorRef,
             });
 
             const scroller = editor.scrollDOM;
-            editorScroller = scroller;
             const onScroll = () => {
                 if (previewScroller) syncScroll(scroller, previewScroller, "editor");
             };
@@ -287,27 +321,84 @@
             detachScroll?.();
             editor?.destroy();
             editorRef = undefined as any;
-            editorScroller = null;
         };
     }
 
     let isSaving = $state(false);
-    let selectOpen = $state(false);
-    let fileInputRef: HTMLInputElement;
 
-    function handleManualUploadClick() {
-        fileInputRef?.click();
+    function wrap(mark: string) {
+        const size = mark.length;
+        editor.dispatch(
+            editor.state.changeByRange((range) => {
+                const { state } = editor;
+                if (state.sliceDoc(range.from - size, range.from) === mark && state.sliceDoc(range.to, range.to + size) === mark) {
+                    return {
+                        changes: [
+                            { from: range.from - size, to: range.from },
+                            { from: range.to, to: range.to + size },
+                        ],
+                        range: EditorSelection.range(range.from - size, range.to - size),
+                    };
+                }
+                return {
+                    changes: [
+                        { from: range.from, insert: mark },
+                        { from: range.to, insert: mark },
+                    ],
+                    range: EditorSelection.range(range.from + size, range.to + size),
+                };
+            }),
+        );
     }
 
-    function handleFileInputChange(event: Event) {
-        const target = event.target as HTMLInputElement;
-        if (target.files && target.files.length > 0 && editor) {
-            handleImageFile(target.files[0], editor);
-            target.value = "";
-        }
+    function prefixLines(prefix: string) {
+        const { state } = editor;
+        const { from, to } = state.selection.main;
+        const lines = [];
+        for (let n = state.doc.lineAt(from).number; n <= state.doc.lineAt(to).number; n++) lines.push(state.doc.line(n));
+        const remove = lines.every((line) => line.text.startsWith(prefix));
+        editor.dispatch({
+            changes: lines.map((line) => (remove ? { from: line.from, to: line.from + prefix.length } : { from: line.from, insert: prefix })),
+        });
+    }
+
+    function insertLink() {
+        const { from, to } = editor.state.selection.main;
+        const text = editor.state.sliceDoc(from, to) || "text";
+        const url = from + text.length + 3;
+        editor.dispatch({ changes: { from, to, insert: `[${text}](https://)` }, selection: { anchor: url, head: url + 8 } });
+    }
+
+    function insertSection() {
+        const { state } = editor;
+        const at = state.doc.lineAt(state.selection.main.to).to;
+        const before = state.sliceDoc(0, at).trimEnd() ? "\n\n---\n\n## " : "## ";
+        const name = "New section";
+        editor.dispatch({
+            changes: { from: at, insert: `${before}${name}\n\n` },
+            selection: { anchor: at + before.length, head: at + before.length + name.length },
+            scrollIntoView: true,
+        });
+    }
+
+    const formats: { label: string; icon: Component; run: () => void }[] = [
+        { label: "Bold", icon: SolarTextBold, run: () => wrap("**") },
+        { label: "Italic", icon: SolarTextItalic, run: () => wrap("_") },
+        { label: "Heading", icon: SolarHeading, run: () => prefixLines("### ") },
+        { label: "Link", icon: SolarLink, run: insertLink },
+        { label: "Quote", icon: SolarQuote, run: () => prefixLines("> ") },
+        { label: "Bullet list", icon: SolarList, run: () => prefixLines("- ") },
+        { label: "Numbered list", icon: SolarNumbered, run: () => prefixLines("1. ") },
+    ];
+
+    function format(run: () => void) {
+        if (!editor || isSaving) return;
+        run();
+        editor.focus();
     }
 
     async function handleSave() {
+        if (isSaving || uploading) return;
         isSaving = true;
         try {
             if (editor) {
@@ -334,10 +425,8 @@
                 }
             }
 
-            if (onSave) {
-                await onSave();
-            }
-            hasChanges = false;
+            const text = doc;
+            if (await onSave(text)) savedDoc = text;
         } finally {
             isSaving = false;
         }
@@ -365,140 +454,161 @@
         }
     }
 
-    function handleImageFile(file: File, view: EditorView, insertAt?: number) {
-        if (!file.type.startsWith("image/")) return false;
+    const IMAGE_TYPES = ["image/png", "image/jpeg", "image/gif", "image/webp"];
+    const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+    let uploads = 0;
 
-        const pos = insertAt ?? view.state.selection.main.head;
-        const uploadPlaceholder = `\n![Uploading ${file.name}...]()\n`;
+    function handleImageFile(file: File, insertAt?: number) {
+        if (!IMAGE_TYPES.includes(file.type)) {
+            toast.error(`${file.name} can't be added`, { description: "Use a PNG, JPEG, GIF or WebP image." });
+            return;
+        }
+        if (file.size > MAX_IMAGE_BYTES) {
+            toast.error(`${file.name} is too large`, { description: "Images can be up to 5 MB." });
+            return;
+        }
 
-        view.dispatch({
-            changes: { from: pos, insert: uploadPlaceholder },
-            selection: { anchor: pos + uploadPlaceholder.length },
-        });
+        const pos = insertAt ?? editor.state.selection.main.head;
+        const placeholder = `\n![Uploading ${file.name} (${++uploads})]()\n`;
+        editor.dispatch({ changes: { from: pos, insert: placeholder }, selection: { anchor: pos + placeholder.length } });
 
+        // Crossing the phone breakpoint builds a new `editor`.
+        const replacePlaceholder = (insert: string) => {
+            const from = editor.state.doc.toString().indexOf(placeholder);
+            if (from !== -1) editor.dispatch({ changes: { from, to: from + placeholder.length, insert } });
+        };
+
+        uploading++;
         uploadImage(file)
-            .then((url) => {
-                const docText = view.state.doc.toString();
-                const placeholderIndex = docText.indexOf(uploadPlaceholder);
-
-                if (placeholderIndex !== -1) {
-                    const imageMarkdown = `\n![${file.name}](${url})\n`;
-                    view.dispatch({
-                        changes: {
-                            from: placeholderIndex,
-                            to: placeholderIndex + uploadPlaceholder.length,
-                            insert: imageMarkdown,
-                        },
-                    });
-                }
-            })
-            .catch(() => {
-                const docText = view.state.doc.toString();
-                const placeholderIndex = docText.indexOf(uploadPlaceholder);
-
-                if (placeholderIndex !== -1) {
-                    view.dispatch({
-                        changes: {
-                            from: placeholderIndex,
-                            to: placeholderIndex + uploadPlaceholder.length,
-                            insert: "",
-                        },
-                    });
-                }
-                toast.error(`Failed to upload ${file.name}`);
-            });
-
-        return true;
+            .then(
+                (url) => replacePlaceholder(`\n![${file.name}](${url})\n`),
+                () => {
+                    replacePlaceholder("");
+                    toast.error(`Failed to upload ${file.name}`);
+                },
+            )
+            .finally(() => uploading--);
     }
 </script>
 
-<div class="relative flex size-full flex-col overflow-hidden">
-    {#if isMobile}
-        <Tabs.Root defaultValue="editor" class="flex size-full flex-col">
-            <Tabs.List class="flex w-full bg-stone-900">
-                <Tabs.Trigger
-                    value="editor"
-                    class="flex-1 cursor-pointer py-2 text-stone-200 transition-colors duration-200 data-selected:bg-stone-800 data-selected:text-stone-50"
-                >
-                    Editor
-                </Tabs.Trigger>
-                <Tabs.Trigger
-                    value="preview"
-                    class="flex-1 cursor-pointer py-2 text-stone-200 transition-colors duration-200 data-selected:bg-stone-800 data-selected:text-stone-50"
-                >
-                    Preview
-                </Tabs.Trigger>
-            </Tabs.List>
-            <Tabs.Content value="editor" class="relative w-full flex-1 overflow-hidden">
-                <div {@attach attachEditor} class="size-full"></div>
-                <OverlayScrollbar viewport={editorScroller} />
-            </Tabs.Content>
-            <Tabs.Content value="preview" class="min-h-0 flex-1 bg-stone-950">
-                <ScrollArea wrapperClass="size-full" class="size-full p-4">
-                    <div class="typography rules max-w-none!">
-                        <PreRendered html={previewHtml} />
-                    </div>
-                </ScrollArea>
-            </Tabs.Content>
-        </Tabs.Root>
-    {:else}
-        <Splitter.Root panels={[{ id: "editor" }, { id: "preview" }]} defaultSize={[50, 50]} class="flex size-full">
-            <Splitter.Panel id="editor" class="relative flex size-full overflow-hidden bg-stone-950">
-                <div {@attach attachEditor} class="size-full"></div>
-                <OverlayScrollbar viewport={editorScroller} />
-            </Splitter.Panel>
+{#snippet writePane()}
+    <div {@attach attachEditor} class="size-full"></div>
+{/snippet}
 
+{#snippet previewPane()}
+    <div class="typography rules max-w-none!">
+        <PreRendered html={previewHtml} />
+    </div>
+{/snippet}
+
+<div class="flex size-full flex-col gap-3 overflow-hidden p-3 lg:p-4">
+    <header class="flex items-center justify-between gap-3 px-1">
+        <div class="min-w-0">
+            <h1 class="truncate text-2xl font-semibold tracking-tight">{title}</h1>
+            <p class="text-sm {hasChanges ? TONE_TEXT.amber : 'text-taupe-400'}" aria-live="polite">
+                {uploading ? "Uploading image" : hasChanges ? "Unsaved changes" : "All changes saved"}
+            </p>
+        </div>
+        <Button variant="success" disabled={isSaving || !hasChanges || uploading > 0} onclick={handleSave}>
+            {#if isSaving}<Spinner class="size-4.5" />{:else}<SolarDiskette class="size-4.5" />{/if}Save
+        </Button>
+    </header>
+
+    {#if compact.current}
+        <Tabs
+            bind:value={pane}
+            label="Write or preview"
+            options={[
+                { key: "write", label: "Write", icon: SolarPen2 },
+                { key: "preview", label: "Preview", icon: SolarEye },
+            ]}
+        />
+    {/if}
+
+    {#if !compact.current || pane === "write"}
+        <div
+            role="toolbar"
+            aria-label="Formatting"
+            class="flex shrink-0 scrollbar-none items-center gap-1 overflow-x-auto overscroll-x-contain rounded-2xl bg-taupe-900 p-1"
+        >
+            {#each formats as { label, icon: FormatIcon, run } (label)}
+                <Button size="icon" variant="ghost" tooltip={label} tooltipPlacement="bottom" onclick={() => format(run)}><FormatIcon /></Button>
+            {/each}
+            <FileUpload.Root
+                class="contents"
+                accept={IMAGE_TYPES}
+                maxFileSize={MAX_IMAGE_BYTES}
+                acceptedFiles={[]}
+                onFileAccept={({ files }) => files.forEach((file) => handleImageFile(file))}
+                onFileReject={({ files }) => files.forEach(({ file }) => handleImageFile(file))}
+            >
+                <FileUpload.Trigger>
+                    {#snippet asChild(props)}
+                        <Button
+                            {...props() as Omit<ComponentProps<typeof Button>, "children">}
+                            size="icon"
+                            variant="ghost"
+                            tooltip="Image"
+                            tooltipPlacement="bottom"
+                        >
+                            <SolarGalleryAdd />
+                        </Button>
+                    {/snippet}
+                </FileUpload.Trigger>
+                <FileUpload.HiddenInput />
+            </FileUpload.Root>
+            <Button size="sm" variant="ghost" onclick={() => format(insertSection)}><SolarSection class="size-4.5" />Section</Button>
+            <Select
+                options={themeOptions}
+                bind:value={currentTheme}
+                aria-label="Editor theme"
+                class="ml-auto w-40 shrink-0"
+                triggerClass="h-9 rounded-xl"
+            />
+        </div>
+    {/if}
+
+    {#if compact.current}
+        <div class={["relative min-h-0 flex-1 overflow-hidden rounded-3xl bg-taupe-900", pane !== "write" && "hidden"]}>{@render writePane()}</div>
+        {#if pane === "preview"}
+            <div class="min-h-0 flex-1 overflow-y-auto rounded-3xl bg-taupe-900 p-4 [--bar-end:1rem] [--bar-start:1rem]">{@render previewPane()}</div>
+        {/if}
+    {:else}
+        <Splitter.Root
+            panels={[
+                { id: "editor", minSize: 25 },
+                { id: "preview", minSize: 25 },
+            ]}
+            defaultSize={[50, 50]}
+            class="flex min-h-0 flex-1"
+        >
+            <Splitter.Panel id="editor" class="relative overflow-hidden rounded-3xl bg-taupe-900">{@render writePane()}</Splitter.Panel>
             <Splitter.ResizeTrigger
                 id="editor:preview"
-                class="group flex w-1.5 cursor-col-resize items-center justify-center bg-stone-900 transition-colors duration-200 hover:bg-stone-800"
+                aria-label="Resize the editor"
+                class="group flex w-3 cursor-col-resize items-center justify-center outline-none"
             >
-                <div class="h-10 w-1 rounded-full bg-stone-800 transition-colors duration-200 group-hover:bg-stone-400"></div>
+                <div
+                    class="h-10 w-1 rounded-full bg-taupe-700 transition-colors duration-200 group-hover:bg-taupe-400 group-focus-visible:bg-taupe-400"
+                ></div>
             </Splitter.ResizeTrigger>
-
-            <Splitter.Panel id="preview" class="relative flex size-full overflow-hidden bg-stone-950">
-                <div {@attach attachPreviewScroll} bind:this={previewViewport} class="size-full overflow-y-auto p-4">
-                    <div class="typography rules max-w-none!">
-                        <PreRendered html={previewHtml} />
-                    </div>
+            <Splitter.Panel id="preview" class="relative overflow-hidden rounded-3xl bg-taupe-900">
+                <div {@attach attachPreviewScroll} class="size-full overflow-y-auto p-5 [--bar-end:1rem] [--bar-start:1rem]">
+                    {@render previewPane()}
                 </div>
-                <OverlayScrollbar viewport={previewViewport} />
             </Splitter.Panel>
         </Splitter.Root>
     {/if}
-
-    <Toolbar onDragStart={() => (selectOpen = false)}>
-        <input type="file" accept="image/*" class="hidden" bind:this={fileInputRef} onchange={handleFileInputChange} />
-        <Select options={themeOptions} bind:value={currentTheme} bind:open={selectOpen} placeholder="Select theme" class="w-52 shrink-0" />
-        <Button onclick={handleManualUploadClick} class="shrink-0" disabled={isSaving} tooltip="Upload Image" tooltipPlacement="top">
-            <TablerUpload class="size-5" />
-        </Button>
-        <Button
-            variant={hasChanges ? "waiting" : "success"}
-            onclick={handleSave}
-            class="shrink-0"
-            disabled={isSaving}
-            tooltip="Save Changes"
-            tooltipPlacement="top"
-        >
-            {#if isSaving}
-                <Spinner class="size-5" />
-            {:else}
-                <TablerDeviceFloppy class="size-5" />
-            {/if}
-        </Button>
-    </Toolbar>
-
-    <ConfirmationDialog
-        bind:open={showConfirmDialog}
-        title="Unsaved Changes"
-        description="You have unsaved changes. Do you want to leave without saving?"
-        confirmText="Leave"
-        cancelText="Cancel"
-        onConfirm={proceedNavigation}
-    >
-        <span class="hidden"></span>
-    </ConfirmationDialog>
 </div>
+
+<ConfirmationDialog
+    bind:open={showConfirmDialog}
+    title="Leave without saving?"
+    description="Your changes to this page will be lost."
+    confirmText="Leave"
+    tone="danger"
+    onConfirm={proceedNavigation}
+/>
 
 <style>
     :global(.cm-content) {
@@ -510,6 +620,7 @@
     }
 
     :global(.cm-editor) {
+        outline: none !important;
         height: 100%;
         width: 100%;
     }
@@ -525,7 +636,7 @@
 
     :global(.cm-trailingSpace) {
         background-color: transparent !important;
-        background-image: radial-gradient(circle at center, #78716c 1.5px, transparent 1.5px) !important;
+        background-image: radial-gradient(circle at center, var(--color-taupe-500) 1.5px, transparent 1.5px) !important;
         background-size: 1ch 100% !important;
         background-repeat: repeat-x !important;
     }

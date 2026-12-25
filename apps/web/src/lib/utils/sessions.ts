@@ -7,10 +7,10 @@ import LogosEdge from "~icons/logos/microsoft-edge";
 import LogosOpera from "~icons/logos/opera";
 import LogosSafari from "~icons/logos/safari";
 import LogosVivaldiIcon from "~icons/logos/vivaldi-icon";
-import TablerBrowser from "~icons/tabler/browser";
-import TablerDeviceDesktop from "~icons/tabler/device-desktop";
-import TablerDeviceMobile from "~icons/tabler/device-mobile";
-import TablerDeviceTablet from "~icons/tabler/device-tablet";
+import SolarMonitor from "~icons/solar/monitor-bold-duotone";
+import SolarSmartphone from "~icons/solar/smartphone-bold-duotone";
+import SolarTablet from "~icons/solar/tablet-bold-duotone";
+import SolarWindowFrame from "~icons/solar/window-frame-bold-duotone";
 
 export interface SessionRow {
     id: string;
@@ -37,15 +37,11 @@ export function describeClient(userAgent: string | null | undefined) {
     const { browser, os, device } = new UAParser(userAgent ?? "").getResult();
     const name = browser.name?.replace(/^Mobile /, "") ?? "Unknown Browser";
     const [deviceName, DeviceIcon] =
-        device.type === "mobile"
-            ? ["Mobile", TablerDeviceMobile]
-            : device.type === "tablet"
-              ? ["Tablet", TablerDeviceTablet]
-              : ["Desktop", TablerDeviceDesktop];
+        device.type === "mobile" ? ["Mobile", SolarSmartphone] : device.type === "tablet" ? ["Tablet", SolarTablet] : ["Desktop", SolarMonitor];
     return {
         os: os.name ?? "Unknown OS",
         browser: name,
-        BrowserIcon: BROWSER_ICONS.find(([match]) => name.toLowerCase().includes(match))?.[1] ?? TablerBrowser,
+        BrowserIcon: BROWSER_ICONS.find(([match]) => name.toLowerCase().includes(match))?.[1] ?? SolarWindowFrame,
         device: deviceName as string,
         DeviceIcon: DeviceIcon as Component,
     };
