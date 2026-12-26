@@ -64,8 +64,6 @@
         "formsnap": "^2.1.0",
         "oxlint": "catalog:",
         "prettier": "^3.10.3",
-        "satori": "^0.67.0",
-        "sharp": "^0.35.6",
         "shiki": "^4.6.1",
         "svelte": "^5.61.1",
         "svelte-check": "^4.8.1",

@@ -4,9 +4,10 @@
         container,
         hexToAccentColor,
         linkButton,
-        mediaGallery,
+        section,
         serializeComponentEmbed,
         textDisplay,
+        thumbnail,
         type ComponentEmbedPayload,
         type Container,
         type LinkButton,
@@ -17,31 +18,21 @@
     interface Props {
         title?: string;
         description?: string;
-        image?: string;
-        imageAlt?: string;
         buttons?: { label: string; url: string; emoji?: string }[];
         extraButtons?: boolean;
         noindex?: boolean;
         embed?: Container;
     }
-    let {
-        title = "",
-        description = "",
-        image = "/og.jpg",
-        imageAlt = "Clash With JPA key art: the JPA crest over a Clash of Clans battle under a blood moon",
-        buttons = [],
-        extraButtons = true,
-        noindex = false,
-        embed,
-    }: Props = $props();
+    let { title = "", description = "", buttons = [], extraButtons = true, noindex = false, embed }: Props = $props();
 
     const SITE = "Clash With JPA";
-    const ACCENT = "#E68E2E";
+    const ACCENT = "#26C2D5";
+    const LOGO_ALT = "JPA crest";
 
     const origin = $derived(page.url.origin);
     const canonical = $derived(`${origin}${page.url.pathname === "/" ? "/" : page.url.pathname.replace(/\/$/, "")}`);
     const fullTitle = $derived(title ? `${title} | ${SITE}` : `${SITE} | FWA Clans`);
-    const absoluteImage = $derived(image.startsWith("http") ? image : `${origin}${image}`);
+    const logo = $derived(`${origin}/logo.webp`);
     const hidden = $derived(noindex || page.status >= 400 || !!page.route.id?.startsWith("/(auth)") || !!page.route.id?.startsWith("/auth"));
 
     let cardButtons = $derived.by((): LinkButton[] => {
@@ -58,8 +49,7 @@
     let card = $derived.by((): Container =>
         container(
             [
-                mediaGallery([{ media: { url: absoluteImage }, description: imageAlt }]),
-                textDisplay(`## [${title || SITE}](${canonical})\n${description}`),
+                section([textDisplay(`## [${title || SITE}](${canonical})\n${description}`)], thumbnail(logo, LOGO_ALT)),
                 ...(cardButtons.length ? [actionRow(cardButtons)] : []),
             ],
             hexToAccentColor(ACCENT),
@@ -78,7 +68,7 @@
                     name: SITE,
                     alternateName: "JPA",
                     url: `${origin}/`,
-                    logo: `${origin}/logo.webp`,
+                    logo,
                     ...(LINKS.discord ? { sameAs: [LINKS.discord] } : {}),
                 },
                 {
@@ -97,7 +87,7 @@
                     description,
                     inLanguage: "en",
                     isPartOf: { "@id": `${origin}/#website` },
-                    primaryImageOfPage: { "@type": "ImageObject", url: absoluteImage },
+                    primaryImageOfPage: { "@type": "ImageObject", url: logo },
                     ...(title
                         ? {
                               breadcrumb: {
@@ -133,19 +123,17 @@
     <meta property="og:url" content={canonical} />
     <meta property="og:title" content={title || SITE} />
     <meta property="og:description" content={description} />
-    <meta property="og:image" content={absoluteImage} />
-    {#if image === "/og.jpg"}
-        <meta property="og:image:type" content="image/jpeg" />
-        <meta property="og:image:width" content="1200" />
-        <meta property="og:image:height" content="630" />
-    {/if}
-    <meta property="og:image:alt" content={imageAlt} />
+    <meta property="og:image" content={logo} />
+    <meta property="og:image:type" content="image/webp" />
+    <meta property="og:image:width" content="348" />
+    <meta property="og:image:height" content="348" />
+    <meta property="og:image:alt" content={LOGO_ALT} />
 
-    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:card" content="summary" />
     <meta name="twitter:title" content={title || SITE} />
     <meta name="twitter:description" content={description} />
-    <meta name="twitter:image" content={absoluteImage} />
-    <meta name="twitter:image:alt" content={imageAlt} />
+    <meta name="twitter:image" content={logo} />
+    <meta name="twitter:image:alt" content={LOGO_ALT} />
 
     {#if !hidden}
         <!-- Built from our own strings, with < escaped. -->
