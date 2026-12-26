@@ -77,7 +77,7 @@
                 {problem?.text ?? "You can close this window and head back."}
             </p>
             {#if error && !known}
-                <p class="rounded-lg px-3 py-1.5 font-mono text-xs break-all text-parchment/60 coc-slot">{error}</p>
+                <p class="rounded-lg px-3 py-1.5 font-mono text-xs wrap-anywhere text-parchment/60 coc-slot">{error}</p>
             {/if}
             <div class="flex gap-2">
                 <CocBtn variant="orange" size="sm" onclick={close}>Close</CocBtn>

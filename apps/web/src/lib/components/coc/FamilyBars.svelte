@@ -22,7 +22,7 @@
     y={isRoster ? "label" : "value"}
     xDomain={isRoster ? [0, 50] : undefined}
     padding={isRoster ? { top: 8, left: 96, right: 48, bottom: 24 } : { top: 28, left: 36, bottom: 24 }}
-    series={[{ key: "value", label: isRoster ? "Members" : "Players" }]}
+    series={[{ key: "value", label: isRoster ? "Members" : "Players", color: gradient[1] }]}
     labels={{
         placement: "outside",
         format: (v: number) => (isRoster ? `${v}/50` : `${v}`),
@@ -31,7 +31,7 @@
     props={{
         xAxis: { tickLabelProps: { class: axisText } },
         yAxis: { tickLabelProps: { class: axisText } },
-        tooltip: { item: { format: (v: number) => (isRoster ? `${v} of 50 seats` : `${v} players`) } },
+        tooltip: { item: { format: (v: number) => (isRoster ? `${v} of 50 seats` : `${v}`) } },
     }}
     style="--color-surface-content: rgba(246, 223, 186, 0.25)"
 >

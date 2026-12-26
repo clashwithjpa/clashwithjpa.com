@@ -67,7 +67,11 @@
 {#if chart}
     <figure class="flex flex-col gap-2">
         <figcaption class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 font-coc text-xs text-parchment/70">
-            <span class="font-bold tracking-wider uppercase">Star race</span>
+            {#if hoverT === null}
+                <span class="font-bold tracking-wider uppercase">Star race</span>
+            {:else}
+                <span class="font-bold text-white">{formatDateTime(new Date(hoverT).toISOString())}</span>
+            {/if}
             <span class="flex flex-wrap items-center gap-3">
                 {#each chart.series as s (s.side)}
                     <span class="flex items-center gap-1.5">
@@ -83,6 +87,7 @@
                             />
                         </svg>
                         <span class="max-w-32 truncate">{names[s.side]}</span>
+                        <span class="font-bold text-white tabular-nums">{hoverT === null ? s.total : valueAt(s.points, hoverT)}★</span>
                     </span>
                 {/each}
             </span>
@@ -145,23 +150,6 @@
                         {/each}
                     {/if}
                 </svg>
-
-                {#if hoverT !== null}
-                    {const left = $derived(Math.min(Math.max(x(hoverT), 70), width - 70))}
-                    <div
-                        class="pointer-events-none absolute top-1 z-10 flex -translate-x-1/2 flex-col gap-0.5 rounded-lg border border-black bg-[#1d0f06]/95 px-2.5 py-1.5 font-coc text-xs whitespace-nowrap text-parchment shadow-lg"
-                        style="left: {left}px"
-                    >
-                        <span class="text-parchment/60">{formatDateTime(new Date(hoverT).toISOString())}</span>
-                        {#each chart.series as s (s.side)}
-                            <span class="flex items-center gap-1.5">
-                                <span class="size-2 rounded-full" style="background: {SIDE_COLOR[s.side]}"></span>
-                                <span class="max-w-28 truncate">{names[s.side]}</span>
-                                <span class="ml-auto pl-2 font-bold text-white tabular-nums">{valueAt(s.points, hoverT)}★</span>
-                            </span>
-                        {/each}
-                    </div>
-                {/if}
             {:else}
                 <div style="height: {H}px"></div>
             {/if}

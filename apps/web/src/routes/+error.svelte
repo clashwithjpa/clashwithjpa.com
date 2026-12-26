@@ -1,6 +1,6 @@
 <script lang="ts">
-    import frozenVillager from "#lib/assets/art/frozen-villager.avif?w=256;512;768&format=avif&enhanced";
-    import grumpyVillager from "#lib/assets/art/grumpy-villager.avif?w=256;512;693&format=avif&enhanced";
+    import fallenKing from "#lib/assets/art/fallen-king.avif?w=256;512;768&format=avif&enhanced";
+    import goblinFacepalm from "#lib/assets/art/goblin-facepalm.avif";
     import sneakyGoblin from "#lib/assets/art/sneaky-goblin.avif?w=256;512;768&format=avif&enhanced";
     import { signInWithDiscord } from "#lib/auth.js";
     import CocBtn from "#lib/components/ui/coc/CocBtn.svelte";
@@ -10,7 +10,7 @@
     import { page } from "$app/state";
     import SimpleIconsDiscord from "~icons/simple-icons/discord";
 
-    type Scene = { art: typeof sneakyGoblin; alt: string; title: string; quips: string[] };
+    type Scene = { art: typeof sneakyGoblin | string; framed?: boolean; alt: string; title: string; quips: string[] };
 
     const SCENES: Record<"missing" | "denied" | "broken" | "other", Scene> = {
         missing: {
@@ -24,8 +24,9 @@
             ],
         },
         denied: {
-            art: grumpyVillager,
-            alt: "A grumpy villager, chin in hands",
+            art: goblinFacepalm,
+            framed: true,
+            alt: "A goblin facepalming next to a hog",
             title: "Domain Expansion: Restricted Area",
             quips: [
                 "Throughout heaven and earth, only the right roles may pass. Yours isn't one of them. Yet.",
@@ -33,11 +34,12 @@
             ],
         },
         broken: {
-            art: frozenVillager,
-            alt: "A villager frozen solid in ice",
-            title: "The server froze solid",
+            art: fallenKing,
+            framed: true,
+            alt: "The Grand Warden holding an umbrella over a fallen Barbarian King",
+            title: "The server fell in battle",
             quips: [
-                "Someone left it out in the snow. Our builders are thawing it, so give it a moment.",
+                "The Warden's holding the umbrella while our builders revive it. Give it a moment.",
                 "Two stars, zero percent. Something broke on our side, not yours.",
             ],
         },
@@ -74,14 +76,19 @@
     <div class="fixed inset-0 -z-10 bg-taupe-950/40"></div>
 
     <CocCard class="w-full max-w-3xl" contentClass="grid items-center gap-6 p-6 md:grid-cols-[minmax(0,16rem)_1fr] md:gap-8 md:p-8">
-        <enhanced:img src={scene.art} sizes="16rem" alt={scene.alt} class="mx-auto w-40 select-none md:w-full" />
+        <enhanced:img
+            src={scene.art}
+            sizes="16rem"
+            alt={scene.alt}
+            class={["mx-auto w-40 select-none md:w-full", scene.framed && "rounded-xl border border-black shadow-[0_0_0_1px_#000]"]}
+        />
 
         <div class="flex flex-col items-center gap-4 text-center md:items-start md:text-left">
             <span class="rounded-md bg-[#3b2416] px-2 py-0.5 text-xs font-bold tracking-widest text-[#ffcd6a] uppercase">Error {status}</span>
             <h1 class="text-3xl leading-tight font-black text-white text-outline md:text-4xl">{scene.title}</h1>
             <p class="text-base text-parchment/85">{quip}</p>
             {#if detail}
-                <p class="rounded-lg px-3 py-2 font-mono text-xs break-all text-parchment/70 coc-slot">{detail}</p>
+                <p class="rounded-lg px-3 py-2 font-mono text-xs wrap-anywhere text-parchment/70 coc-slot">{detail}</p>
             {/if}
             {#if status >= 500 && page.error?.errorId}
                 <p class="font-mono text-xs text-parchment/50">Error ID: {page.error.errorId}</p>

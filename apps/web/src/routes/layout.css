@@ -182,7 +182,7 @@
 }
 
 :root {
-    --wood-streaks: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='800' height='400'%3E%3Cfilter id='d' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.0012 0.06' numOctaves='2' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.16 0 0 0 -0.07'/%3E%3C/filter%3E%3Cfilter id='l' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.0015 0.045' numOctaves='1' seed='9' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 0.75 0 0 0 0 0.5 0 0.12 0 0 -0.055'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23d)'/%3E%3Crect width='100%25' height='100%25' filter='url(%23l)'/%3E%3C/svg%3E");
+    --wood-streaks: url("../lib/assets/art/wood-streaks.avif");
 }
 
 @utility coc-wood {
@@ -283,6 +283,15 @@ html[data-app] .lc-tooltip-container {
 }
 html[data-app] .lc-tooltip-header {
     @apply mb-1 border-0 pb-0;
+}
+html:not([data-app]) .lc-tooltip-container {
+    @apply rounded-xl border-2 border-black px-3 py-2 font-coc text-sm text-white shadow-lg shadow-black/50 backdrop-blur-none coc-wood;
+}
+html:not([data-app]) .lc-tooltip-header {
+    @apply mb-1 border-0 pb-0 text-amber-300;
+}
+html:not([data-app]) .lc-tooltip-container .label {
+    @apply text-parchment/80;
 }
 html[data-app] .lc-highlight-area {
     rx: 0.75rem;
