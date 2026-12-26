@@ -2,6 +2,15 @@
 
 All notable changes to this project are documented in this file.
 
+## [3.2.0] - 2026-12-26
+
+### Features
+
+- **strikes:** Show each player's earlier strikes in Discord posts ([3759398](https://git.bymini.dev/clashwithjpa/clashwithjpa.com/commit/37593984123956ea4fdabb209d1fe785784a86f2))
+
+### Bug Fixes
+
+- **web:** Add the missing header icons to the skipped strikes list ([682c822](https://git.bymini.dev/clashwithjpa/clashwithjpa.com/commit/682c822edfac0b4ac4fe76b1d1d314d0f24e2f31))
 ## [3.1.0] - 2026-12-26
 
 ### Features
