@@ -11,6 +11,13 @@ export type StrikeConfig = Omit<Board["config"], "saved">;
 export type StrikeRule = StrikeConfig["rules"][number];
 export type Draft = PostStrikesBody["entries"][number] & { player: Person };
 
+export const KIND_ICONS: Record<Suggestion["kind"], string> = {
+    war: "labels/attacks",
+    raid: "labels/clan-capital",
+    season: "labels/donations",
+    games: "labels/clan-games",
+};
+
 export const pts = (n: number) => String(Math.round(n * 10) / 10);
 export const signed = (n: number) => (n > 0 ? "+" : "−") + pts(Math.abs(n));
 export const plural = (n: number, word: string) => `${n.toLocaleString()} ${word}${n === 1 ? "" : "s"}`;

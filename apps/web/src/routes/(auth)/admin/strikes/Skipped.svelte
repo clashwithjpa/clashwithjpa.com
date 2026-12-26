@@ -1,5 +1,6 @@
 <script lang="ts">
     import Button from "#lib/components/ui/Button.svelte";
+    import Icon from "#lib/components/ui/Icon.svelte";
     import { rowTone, TABLE, TABLE_HEAD, TABLE_ROW } from "#lib/components/ui/table/card.js";
     import { cn, formatRelativeTime } from "#lib/utils.js";
     import { Collapsible } from "@ark-ui/svelte/collapsible";
@@ -8,7 +9,7 @@
     import SolarEyeClosed from "~icons/solar/eye-closed-bold-duotone";
     import SolarUndo from "~icons/solar/undo-left-round-linear";
     import PlayerName from "./PlayerName.svelte";
-    import { type Suggestion } from "./strikes";
+    import { KIND_ICONS, type Suggestion } from "./strikes";
 
     let { groups, onRestore }: { groups: Suggestion[]; onRestore: (group: Suggestion, keys: string[]) => void } = $props();
 
@@ -29,6 +30,7 @@
             {#each groups as group (group.id)}
                 <section aria-label="Skipped from {group.title}" transition:slide={{ duration: 200 }}>
                     <header class={TABLE_HEAD}>
+                        <Icon name={KIND_ICONS[group.kind]} class="size-7 bg-contain bg-center" />
                         <h2 class="truncate text-sm font-semibold text-taupe-50">{group.title}</h2>
                         <span class="mr-auto shrink-0 text-xs text-taupe-400">{formatRelativeTime(group.at)}</span>
                         {#if group.items.length > 1}

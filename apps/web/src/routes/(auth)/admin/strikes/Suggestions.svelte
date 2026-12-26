@@ -10,7 +10,7 @@
     import SolarShieldCheck from "~icons/solar/shield-check-bold-duotone";
     import PlayerName from "./PlayerName.svelte";
     import PointsStepper from "./PointsStepper.svelte";
-    import { type Suggestion } from "./strikes";
+    import { KIND_ICONS, type Suggestion } from "./strikes";
 
     let {
         groups,
@@ -21,13 +21,6 @@
         picked: Record<string, number>;
         onSkip: (group: Suggestion, keys: string[]) => void;
     } = $props();
-
-    const ICONS: Record<Suggestion["kind"], string> = {
-        war: "labels/attacks",
-        raid: "labels/clan-capital",
-        season: "labels/donations",
-        games: "labels/clan-games",
-    };
 
     let points = $state<Record<string, number>>({});
 
@@ -67,7 +60,7 @@
                     indeterminate={chosen.length > 0 && chosen.length < group.items.length}
                     onchange={() => toggle(group.items, chosen.length < group.items.length)}
                 />
-                <Icon name={ICONS[group.kind]} class="size-7 bg-contain bg-center" />
+                <Icon name={KIND_ICONS[group.kind]} class="size-7 bg-contain bg-center" />
                 <h2 class="truncate text-sm font-semibold text-taupe-50">{group.title}</h2>
                 <span class="mr-auto shrink-0 text-xs text-taupe-400">{formatRelativeTime(group.at)}</span>
                 <Button
