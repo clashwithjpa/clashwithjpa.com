@@ -2,6 +2,15 @@
 
 All notable changes to this project are documented in this file.
 
+## [3.1.0] - 2026-12-26
+
+### Features
+
+- **admin:** Limit managers to strikes and open shared audit links in place ([6471394](https://git.bymini.dev/clashwithjpa/clashwithjpa.com/commit/6471394565fa0e16ab9802403a42a3bc8c2cbb70))
+
+### Bug Fixes
+
+- **web:** Smooth out scrolling on phones and tidy charts and error pages ([96a2363](https://git.bymini.dev/clashwithjpa/clashwithjpa.com/commit/96a2363597b9626f44130e4fabc5f055a3d130ed))
 ## [3.0.1] - 2026-12-26
 
 ### Bug Fixes
