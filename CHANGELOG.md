@@ -2,6 +2,11 @@
 
 All notable changes to this project are documented in this file.
 
+## [3.0.1] - 2026-12-26
+
+### Bug Fixes
+
+- **web:** Use a small logo in link embeds ([7370bfb](https://git.bymini.dev/clashwithjpa/clashwithjpa.com/commit/7370bfb69541873d9dc764d13d3fbbad6574a1c3))
 ## [3.0.0] - 2026-12-26
 
 ### Features
