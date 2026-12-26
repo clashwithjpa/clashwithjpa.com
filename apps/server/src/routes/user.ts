@@ -817,7 +817,7 @@ app.delete(
             const user = c.get("user")!;
             const settings = await getCachedSettings();
             if (!settings?.cwlEnabled || !settings.currentCwlSeasonId) {
-                return c.json({ success: false, error: "CWL sign-ups are closed. Ask a manager to take you off the list." }, 403);
+                return c.json({ success: false, error: "CWL sign-ups are closed. Ask an admin to take you off the list." }, 403);
             }
             const discordId = await getDiscordAccountId(user.id);
             const { id } = c.req.valid("param");

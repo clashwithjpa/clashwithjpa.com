@@ -21,7 +21,7 @@ import { fetchEach } from "@/lib/players";
 import { strikesByUser } from "@/lib/strikes/ledger";
 import { playerValues, savedGameTag } from "@/lib/sync/store";
 import { gameTag, type APIPlayer } from "@repo/clashofclans-api";
-import { and, asc, count, desc, eq, getTableColumns, gte, ilike, inArray, isNotNull, isNull, lte, min, ne, or, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, getTableColumns, gte, ilike, inArray, isNotNull, isNull, lte, min, ne, or, sql, type SQL } from "drizzle-orm";
 import { getTableConfig } from "drizzle-orm/pg-core";
 
 export async function getUserCocAccounts(discordUserId: string) {
@@ -834,7 +834,7 @@ export async function assignCwlApplicationsBulk(ids: number[], clanTag: string |
     });
 }
 
-/** Checked inside the delete, so a manager placing it at the same moment wins. */
+/** Checked inside the delete, so an admin placing it at the same moment wins. */
 export async function withdrawCwlApplication(id: number, discordUserId: string, seasonId: number) {
     const [withdrawn] = await db
         .delete(cwlApplicationTable)
@@ -1606,17 +1606,50 @@ async function resolveAuditRefs(rows: AuditLogRow[]) {
 
 export type AuditLookup = Awaited<ReturnType<typeof resolveAuditRefs>>;
 
-export async function getAuditLog(opts: AuditLogFilters & { limit?: number; offset?: number } = {}) {
-    const { limit = 50, offset = 0, ...filters } = opts;
+const auditPlace = sql`(${auditLogTable.createdAt}, ${auditLogTable.id})`;
+
+async function auditPage(where: SQL | undefined, page: { limit: number; offset?: number; olderThan?: number; newerThan?: number }) {
+    const { limit, offset = 0, olderThan, newerThan } = page;
+    const spot = (id: number) =>
+        sql`(select ${auditLogTable.createdAt}, ${auditLogTable.id} from ${auditLogTable} where ${auditLogTable.id} = ${id})`;
+    const order = newerThan ? asc : desc;
+    const found = await db
+        .select()
+        .from(auditLogTable)
+        .where(
+            and(
+                where,
+                olderThan ? sql`${auditPlace} < ${spot(olderThan)}` : undefined,
+                newerThan ? sql`${auditPlace} > ${spot(newerThan)}` : undefined,
+            ),
+        )
+        .orderBy(order(auditLogTable.createdAt), order(auditLogTable.id))
+        .limit(limit + 1)
+        .offset(offset);
+    const entries = found.slice(0, limit);
+    return { entries: newerThan ? entries.reverse() : entries, more: found.length > limit };
+}
+
+export async function getAuditLog(opts: AuditLogFilters & { limit?: number; offset?: number; olderThan?: number; newerThan?: number } = {}) {
+    const { limit = 50, offset, olderThan, newerThan, ...filters } = opts;
     const where = await auditLogWhere(filters);
-    const [entries, countResult] = await Promise.all([
-        db.select().from(auditLogTable).where(where).orderBy(desc(auditLogTable.createdAt), desc(auditLogTable.id)).limit(limit).offset(offset),
-        db
-            .select({ count: sql<number>`count(*)::int` })
-            .from(auditLogTable)
-            .where(where),
+    const [{ entries, more }, total] = await Promise.all([
+        auditPage(where, { limit, offset, olderThan, newerThan }),
+        db.$count(auditLogTable, where),
     ]);
-    return { entries, lookup: await resolveAuditRefs(entries), total: countResult[0]?.count ?? 0 };
+    return { entries, lookup: await resolveAuditRefs(entries), total, more };
+}
+
+export async function getAuditLogAround(id: number) {
+    const [entry] = await db.select().from(auditLogTable).where(eq(auditLogTable.id, id)).limit(1);
+    if (!entry) return null;
+    const [above, below, total] = await Promise.all([
+        auditPage(undefined, { limit: 25, newerThan: id }),
+        auditPage(undefined, { limit: 25, olderThan: id }),
+        db.$count(auditLogTable),
+    ]);
+    const entries = [...above.entries, entry, ...below.entries];
+    return { entries, lookup: await resolveAuditRefs(entries), total, newer: above.more, older: below.more };
 }
 
 export async function getAuditLogEntry(id: number) {

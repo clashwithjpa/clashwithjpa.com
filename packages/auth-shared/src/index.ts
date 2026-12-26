@@ -1,15 +1,15 @@
 import { createAccessControl } from "better-auth/plugins/access";
 import { defaultStatements } from "better-auth/plugins/admin/access";
 
-/* Listed explicitly instead of spreading `adminAc.statements`, which would also give managers impersonate and delete. */
+/* Listed explicitly instead of spreading `adminAc.statements`, which would also give admins impersonate and set-password. */
 
 /*
     Each permission also grants the ones above it:
     - apply: Can apply to become a JPA member
     - cwl: Can apply for CWL and view CWL relevant information
     - review: Can review JPA applications
-    - manage: Can manage JPA members (add, remove, etc)
-    - sudo: Can do everything admin-related, including site settings
+    - manage: Can give strikes and set each clan's strike rules
+    - sudo: Can manage members, CWL, clans and site settings
     - root: Reserved for the single superadmin (owner). Can promote/demote admins
 */
 
@@ -34,13 +34,12 @@ export const reviewer = ac.newRole({
 
 export const manager = ac.newRole({
     jpa: ["apply", "cwl", "review", "manage"],
-    // `list` is withheld: /admin/list-users filters on `email`, so it leaks addresses even with the field redacted.
-    user: ["create", "get", "set-role", "ban"],
 });
 
 export const admin = ac.newRole({
     jpa: ["apply", "cwl", "review", "manage", "sudo"],
-    // `update` could change any column, `set-password` could take over the superadmin, and `list` leaks emails as above.
+    // `update` could change any column and `set-password` could take over the superadmin.
+    // /admin/list-users filters on `email`, so `list` leaks addresses even with the field redacted.
     user: ["create", "get", "set-role", "ban", "delete"],
 });
 

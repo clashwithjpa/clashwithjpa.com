@@ -64,8 +64,6 @@
     type WarWeightSyncResult = SyncCocAccountWarWeightsResponse["data"];
     type Account = GetAdminCocAccountsResponse["data"]["accounts"][number] & { discordNickname?: string };
 
-    let { data }: { data: { canDelete: boolean } } = $props();
-
     let guildNicknames: Record<string, string> = {};
     let nicknamesLoading = $state(false);
     let searchText = $state("");
@@ -617,9 +615,7 @@
                 onchange={() => search(0)}
                 class="min-w-28 flex-1 @4xl:max-w-80"
             />
-            {#if data.canDelete}
-                <Button variant="success" onclick={openAdd}><SolarAdd class="size-5" />Add account</Button>
-            {/if}
+            <Button variant="success" onclick={openAdd}><SolarAdd class="size-5" />Add account</Button>
             <ActionMenu
                 label="More actions"
                 class="size-10 rounded-2xl bg-taupe-800 hover:bg-taupe-700 data-[state=open]:bg-taupe-700"
@@ -661,20 +657,18 @@
     {#if selectedIds.length > 0}
         <FrameBar label="Selected accounts">
             <span class="mr-auto text-sm font-medium text-taupe-100 tabular-nums">{selectedIds.length} selected</span>
-            {#if data.canDelete}
-                <ConfirmationDialog
-                    title="Delete {plural(selectedIds.length, 'account')}?"
-                    description="This also deletes their CWL applications and cannot be undone."
-                    confirmText="Delete"
-                    tone="danger"
-                    onConfirm={bulkDelete}
-                >
-                    <Button variant="danger" disabled={bulkProcessing}>
-                        {#if bulkProcessing}<Spinner class="size-5" />{:else}<SolarTrashBinTrash class="size-5" />{/if}
-                        Delete
-                    </Button>
-                </ConfirmationDialog>
-            {/if}
+            <ConfirmationDialog
+                title="Delete {plural(selectedIds.length, 'account')}?"
+                description="This also deletes their CWL applications and cannot be undone."
+                confirmText="Delete"
+                tone="danger"
+                onConfirm={bulkDelete}
+            >
+                <Button variant="danger" disabled={bulkProcessing}>
+                    {#if bulkProcessing}<Spinner class="size-5" />{:else}<SolarTrashBinTrash class="size-5" />{/if}
+                    Delete
+                </Button>
+            </ConfirmationDialog>
             <Button
                 variant="ghost"
                 size="icon"

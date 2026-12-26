@@ -1,5 +1,5 @@
 import { diffFields, entity, logAction, userEntity } from "@/lib/audit";
-import { isAdmin, isManager } from "@/lib/auth/functions";
+import { isManager } from "@/lib/auth/functions";
 import { validNotes } from "@/lib/community/links";
 import { hasAccessAuthMiddleware } from "@/lib/middlewares";
 import { describeRoute } from "@/lib/openapi";
@@ -357,10 +357,10 @@ app.delete(
 
 app.put(
     "/:tag/config",
-    hasAccessAuthMiddleware(isAdmin),
+    hasAccessAuthMiddleware(isManager),
     describeRoute({
         operationId: "updateStrikeConfig",
-        role: "Admin",
+        role: "Manager",
         description: "Sets a clan's strike rules, kick limit and when strikes come off. The same can be saved for more clans at once.",
         tags: ["admin"],
         responses: { 200: ok("Saved.", DoneData), ...errors },

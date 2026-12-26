@@ -464,7 +464,7 @@ app.get(
     describeRoute({
         operationId: "getCommunityMedia",
         role: "Verified",
-        tags: ["Community"],
+        tags: ["community"],
         description: "View a shared screenshot",
         responses: { 200: { description: "WebP image", content: { "image/webp": { schema: { type: "string", format: "binary" } } } } },
     }),
@@ -494,7 +494,7 @@ app.get(
     describeRoute({
         operationId: "getCommunityGif",
         role: "Verified",
-        tags: ["Community"],
+        tags: ["community"],
         description: "Load a GIF linked in a comment",
         responses: { 200: { description: "GIF or WebP image", content: { "image/gif": { schema: { type: "string", format: "binary" } } } } },
     }),

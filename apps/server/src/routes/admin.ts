@@ -11,7 +11,7 @@ import {
     userEntity,
     type AuditChange,
 } from "@/lib/audit";
-import { isAdmin, isManager, isReviewer, isSuperadmin } from "@/lib/auth/functions";
+import { isAdmin, isReviewer, isSuperadmin } from "@/lib/auth/functions";
 import { cocClient, reportCocError } from "@/lib/coc";
 import { runCwlPingCheck, sendTestPing } from "@/lib/cwl-ping";
 import { getDbErrorMessage } from "@/lib/db/error";
@@ -39,6 +39,7 @@ import {
     getAllCwlApplications,
     getAllCwlClans,
     getAuditLog,
+    getAuditLogAround,
     getAuditLogEntry,
     getBonusData,
     getBonusLedger,
@@ -59,6 +60,7 @@ import {
     renameCwlSeason,
     resolveFamilyClanTag,
     setPrivacy,
+    setRules,
     setUserApiAccess,
     setUserDiscordUsername,
     setUserSeasonBonus,
@@ -118,10 +120,10 @@ const listUsersQuerySchema = z4.object({
 });
 app.get(
     "/users",
-    hasAccessAuthMiddleware(isManager),
+    hasAccessAuthMiddleware(isAdmin),
     describeRoute({
         operationId: "getAdminUsers",
-        role: "Manager",
+        role: "Admin",
         description:
             "Lists users with case-insensitive search across name and Discord id. Filter by user id, role, and by apiAccess, banned or inServer (true/false). Who is in the Discord server can be up to 10 minutes old, and `serverCounts` is null when Discord can't be reached.",
         tags: ["admin"],
@@ -253,10 +255,10 @@ const getUserCocAccountsData = z4.object({
 });
 app.get(
     "/users/:userid/coc-accounts",
-    hasAccessAuthMiddleware(isManager),
+    hasAccessAuthMiddleware(isAdmin),
     describeRoute({
         operationId: "getUserCocAccountsByUserId",
-        role: "Manager",
+        role: "Admin",
         description: "Fetches the linked Clash of Clans accounts for a user by Better Auth userId.",
         tags: ["admin"],
         responses: {
@@ -300,10 +302,10 @@ const userOverviewData = z4.object({
 });
 app.get(
     "/users/:userid/overview",
-    hasAccessAuthMiddleware(isManager),
+    hasAccessAuthMiddleware(isAdmin),
     describeRoute({
         operationId: "getUserOverview",
-        role: "Manager",
+        role: "Admin",
         description:
             "A member at a glance: linked accounts with their clan as last seen in game, current strikes, CWL placement this season and clan games points this month.",
         tags: ["admin"],
@@ -560,10 +562,10 @@ const getCwlApplicationsData = z4.object({
 });
 app.get(
     "/cwl-applications",
-    hasAccessAuthMiddleware(isManager),
+    hasAccessAuthMiddleware(isAdmin),
     describeRoute({
         operationId: "getCwlApplications",
-        role: "Manager",
+        role: "Admin",
         description: "Lists CWL applications for a season (defaults to the current season). Filter by seasonId/assignedTo or unassigned=true.",
         tags: ["admin"],
         responses: {
@@ -613,10 +615,10 @@ const createCwlApplicationData = z4.object({
 });
 app.post(
     "/cwl-applications",
-    hasAccessAuthMiddleware(isManager),
+    hasAccessAuthMiddleware(isAdmin),
     describeRoute({
         operationId: "createCwlApplication",
-        role: "Manager",
+        role: "Admin",
         description:
             "Manually registers a CWL application for a user (latecomers after signups close). The Discord account and Clash of Clans account must already be linked. Defaults to the current season.",
         tags: ["admin"],
@@ -708,10 +710,10 @@ const assignCwlApplicationData = z4.object({
 });
 app.put(
     "/cwl-applications/:id/assign",
-    hasAccessAuthMiddleware(isManager),
+    hasAccessAuthMiddleware(isAdmin),
     describeRoute({
         operationId: "assignCwlApplication",
-        role: "Manager",
+        role: "Admin",
         description: "Assigns (or unassigns when clanTag is null) a CWL application to a CWL clan.",
         tags: ["admin"],
         responses: {
@@ -768,10 +770,10 @@ const bulkAssignCwlData = z4.object({
 });
 app.post(
     "/cwl-applications/assign-bulk",
-    hasAccessAuthMiddleware(isManager),
+    hasAccessAuthMiddleware(isAdmin),
     describeRoute({
         operationId: "assignCwlApplicationsBulk",
-        role: "Manager",
+        role: "Admin",
         description: "Assigns (or unassigns when clanTag is null) many CWL applications to a CWL clan in one request.",
         tags: ["admin"],
         responses: {
@@ -901,10 +903,10 @@ const getBonusDataResponse = z4.object({
 });
 app.get(
     "/bonus",
-    hasAccessAuthMiddleware(isManager),
+    hasAccessAuthMiddleware(isAdmin),
     describeRoute({
         operationId: "getBonusData",
-        role: "Manager",
+        role: "Admin",
         description:
             "Lists a season's CWL applicants joined with their linked account's stats (war weight, town hall, donations, capital gold, clan games, activity). Defaults to the current season.",
         tags: ["admin"],
@@ -942,10 +944,10 @@ const getCwlSeasonsData = z4.object({
 });
 app.get(
     "/cwl-seasons",
-    hasAccessAuthMiddleware(isManager),
+    hasAccessAuthMiddleware(isAdmin),
     describeRoute({
         operationId: "getCwlSeasons",
-        role: "Manager",
+        role: "Admin",
         description: "Lists all CWL seasons (newest first) with how many applications and bonuses each has.",
         tags: ["admin"],
         responses: {
@@ -1100,10 +1102,10 @@ const getBonusLedgerResponse = z4.object({
 });
 app.get(
     "/bonus-ledger",
-    hasAccessAuthMiddleware(isManager),
+    hasAccessAuthMiddleware(isAdmin),
     describeRoute({
         operationId: "getBonusLedger",
-        role: "Manager",
+        role: "Admin",
         description: "Lists every awarded bonus (one row per user per season).",
         tags: ["admin"],
         responses: {
@@ -1137,10 +1139,10 @@ const setBonusBodySchema = z4.object({
 });
 app.put(
     "/bonus",
-    hasAccessAuthMiddleware(isManager),
+    hasAccessAuthMiddleware(isAdmin),
     describeRoute({
         operationId: "setUserSeasonBonus",
-        role: "Manager",
+        role: "Admin",
         description: "Awards or removes a user's bonus for a season.",
         tags: ["admin"],
         responses: {
@@ -1216,10 +1218,10 @@ const getCwlStatsResponse = z4.object({
 });
 app.get(
     "/cwl-stats",
-    hasAccessAuthMiddleware(isManager),
+    hasAccessAuthMiddleware(isAdmin),
     describeRoute({
         operationId: "getCwlStats",
-        role: "Manager",
+        role: "Admin",
         description:
             "Live-fetches the current CWL from the CoC API for the season's assigned clans; returns per-player attacks used (of 7), stars with a per-attack breakdown and the ended rounds they were in the lineup for, plus each clan's war record.",
         tags: ["admin"],
@@ -1386,6 +1388,57 @@ app.get(
             }
             Sentry.captureException(error);
             return c.json({ success: false, error: "Failed to fetch Discord servers" }, 500);
+        }
+    },
+);
+
+const setRulesBodySchema = z4.object({
+    rules: z4.string().min(1, "Rules content is required").max(100_000, "Rules content too large"),
+});
+const setRulesData = z4.object({
+    rules: z4.string(),
+});
+app.put(
+    "/rules",
+    hasAccessAuthMiddleware(isAdmin),
+    describeRoute({
+        operationId: "setRules",
+        role: "Admin",
+        description: "Updates the rules content.",
+        tags: ["admin"],
+        responses: {
+            200: {
+                description: "Successful response with the updated rules content.",
+                content: {
+                    "application/json": {
+                        schema: resolver(SuccessResponseSchema(setRulesData)),
+                    },
+                },
+            },
+            500: {
+                description: "Server error response when updating rules fails.",
+                content: {
+                    "application/json": {
+                        schema: resolver(ErrorResponseSchema),
+                    },
+                },
+            },
+        },
+    }),
+    zValidator("json", setRulesBodySchema),
+    async (c) => {
+        try {
+            const { rules } = c.req.valid("json");
+            const { rules: updatedRules, previous } = await setRules(rules);
+            await invalidateSettingsCache();
+            if (previous !== updatedRules) logAction(c, { action: "rules.update", targetType: "rules", ...textDiff(previous, updatedRules) });
+            return c.json({
+                success: true,
+                data: { rules: updatedRules },
+            });
+        } catch (error) {
+            Sentry.captureException(error);
+            return c.json({ success: false, error: "Failed to update rules" }, 500);
         }
     },
 );
@@ -1671,10 +1724,10 @@ const getAdminClansData = z4.object({
 });
 app.get(
     "/clans",
-    hasAccessAuthMiddleware(isManager),
+    hasAccessAuthMiddleware(isAdmin),
     describeRoute({
         operationId: "getAdminClans",
-        role: "Manager",
+        role: "Admin",
         description: "Lists all JPA clans with full details.",
         tags: ["admin"],
         responses: {
@@ -2037,10 +2090,10 @@ const getAdminCwlClansData = z4.object({
 });
 app.get(
     "/cwl-clans",
-    hasAccessAuthMiddleware(isManager),
+    hasAccessAuthMiddleware(isAdmin),
     describeRoute({
         operationId: "getAdminCwlClans",
-        role: "Manager",
+        role: "Admin",
         description: "Lists all CWL clans with their leader and the Town Halls placed in each this season.",
         tags: ["admin"],
         responses: {
@@ -2319,18 +2372,21 @@ const getAuditLogQuerySchema = z4.object({
     after: z4.coerce.date().optional(),
     limit: z4.coerce.number().int().min(1).max(200).default(50),
     offset: z4.coerce.number().int().min(0).default(0),
+    olderThan: rowId.optional().meta({ description: "Only entries below this entry id." }),
+    newerThan: rowId.optional().meta({ description: "Only the entries right above this entry id." }),
 });
 const getAuditLogData = z4.object({
     entries: z4.array(auditLogEntrySchema),
     lookup: auditLookupSchema,
     total: z4.number(),
+    more: z4.boolean().meta({ description: "Whether another page follows. With `newerThan`, whether there are more above." }),
 });
 app.get(
     "/audit-log",
-    hasAccessAuthMiddleware(isManager),
+    hasAccessAuthMiddleware(isAdmin),
     describeRoute({
         operationId: "getAuditLog",
-        role: "Manager",
+        role: "Admin",
         description:
             "Lists audit log entries, newest first. Filter by actor, by any user involved (actor, target or subject), action, target, source, date range or a free-text search over names, tags and ids. Entries reference users, accounts, clans and seasons by id; `lookup` carries their live details.",
         tags: ["admin"],
@@ -2346,8 +2402,8 @@ app.get(
     zValidator("query", getAuditLogQuerySchema),
     async (c) => {
         try {
-            const { entries, lookup, total } = await getAuditLog(c.req.valid("query"));
-            return c.json({ success: true, data: { entries, lookup: await withChannelNames(lookup), total } });
+            const { lookup, ...result } = await getAuditLog(c.req.valid("query"));
+            return c.json({ success: true, data: { ...result, lookup: await withChannelNames(lookup) } });
         } catch (error) {
             Sentry.captureException(error);
             return c.json({ success: false, error: "Failed to fetch audit log" }, 500);
@@ -2359,10 +2415,10 @@ const auditLogEntryPathSchema = z4.object({ id: rowId });
 const getAuditLogEntryData = z4.object({ entry: auditLogEntrySchema, lookup: auditLookupSchema });
 app.get(
     "/audit-log/:id",
-    hasAccessAuthMiddleware(isManager),
+    hasAccessAuthMiddleware(isAdmin),
     describeRoute({
         operationId: "getAuditLogEntry",
-        role: "Manager",
+        role: "Admin",
         description: "Fetches a single audit log entry with live details for everything it references.",
         tags: ["admin"],
         responses: {
@@ -2384,6 +2440,44 @@ app.get(
         } catch (error) {
             Sentry.captureException(error);
             return c.json({ success: false, error: "Failed to fetch audit log entry" }, 500);
+        }
+    },
+);
+
+const getAuditLogAroundData = z4.object({
+    entries: z4.array(auditLogEntrySchema),
+    lookup: auditLookupSchema,
+    total: z4.number(),
+    newer: z4.boolean().meta({ description: "Whether there are more entries above these." }),
+    older: z4.boolean().meta({ description: "Whether there are more entries below these." }),
+});
+app.get(
+    "/audit-log/:id/around",
+    hasAccessAuthMiddleware(isAdmin),
+    describeRoute({
+        operationId: "getAuditLogAround",
+        role: "Admin",
+        description: "Fetches an audit log entry with the 25 entries above and below it, newest first.",
+        tags: ["admin"],
+        responses: {
+            200: {
+                description: "Audit log entries.",
+                content: { "application/json": { schema: resolver(SuccessResponseSchema(getAuditLogAroundData)) } },
+            },
+            401: { description: "Unauthorized.", content: { "application/json": { schema: resolver(ErrorResponseSchema) } } },
+            404: { description: "Not found.", content: { "application/json": { schema: resolver(ErrorResponseSchema) } } },
+            500: { description: "Server error.", content: { "application/json": { schema: resolver(ErrorResponseSchema) } } },
+        },
+    }),
+    zValidator("param", auditLogEntryPathSchema),
+    async (c) => {
+        try {
+            const result = await getAuditLogAround(c.req.valid("param").id);
+            if (!result) return c.json({ success: false, error: "Audit log entry not found" }, 404);
+            return c.json({ success: true, data: { ...result, lookup: await withChannelNames(result.lookup) } });
+        } catch (error) {
+            Sentry.captureException(error);
+            return c.json({ success: false, error: "Failed to fetch audit log entries" }, 500);
         }
     },
 );
@@ -2424,10 +2518,10 @@ const getCocAccountsData = z4.object({
 });
 app.get(
     "/coc-accounts",
-    hasAccessAuthMiddleware(isManager),
+    hasAccessAuthMiddleware(isAdmin),
     describeRoute({
         operationId: "getAdminCocAccounts",
-        role: "Manager",
+        role: "Admin",
         description: "Lists all linked Clash of Clans accounts with their war weights. Search by account tag, Discord id, or owner name.",
         tags: ["admin"],
         responses: {
@@ -2535,10 +2629,10 @@ const syncCocAccountsData = z4.object({
 });
 app.post(
     "/coc-accounts/sync",
-    hasAccessAuthMiddleware(isManager),
+    hasAccessAuthMiddleware(isAdmin),
     describeRoute({
         operationId: "syncCocAccounts",
-        role: "Manager",
+        role: "Admin",
         description:
             "Syncs Clash of Clans account stats from a link-viewable Google Sheet. Reads the sheet's CSV export (no API key), matches rows to accounts by tag, and updates clan, town hall, donations, clan games, capital gold and activity columns.",
         tags: ["admin"],
@@ -2667,10 +2761,10 @@ const syncWarWeightsData = z4.object({
 });
 app.post(
     "/coc-accounts/sync-war-weights",
-    hasAccessAuthMiddleware(isManager),
+    hasAccessAuthMiddleware(isAdmin),
     describeRoute({
         operationId: "syncCocAccountWarWeights",
-        role: "Manager",
+        role: "Admin",
         description:
             "Bulk-updates war weights from FWA stats. With no body the server fetches every JPA clan's members from fwastats.com; clans it can't reach are returned in failedClans so staff can paste their Members.json into the `members` field. Rows are matched to accounts by tag; 0/unknown weights are skipped.",
         tags: ["admin"],
@@ -2753,10 +2847,10 @@ const updateCocAccountWeightData = z4.object({
 });
 app.put(
     "/coc-accounts/:id/weight",
-    hasAccessAuthMiddleware(isManager),
+    hasAccessAuthMiddleware(isAdmin),
     describeRoute({
         operationId: "updateCocAccountWarWeight",
-        role: "Manager",
+        role: "Admin",
         description: "Updates the war weight of a linked Clash of Clans account.",
         tags: ["admin"],
         responses: {
@@ -2802,10 +2896,10 @@ const updateCocAccountExternalData = z4.object({
 });
 app.put(
     "/coc-accounts/:id/external",
-    hasAccessAuthMiddleware(isManager),
+    hasAccessAuthMiddleware(isAdmin),
     describeRoute({
         operationId: "updateCocAccountExternal",
-        role: "Manager",
+        role: "Admin",
         description:
             "Sets whether a linked Clash of Clans account is external. Toggles either way, so staff can revert a member-marked external account back to a main account.",
         tags: ["admin"],
@@ -2861,10 +2955,10 @@ const updateCocAccountStatsData = z4.object({
 });
 app.put(
     "/coc-accounts/:id/stats",
-    hasAccessAuthMiddleware(isManager),
+    hasAccessAuthMiddleware(isAdmin),
     describeRoute({
         operationId: "updateCocAccountStats",
-        role: "Manager",
+        role: "Admin",
         description:
             "Manually edits the stat columns (clan, donations, clan games, capital gold, activity score) of a linked Clash of Clans account. Only the provided fields are written; the next Google Sheet sync overwrites them.",
         tags: ["admin"],
@@ -2999,10 +3093,10 @@ const getGuildNicknamesData = z4.object({
 });
 app.get(
     "/guild-nicknames",
-    hasAccessAuthMiddleware(isManager),
+    hasAccessAuthMiddleware(isAdmin),
     describeRoute({
         operationId: "getGuildNicknames",
-        role: "Manager",
+        role: "Admin",
         description: "Live Discord id -> guild nickname map for the configured guild.",
         tags: ["admin"],
         responses: {

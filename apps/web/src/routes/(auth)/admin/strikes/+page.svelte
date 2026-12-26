@@ -283,11 +283,9 @@
                         aria-label="Clan"
                         class="min-w-0 flex-1 @4xl:max-w-56"
                     />
-                    {#if data.canEditRules}
-                        <Button class="px-2.5 @lg:px-4" disabled={!board} onclick={() => openPanel(rulesPanel)}>
-                            <SolarTuning class="size-5" /><span class="sr-only @lg:not-sr-only">Rules</span>
-                        </Button>
-                    {/if}
+                    <Button class="px-2.5 @lg:px-4" disabled={!board} onclick={() => openPanel(rulesPanel)}>
+                        <SolarTuning class="size-5" /><span class="sr-only @lg:not-sr-only">Rules</span>
+                    </Button>
                     <Button variant="success" disabled={!board} onclick={() => openPanel(addPanel)}><SolarAdd class="size-5" />Add strikes</Button>
                 {/snippet}
             </PageHeader>
@@ -375,7 +373,7 @@
     bind:this={dialog}
     {clanName}
     hasChannel={!!board?.clan.hasChannel}
-    channelHref={data.canEditRules ? `/admin/clans?clan=${encodeURIComponent(tag.replace(/^#/, ""))}` : undefined}
+    channelHref={data.canPickChannel ? `/admin/clans?clan=${encodeURIComponent(tag.replace(/^#/, ""))}` : undefined}
     onRecheckChannel={load}
     onPost={post}
 />

@@ -66,8 +66,6 @@
 
     type TableRow = Application & { joinedStatus: JoinStatus; wrongClan: string };
 
-    let { data }: { data: { canDelete: boolean } } = $props();
-
     let applications = $state<Application[]>([]);
     let loading = $state(true);
     let clanOptions = $state<Option[]>([{ label: "Unassigned", value: "", tone: "amber" }]);
@@ -886,19 +884,17 @@
                 {#if bulkProcessing}<Spinner class="size-5" />{:else}<SolarCheck class="size-5" />{/if}
                 Assign
             </Button>
-            {#if data.canDelete}
-                <ConfirmationDialog
-                    title="Delete {selectedIds.length} application{selectedIds.length === 1 ? '' : 's'}?"
-                    description="They're deleted permanently. This cannot be undone."
-                    confirmText="Delete"
-                    tone="danger"
-                    onConfirm={bulkDelete}
-                >
-                    <Button variant="ghost-danger" class="px-2.5 sm:px-4" disabled={bulkProcessing}>
-                        <SolarTrashBinTrash class="size-5" /><span class="sr-only sm:not-sr-only">Delete</span>
-                    </Button>
-                </ConfirmationDialog>
-            {/if}
+            <ConfirmationDialog
+                title="Delete {selectedIds.length} application{selectedIds.length === 1 ? '' : 's'}?"
+                description="They're deleted permanently. This cannot be undone."
+                confirmText="Delete"
+                tone="danger"
+                onConfirm={bulkDelete}
+            >
+                <Button variant="ghost-danger" class="px-2.5 sm:px-4" disabled={bulkProcessing}>
+                    <SolarTrashBinTrash class="size-5" /><span class="sr-only sm:not-sr-only">Delete</span>
+                </Button>
+            </ConfirmationDialog>
             <Button
                 variant="ghost"
                 size="icon"

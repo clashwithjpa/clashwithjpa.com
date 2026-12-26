@@ -1,4 +1,4 @@
-import { isManager } from "@/lib/auth/functions";
+import { isAdmin } from "@/lib/auth/functions";
 import { config } from "@/lib/config";
 import { hasAccessAuthMiddleware } from "@/lib/middlewares";
 import { type AppEnv } from "@/lib/types";
@@ -68,7 +68,7 @@ ensureBucket().catch(Sentry.captureException);
 
 upload.post(
     "/",
-    hasAccessAuthMiddleware(isManager),
+    hasAccessAuthMiddleware(isAdmin),
     bodyLimit({
         maxSize: MAX_UPLOAD_BYTES,
         onError: (c) => c.json({ success: false, error: "File exceeds maximum size of 5 MB" }, 413),

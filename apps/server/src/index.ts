@@ -32,7 +32,6 @@ import analytics from "./routes/analytics";
 import apiKeys from "./routes/api-keys";
 import coc from "./routes/coc";
 import community from "./routes/community";
-import manage from "./routes/manage";
 import meta from "./routes/meta";
 import strikes from "./routes/strikes";
 import upload from "./routes/upload";
@@ -106,7 +105,7 @@ app.get(
         role: "Public",
         security: [],
         description: "Fetches the current rules content.",
-        tags: ["root"],
+        tags: ["general"],
         responses: {
             200: {
                 description: "Successful response with the rules content.",
@@ -150,7 +149,7 @@ app.get(
         role: "Public",
         security: [],
         description: "Fetches the current privacy policy content.",
-        tags: ["root"],
+        tags: ["general"],
         responses: {
             200: {
                 description: "Successful response with the privacy policy content.",
@@ -191,7 +190,6 @@ app.route("/community", community);
 app.route("/admin/strikes", adminStrikes);
 app.route("/admin", admin);
 app.route("/analytics", analytics);
-app.route("/manage", manage);
 app.route("/meta", meta);
 app.route("/user", user);
 app.route("/upload", upload);

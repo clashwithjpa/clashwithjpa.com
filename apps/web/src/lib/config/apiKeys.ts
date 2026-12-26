@@ -25,12 +25,12 @@ export const SCOPE_LABELS: Record<JpaPermission, { label: string; variant: Tone;
     },
     manage: {
         ...ROLE_DETAILS.manager,
-        description: "CWL rosters, bonuses and war weights, the member list, the audit log and the rules page.",
+        description: "Giving and removing strikes, reminders and each clan's strike rules.",
         writes: true,
     },
     sudo: {
         ...ROLE_DETAILS.admin,
-        description: "Creating and deleting clans, seasons and CoC accounts, plus site settings.",
+        description: "Members, CWL rosters, bonuses, clans, CoC accounts, the audit log and site settings.",
         writes: true,
     },
     root: {

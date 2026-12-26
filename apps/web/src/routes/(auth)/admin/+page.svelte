@@ -74,7 +74,7 @@
         "polygon(0 72%, 8% 60%, 17% 66%, 26% 48%, 35% 55%, 45% 38%, 55% 46%, 64% 30%, 74% 42%, 84% 26%, 92% 34%, 100% 22%, 100% 100%, 0 100%)";
     let loaded = $state(false);
 
-    const canSeeAudit = $derived(!!data.permissions?.manage);
+    const canSeeAudit = $derived(!!data.permissions?.sudo);
     const daily = (points: { date: string; count: number }[]) => points.map((p) => ({ date: new Date(p.date), count: p.count }));
     const shortDate = (d: Date) => d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
     const fmt = (n: number | null | undefined) => (n == null ? "–" : n.toLocaleString("en-US"));
@@ -354,9 +354,14 @@
 
     <div class="grid grid-cols-2 gap-3 md:grid-cols-3 lg:gap-4 2xl:grid-cols-6">
         {#each stats as stat (stat.label)}
-            <a
-                href={stat.href}
-                class="tap flex min-w-0 flex-col gap-3 rounded-3xl bg-taupe-900 p-4 outline-none hover:bg-taupe-800 focus-visible:ring-2 focus-visible:ring-taupe-400/70 lg:p-5"
+            {const href = $derived(data.adminLinks.some((link) => link.href === stat.href) ? stat.href : undefined)}
+            <svelte:element
+                this={href ? "a" : "div"}
+                {href}
+                class={cn(
+                    "flex min-w-0 flex-col gap-3 rounded-3xl bg-taupe-900 p-4 lg:p-5",
+                    href && "tap outline-none hover:bg-taupe-800 focus-visible:ring-2 focus-visible:ring-taupe-400/70",
+                )}
             >
                 <span class="truncate text-xs/5 font-medium text-taupe-400">{stat.label}</span>
                 <div class="flex items-end justify-between gap-3">
@@ -386,7 +391,7 @@
                         </span>
                     {/if}
                 </div>
-            </a>
+            </svelte:element>
         {/each}
     </div>
 

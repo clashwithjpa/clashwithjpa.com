@@ -2,6 +2,6 @@ import { requirePermission } from "#lib/guard.js";
 import type { PageLoad } from "./$types";
 
 export const load: PageLoad = async ({ parent }) => {
-    await requirePermission(parent, "manage");
+    await requirePermission(parent, "sudo");
     return { layout: "fill" as const };
 };

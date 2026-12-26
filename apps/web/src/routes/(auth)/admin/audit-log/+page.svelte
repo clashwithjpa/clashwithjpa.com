@@ -13,6 +13,7 @@
     import RawPopup from "#lib/components/ui/RawPopup.svelte";
     import Select from "#lib/components/ui/Select.svelte";
     import Seo from "#lib/components/ui/Seo.svelte";
+    import Spinner from "#lib/components/ui/Spinner.svelte";
     import { rowTone, TABLE, TABLE_HEAD, TABLE_ROW } from "#lib/components/ui/table/card.js";
     import { TONE, TONE_HOVER, TONE_TEXT, type Tone } from "#lib/components/ui/tones.js";
     import Tooltip from "#lib/components/ui/Tooltip.svelte";
@@ -33,27 +34,38 @@
     } from "#lib/config/auditLog.js";
     import { toast } from "#lib/toast.js";
     import { cn, errorMessage, formatDate, formatDateTime } from "#lib/utils.js";
-    import { infiniteScroll } from "#lib/utils/infiniteScroll.js";
+    import { infiniteScroll, scrollParent } from "#lib/utils/infiniteScroll.js";
+    import { spotlight } from "#lib/utils/spotlight.js";
     import { compact } from "#lib/utils/viewport.svelte.js";
     import { afterNavigate, replaceState } from "$app/navigation";
     import { page } from "$app/state";
-    import { getAdminUsers, getAuditLog, getAuditLogEntry, type GetAuditLogData } from "@repo/clashofclans-client";
-    import { onMount, untrack } from "svelte";
+    import { getAdminUsers, getAuditLog, type GetAuditLogData } from "@repo/clashofclans-client";
+    import { onMount, tick, untrack } from "svelte";
+    import { fly } from "svelte/transition";
+    import SolarArrowUp from "~icons/solar/arrow-up-linear";
     import SolarClose from "~icons/solar/close-linear";
     import SolarFilter from "~icons/solar/filter-bold-duotone";
     import SolarHistory from "~icons/solar/history-bold-duotone";
     import SolarIncognito from "~icons/solar/incognito-bold-duotone";
     import SolarKey from "~icons/solar/key-bold-duotone";
     import SolarRefresh from "~icons/solar/refresh-linear";
+    import type { PageProps } from "./$types";
 
     type AuditLogQuery = NonNullable<GetAuditLogData["query"]>;
 
     const PAGE_SIZE = 50;
 
-    let entries = $state<AuditEntry[]>([]);
-    let lookup = $state<AuditLookup>(EMPTY_LOOKUP);
-    let total = $state(0);
-    let loading = $state(true);
+    let { data }: PageProps = $props();
+    const jump = untrack(() => data.jump);
+
+    let entries = $state<AuditEntry[]>(jump?.entries ?? []);
+    let lookup = $state<AuditLookup>(jump?.lookup ?? EMPTY_LOOKUP);
+    let total = $state(jump?.total ?? 0);
+    let older = $state(jump?.older ?? false);
+    let newer = $state(jump?.newer ?? false);
+    let climb = $state<"waiting" | "ready" | "loading">("waiting");
+    let list = $state<HTMLElement>();
+    let loading = $state(!jump);
     let loadingMore = $state(false);
     let failed = $state(false);
 
@@ -70,11 +82,10 @@
 
     let requestSeq = 0;
 
-    function query(offset: number) {
+    function query() {
         const days = Number(rangeFilter);
         return {
             limit: PAGE_SIZE,
-            offset,
             action: (actionFilter || undefined) as AuditLogQuery["action"] | undefined,
             targetType: ((scope?.filter.targetType ?? targetTypeFilter) || undefined) as AuditLogQuery["targetType"] | undefined,
             targetId: scope?.filter.targetId,
@@ -91,7 +102,7 @@
         else loading = true;
         failed = false;
         try {
-            const resp = await getAuditLog({ query: query(append ? entries.length : 0) });
+            const resp = await getAuditLog({ query: { ...query(), olderThan: append ? entries.at(-1)?.id : undefined } });
             if (seq !== requestSeq) return;
             if (!resp.data) {
                 failed = true;
@@ -99,8 +110,12 @@
                 return;
             }
             const data = resp.data.data;
-            const known = new Set(append ? entries.map((e) => e.id) : []);
-            entries = append ? [...entries, ...data.entries.filter((e) => !known.has(e.id))] : data.entries;
+            entries = append ? [...entries, ...data.entries] : data.entries;
+            older = data.more;
+            if (!append && newer) {
+                newer = false;
+                if (list) scrollParent(list)?.scrollTo({ top: 0, behavior: "instant" });
+            }
             // Merged, not replaced, or people in the open event who aren't on the new page would show as ghosts.
             lookup = mergeLookups(lookup, data.lookup);
             total = data.total;
@@ -116,12 +131,38 @@
         }
     }
 
+    async function loadNewer() {
+        const first = entries[0];
+        if (!first) return;
+        const seq = requestSeq;
+        climb = "loading";
+        try {
+            const resp = await getAuditLog({ query: { limit: PAGE_SIZE, newerThan: first.id } });
+            if (seq !== requestSeq) return;
+            if (!resp.data) throw new Error(errorMessage(resp.error));
+            const row = document.getElementById(`event-${first.id}`);
+            const before = row?.getBoundingClientRect().top ?? 0;
+            entries = [...resp.data.data.entries, ...entries];
+            lookup = mergeLookups(lookup, resp.data.data.lookup);
+            newer = resp.data.data.more;
+            await tick();
+            // Safari doesn't hold the scroll position when rows are added above.
+            if (row && list) scrollParent(list)?.scrollBy({ top: row.getBoundingClientRect().top - before, behavior: "instant" });
+            climb = "ready";
+        } catch (e) {
+            if (seq !== requestSeq) return;
+            climb = "waiting";
+            toast.error("Couldn't load newer events", { description: errorMessage(e) });
+        }
+    }
+
     $effect(() => {
         const value = search;
         const handle = setTimeout(() => (debouncedSearch = value), 300);
         return () => clearTimeout(handle);
     });
 
+    let ready = !!jump;
     $effect(() => {
         actionFilter;
         targetTypeFilter;
@@ -130,7 +171,8 @@
         debouncedSearch;
         userFilter;
         scope;
-        untrack(() => load());
+        if (ready) ready = false;
+        else untrack(() => load());
     });
 
     function resetFilters() {
@@ -208,17 +250,20 @@
         }
     });
 
-    onMount(async () => {
-        const id = Number(page.url.searchParams.get("event"));
-        if (!Number.isInteger(id) || id <= 0) return;
-        const resp = await getAuditLogEntry({ path: { id } });
-        if (!resp.data) {
-            toast.error(`Couldn't open event ${id}`, { description: errorMessage(resp.error) });
+    onMount(() => {
+        if ("linkIssue" in data) {
+            toast.error("Couldn't open that event", { description: data.linkIssue });
             setParam("event", null);
-            return;
         }
-        lookup = mergeLookups(lookup, resp.data.data.lookup);
-        openEvent(resp.data.data.entry);
+        const linked = entries.find((e) => e.id === jump?.id);
+        if (!linked) return;
+        openEvent(linked);
+        // The layout scrolls a new page to the top first.
+        const frame = requestAnimationFrame(() => {
+            const row = document.getElementById(`event-${linked.id}`);
+            if (row) spotlight(row, () => (climb = "ready"));
+        });
+        return () => cancelAnimationFrame(frame);
     });
 
     afterNavigate(async ({ to, shallow }) => {
@@ -372,13 +417,25 @@
             <EmptyState icon={SolarHistory} title="Nothing recorded yet" />
         {/if}
     {:else}
-        <div class={cn("flex flex-col gap-3 transition-opacity duration-200", loading && "opacity-60")}>
-            {#each groups as group (group.entries[0]!.id)}
+        <div
+            bind:this={list}
+            class={cn("relative flex flex-col gap-3 transition-opacity duration-200 [overflow-anchor:none]", loading && "opacity-60")}
+        >
+            {#if newer}
+                {#if climb === "ready"}<div {@attach infiniteScroll(loadNewer)} class="absolute top-0"></div>{/if}
+                <div class="pointer-events-none sticky top-4 z-10 -mb-3 flex h-0 justify-center" transition:fly={{ y: -16, duration: 200 }}>
+                    <Button size="sm" class="pointer-events-auto bg-taupe-700 shadow-lg shadow-black/40" onclick={() => load()}>
+                        {#if climb === "loading"}<Spinner class="size-4" />{:else}<SolarArrowUp class="size-4" />{/if}Back to newest
+                    </Button>
+                </div>
+            {/if}
+            {#each groups as group (group.label)}
                 <section class={TABLE}>
                     <h2 class={cn(TABLE_HEAD, "text-sm font-semibold text-taupe-50")}>{group.label}</h2>
                     {#each group.entries as entry (entry.id)}
                         <!-- Not a <button>, it holds other triggers. -->
                         <div
+                            id="event-{entry.id}"
                             role="button"
                             tabindex="0"
                             class={cn(
@@ -425,7 +482,7 @@
 
             {#if failed}
                 <Button class="self-center" onclick={() => load(true)}><SolarRefresh class="size-4.5" />Try again</Button>
-            {:else if entries.length < total}
+            {:else if older}
                 {#if !loadingMore}<div {@attach infiniteScroll(() => load(true))}></div>{/if}
                 <div class={TABLE} aria-busy="true">
                     {#each { length: 3 }, i (i)}{@render rowSkeleton(i)}{/each}

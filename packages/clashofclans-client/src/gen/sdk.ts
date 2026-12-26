@@ -90,6 +90,8 @@ import type {
     GetApiKeyUsageStatusResponses,
     GetApiKeyUsageSummaryOptions,
     GetApiKeyUsageSummaryResponses,
+    GetAuditLogAroundOptions,
+    GetAuditLogAroundResponses,
     GetAuditLogEntryOptions,
     GetAuditLogEntryResponses,
     GetAuditLogOptions,
@@ -1806,6 +1808,27 @@ export function getDiscordServers<ThrowOnError extends boolean = false>(
 }
 
 /**
+ * `PUT /admin/rules`
+ * @description Updates the rules content.
+ */
+export function setRules<ThrowOnError extends boolean = false>(
+    options: Options<SetRulesOptions, ThrowOnError>,
+): Unwrappable<RequestResult<SetRulesResponses, ThrowOnError>> {
+    const { client: apiClient = client, ...config } = options;
+
+    return withUnwrap<RequestResult<SetRulesResponses, ThrowOnError>>(
+        apiClient<SetRulesResponses, ThrowOnError>({
+            method: "PUT",
+            url: "/admin/rules",
+            security: [securitySchemes["x-api-key"]],
+            contentType: { request: "application/json" },
+            ...config,
+            throwOnError: resolveThrowOnError(config.throwOnError, false),
+        }),
+    );
+}
+
+/**
  * `PUT /admin/privacy`
  * @description Updates the privacy policy content.
  */
@@ -2205,6 +2228,26 @@ export function getAuditLogEntry<ThrowOnError extends boolean = false>(
         apiClient<GetAuditLogEntryResponses, ThrowOnError>({
             method: "GET",
             url: "/admin/audit-log/{id}",
+            security: [securitySchemes["x-api-key"]],
+            ...config,
+            throwOnError: resolveThrowOnError(config.throwOnError, false),
+        }),
+    );
+}
+
+/**
+ * `GET /admin/audit-log/{id}/around`
+ * @description Fetches an audit log entry with the 25 entries above and below it, newest first.
+ */
+export function getAuditLogAround<ThrowOnError extends boolean = false>(
+    options: Options<GetAuditLogAroundOptions, ThrowOnError>,
+): Unwrappable<RequestResult<GetAuditLogAroundResponses, ThrowOnError>> {
+    const { client: apiClient = client, ...config } = options;
+
+    return withUnwrap<RequestResult<GetAuditLogAroundResponses, ThrowOnError>>(
+        apiClient<GetAuditLogAroundResponses, ThrowOnError>({
+            method: "GET",
+            url: "/admin/audit-log/{id}/around",
             security: [securitySchemes["x-api-key"]],
             ...config,
             throwOnError: resolveThrowOnError(config.throwOnError, false),
@@ -2613,27 +2656,6 @@ export function getAnalyticsCwlSeasons<ThrowOnError extends boolean = false>(
             method: "GET",
             url: "/analytics/cwl-seasons",
             security: [securitySchemes["x-api-key"]],
-            ...config,
-            throwOnError: resolveThrowOnError(config.throwOnError, false),
-        }),
-    );
-}
-
-/**
- * `PUT /manage/rules`
- * @description Updates the rules content.
- */
-export function setRules<ThrowOnError extends boolean = false>(
-    options: Options<SetRulesOptions, ThrowOnError>,
-): Unwrappable<RequestResult<SetRulesResponses, ThrowOnError>> {
-    const { client: apiClient = client, ...config } = options;
-
-    return withUnwrap<RequestResult<SetRulesResponses, ThrowOnError>>(
-        apiClient<SetRulesResponses, ThrowOnError>({
-            method: "PUT",
-            url: "/manage/rules",
-            security: [securitySchemes["x-api-key"]],
-            contentType: { request: "application/json" },
             ...config,
             throwOnError: resolveThrowOnError(config.throwOnError, false),
         }),

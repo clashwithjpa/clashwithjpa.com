@@ -94,16 +94,12 @@
     let canActOnTarget = $derived(roleLevel(user.role) < roleLevel($currentSession.data?.user?.role));
     let canImpersonateRole = $derived(roleLevel($currentSession.data?.user?.role) >= ROLE_LEVELS.superadmin);
     let canImpersonate = $derived(canImpersonateRole && canActOnTarget);
-    let canRemoveRole = $derived(roleLevel($currentSession.data?.user?.role) >= ROLE_LEVELS.admin);
-    let canDeleteAccount = $derived(roleLevel($currentSession.data?.user?.role) >= ROLE_LEVELS.admin);
-    let canToggleExternal = $derived(roleLevel($currentSession.data?.user?.role) >= ROLE_LEVELS.manager);
     let impersonating = $state(false);
     let togglingExternalId = $state<number | null>(null);
 
     let lastActiveAt = $derived(user.lastActiveAt);
     let assignableRoles = $derived(roleOptions.filter((option) => roleLevel(option.value) < roleLevel($currentSession.data?.user?.role)));
 
-    let canViewApiAccess = $derived(roleLevel($currentSession.data?.user?.role) >= ROLE_LEVELS.admin);
     let canGrantApiAccess = $derived(roleLevel($currentSession.data?.user?.role) >= ROLE_LEVELS.superadmin);
     let targetCanUseApiKeys = $derived(roleLevel(user.role) >= ROLE_LEVELS.verified);
     let apiAccess = $derived(!!user.apiAccess);
@@ -276,43 +272,39 @@
         >
             <SolarSquareArrowRightUp />
         </Button>
-        {#if canToggleExternal}
+        <Button
+            size="icon"
+            variant="ghost"
+            class="text-taupe-400"
+            disabled={togglingExternalId === account.id}
+            onclick={() => handleToggleExternal(account, name)}
+            tooltip={account.isExternal ? "Mark as main" : "Mark as external"}
+        >
+            {#if togglingExternalId === account.id}
+                <Spinner />
+            {:else}
+                <SolarTransferVertical />
+            {/if}
+        </Button>
+        <ConfirmationDialog
+            title="Delete account?"
+            description="{name === account.cocAccountTag
+                ? name
+                : `${name} (${account.cocAccountTag})`} will be unlinked from {user.name}, and its CWL applications deleted. This cannot be undone."
+            confirmText="Delete account"
+            tone="danger"
+            onConfirm={() => handleDeleteAccount(account, name)}
+        >
             <Button
                 size="icon"
-                variant="ghost"
-                class="text-taupe-400"
-                disabled={togglingExternalId === account.id}
-                onclick={() => handleToggleExternal(account, name)}
-                tooltip={account.isExternal ? "Mark as main" : "Mark as external"}
+                variant="ghost-danger"
+                class="text-taupe-400 hover:text-red-400"
+                disabled={deletingAccountId === account.id}
+                tooltip="Delete account"
             >
-                {#if togglingExternalId === account.id}
-                    <Spinner />
-                {:else}
-                    <SolarTransferVertical />
-                {/if}
+                {#if deletingAccountId === account.id}<Spinner />{:else}<SolarTrashBinTrash />{/if}
             </Button>
-        {/if}
-        {#if canDeleteAccount}
-            <ConfirmationDialog
-                title="Delete account?"
-                description="{name === account.cocAccountTag
-                    ? name
-                    : `${name} (${account.cocAccountTag})`} will be unlinked from {user.name}, and its CWL applications deleted. This cannot be undone."
-                confirmText="Delete account"
-                tone="danger"
-                onConfirm={() => handleDeleteAccount(account, name)}
-            >
-                <Button
-                    size="icon"
-                    variant="ghost-danger"
-                    class="text-taupe-400 hover:text-red-400"
-                    disabled={deletingAccountId === account.id}
-                    tooltip="Delete account"
-                >
-                    {#if deletingAccountId === account.id}<Spinner />{:else}<SolarTrashBinTrash />{/if}
-                </Button>
-            </ConfirmationDialog>
-        {/if}
+        </ConfirmationDialog>
     </div>
 {/snippet}
 
@@ -378,11 +370,9 @@
                 <Button size="sm" variant={user.banned ? "success" : "danger"} disabled={isProcessing} onclick={onBanToggle}>
                     {#if user.banned}<SolarCheckCircle class="size-4" />Unban{:else}<SolarForbiddenCircle class="size-4" />Ban{/if}
                 </Button>
-                {#if canRemoveRole}
-                    <Button size="sm" variant="danger" disabled={isProcessing} onclick={onRemove}>
-                        <SolarTrashBinTrash class="size-4" />Remove
-                    </Button>
-                {/if}
+                <Button size="sm" variant="danger" disabled={isProcessing} onclick={onRemove}>
+                    <SolarTrashBinTrash class="size-4" />Remove
+                </Button>
             </div>
         {:else}
             <p class="pt-1 text-xs text-taupe-400">
@@ -490,7 +480,7 @@
         </dl>
 
         <!-- Still shown if an unverified account holds the grant, so a stale one can be cleared. -->
-        {#if canViewApiAccess && (targetCanUseApiKeys || apiAccess)}
+        {#if targetCanUseApiKeys || apiAccess}
             <div class="flex items-center gap-3 rounded-2xl bg-taupe-800 p-3.5">
                 <SolarKey class="size-6 shrink-0 {TONE_TEXT[apiAccess ? 'green' : 'ghost']}" />
                 <div class="flex min-w-0 flex-1 flex-col gap-0.5 text-sm">

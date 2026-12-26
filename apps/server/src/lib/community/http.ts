@@ -24,7 +24,7 @@ export function endpoint(operationId: string, description: string, data: z.ZodTy
     return describeRoute({
         operationId,
         description,
-        tags: ["Community"],
+        tags: ["community"],
         role: review ? "Reviewer" : "Verified",
         responses: {
             200: { description: "Success", content: { "application/json": { schema: resolver(SuccessResponseSchema(data)) } } },

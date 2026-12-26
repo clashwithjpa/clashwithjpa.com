@@ -5573,6 +5573,32 @@ export const getDiscordServersErrorSchema = z.union([
     getDiscordServersStatus503Schema,
 ]);
 
+export const setRulesStatus200Schema = z.strictObject({
+    success: z.literal(true),
+    data: z.strictObject({
+        rules: z.string(),
+    }),
+});
+
+export const setRulesStatus400Schema = z.object({
+    success: z.literal(false),
+    error: z.array(z.unknown()),
+    data: z.unknown(),
+});
+
+export const setRulesStatus500Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const setRulesResponseSchema = setRulesStatus200Schema;
+
+export const setRulesErrorSchema = z.union([setRulesStatus400Schema, setRulesStatus500Schema]);
+
+export const setRulesBodySchema = z.object({
+    rules: z.string().min(1).max(100000),
+});
+
 export const setPrivacyStatus200Schema = z.strictObject({
     success: z.literal(true),
     data: z.strictObject({
@@ -6519,6 +6545,16 @@ export const getAuditLogQueryLimitSchema = z.int().min(1).max(200).optional().de
 
 export const getAuditLogQueryOffsetSchema = z.int().min(0).max(9007199254740991).optional().default(0);
 
+/**
+ * Only entries below this entry id.
+ */
+export const getAuditLogQueryOlderThanSchema = z.int().min(1).max(2147483647).optional();
+
+/**
+ * Only the entries right above this entry id.
+ */
+export const getAuditLogQueryNewerThanSchema = z.int().min(1).max(2147483647).optional();
+
 export const getAuditLogStatus200Schema = z.strictObject({
     success: z.literal(true),
     data: z.strictObject({
@@ -6806,6 +6842,10 @@ export const getAuditLogStatus200Schema = z.strictObject({
             ),
         }),
         total: z.number(),
+        /**
+         * Whether another page follows. With `newerThan`, whether there are more above.
+         */
+        more: z.boolean(),
     }),
 });
 
@@ -6841,6 +6881,8 @@ export const getAuditLogQuerySchema = z.object({
     after: getAuditLogQueryAfterSchema,
     limit: getAuditLogQueryLimitSchema,
     offset: getAuditLogQueryOffsetSchema,
+    olderThan: getAuditLogQueryOlderThanSchema,
+    newerThan: getAuditLogQueryNewerThanSchema,
 });
 
 export const getAuditLogEntryPathIdSchema = z.int().min(1).max(2147483647);
@@ -7148,6 +7190,340 @@ export const getAuditLogEntryErrorSchema = z.union([
 
 export const getAuditLogEntryPathSchema = z.object({
     id: getAuditLogEntryPathIdSchema,
+});
+
+export const getAuditLogAroundPathIdSchema = z.int().min(1).max(2147483647);
+
+export const getAuditLogAroundStatus200Schema = z.strictObject({
+    success: z.literal(true),
+    data: z.strictObject({
+        entries: z.array(
+            z.strictObject({
+                id: z.number(),
+                actorId: z.string().nullable(),
+                action: z.enum([
+                    "community.pin",
+                    "community.unpin",
+                    "community.comment.hide",
+                    "community.comment.restore",
+                    "community.comment.resolve",
+                    "community.hide",
+                    "community.restore",
+                    "community.resolve",
+                    "clan_application.create",
+                    "clan_application.accepted",
+                    "clan_application.rejected",
+                    "clan_application.pending",
+                    "clan_application.delete",
+                    "clan_application.clear_accepted",
+                    "cwl_application.create",
+                    "cwl_application.assign",
+                    "cwl_application.unassign",
+                    "cwl_application.bulk_assign",
+                    "cwl_application.bulk_unassign",
+                    "cwl_application.bulk_delete",
+                    "cwl_application.update_notes",
+                    "cwl_application.withdraw",
+                    "cwl_bonus.tick",
+                    "cwl_bonus.untick",
+                    "cwl_season.create",
+                    "cwl_season.rename",
+                    "cwl_season.delete",
+                    "settings.update",
+                    "cwl_ping.settings_update",
+                    "cwl_ping.manual_run",
+                    "strike.post",
+                    "strike.notice",
+                    "strike.remove",
+                    "strike.clear",
+                    "strike.skip",
+                    "strike.unskip",
+                    "strike.rules",
+                    "rules.update",
+                    "privacy.update",
+                    "clan.create",
+                    "clan.update",
+                    "clan.delete",
+                    "cwl_clan.create",
+                    "cwl_clan.update",
+                    "cwl_clan.delete",
+                    "cwl_clan.sync_leagues",
+                    "coc_account.create",
+                    "coc_account.stats_update",
+                    "coc_account.weight_update",
+                    "coc_account.mark_main",
+                    "coc_account.mark_external",
+                    "coc_account.sync",
+                    "coc_account.sync_war_weights",
+                    "coc_account.delete",
+                    "coc_account.bulk_delete",
+                    "user.role_set",
+                    "user.create",
+                    "user.update",
+                    "user.ban",
+                    "user.unban",
+                    "user.remove",
+                    "user.password_set",
+                    "user.session_revoked",
+                    "user.sessions_revoked",
+                    "user.impersonate",
+                    "user.impersonate_stop",
+                    "user.api_access_granted",
+                    "user.api_access_revoked",
+                    "user.usernames_refreshed",
+                    "api_key.create",
+                    "api_key.update",
+                    "api_key.delete",
+                ]),
+                targetType: z.union([
+                    z.enum([
+                        "community_post",
+                        "community_comment",
+                        "clan_application",
+                        "cwl_application",
+                        "cwl_bonus",
+                        "cwl_season",
+                        "strike",
+                        "settings",
+                        "rules",
+                        "privacy",
+                        "clan",
+                        "cwl_clan",
+                        "coc_account",
+                        "user",
+                        "api_key",
+                    ]),
+                    z.null().nullable(),
+                ]),
+                targetId: z.string().nullable(),
+                subjects: z.union([
+                    z.array(
+                        z.strictObject({
+                            type: z.enum(["user", "coc_account", "clan", "cwl_clan", "cwl_season", "api_key", "discord_channel"]),
+                            id: z.string().nullable(),
+                            discordId: z.string().nullish(),
+                            relation: z.string().optional(),
+                        }),
+                    ),
+                    z.null().nullable(),
+                ]),
+                changes: z.union([
+                    z.array(
+                        z.strictObject({
+                            field: z.string(),
+                            before: z
+                                .union([
+                                    z.string(),
+                                    z.number(),
+                                    z.boolean(),
+                                    z.null().nullable(),
+                                    z.array(z.string()),
+                                    z.strictObject({
+                                        ref: z.enum(["user", "coc_account", "clan", "cwl_clan", "cwl_season", "api_key", "discord_channel"]),
+                                        id: z.string(),
+                                    }),
+                                ])
+                                .optional(),
+                            after: z
+                                .union([
+                                    z.string(),
+                                    z.number(),
+                                    z.boolean(),
+                                    z.null().nullable(),
+                                    z.array(z.string()),
+                                    z.strictObject({
+                                        ref: z.enum(["user", "coc_account", "clan", "cwl_clan", "cwl_season", "api_key", "discord_channel"]),
+                                        id: z.string(),
+                                    }),
+                                ])
+                                .optional(),
+                        }),
+                    ),
+                    z.null().nullable(),
+                ]),
+                items: z.union([
+                    z.array(
+                        z.strictObject({
+                            entity: z.strictObject({
+                                type: z.enum(["user", "coc_account", "clan", "cwl_clan", "cwl_season", "api_key", "discord_channel"]),
+                                id: z.string().nullable(),
+                                discordId: z.string().nullish(),
+                                relation: z.string().optional(),
+                            }),
+                            owner: z
+                                .strictObject({
+                                    type: z.enum(["user", "coc_account", "clan", "cwl_clan", "cwl_season", "api_key", "discord_channel"]),
+                                    id: z.string().nullable(),
+                                    discordId: z.string().nullish(),
+                                    relation: z.string().optional(),
+                                })
+                                .optional(),
+                            changes: z
+                                .array(
+                                    z.strictObject({
+                                        field: z.string(),
+                                        before: z
+                                            .union([
+                                                z.string(),
+                                                z.number(),
+                                                z.boolean(),
+                                                z.null().nullable(),
+                                                z.array(z.string()),
+                                                z.strictObject({
+                                                    ref: z.enum([
+                                                        "user",
+                                                        "coc_account",
+                                                        "clan",
+                                                        "cwl_clan",
+                                                        "cwl_season",
+                                                        "api_key",
+                                                        "discord_channel",
+                                                    ]),
+                                                    id: z.string(),
+                                                }),
+                                            ])
+                                            .optional(),
+                                        after: z
+                                            .union([
+                                                z.string(),
+                                                z.number(),
+                                                z.boolean(),
+                                                z.null().nullable(),
+                                                z.array(z.string()),
+                                                z.strictObject({
+                                                    ref: z.enum([
+                                                        "user",
+                                                        "coc_account",
+                                                        "clan",
+                                                        "cwl_clan",
+                                                        "cwl_season",
+                                                        "api_key",
+                                                        "discord_channel",
+                                                    ]),
+                                                    id: z.string(),
+                                                }),
+                                            ])
+                                            .optional(),
+                                    }),
+                                )
+                                .optional(),
+                        }),
+                    ),
+                    z.null().nullable(),
+                ]),
+                context: z.union([
+                    z.strictObject({
+                        requestId: z.string().nullable(),
+                        method: z.string().nullable(),
+                        path: z.string().nullable(),
+                        impersonatorId: z.string().nullish(),
+                    }),
+                    z.null().nullable(),
+                ]),
+                metadata: z.union([z.record(z.string(), z.unknown()), z.null().nullable()]),
+                source: z.enum(["web", "api"]),
+                apiKeyId: z.string().nullable(),
+                apiKeyName: z.string().nullable(),
+                createdAt: z.iso.datetime(),
+            }),
+        ),
+        lookup: z.strictObject({
+            users: z.array(
+                z.strictObject({
+                    id: z.string(),
+                    name: z.string(),
+                    image: z.string().nullable(),
+                    role: z.union([z.enum(["unverified", "verified", "reviewer", "manager", "admin", "superadmin"]), z.null().nullable()]),
+                    discordId: z.string().nullable(),
+                }),
+            ),
+            accounts: z.array(
+                z.strictObject({
+                    tag: z.string(),
+                    name: z.string().nullable(),
+                    townHall: z.number().nullable(),
+                    ownerDiscordId: z.string().nullable(),
+                    linked: z.boolean(),
+                }),
+            ),
+            clans: z.array(
+                z.strictObject({
+                    tag: z.string(),
+                    name: z.string().nullable(),
+                    code: z.string(),
+                }),
+            ),
+            cwlClans: z.array(
+                z.strictObject({
+                    tag: z.string(),
+                    name: z.string(),
+                    league: z.string(),
+                }),
+            ),
+            seasons: z.array(
+                z.strictObject({
+                    id: z.number(),
+                    name: z.string(),
+                }),
+            ),
+            apiKeys: z.array(
+                z.strictObject({
+                    id: z.string(),
+                    name: z.string().nullable(),
+                    start: z.string().nullable(),
+                }),
+            ),
+            channels: z.array(
+                z.strictObject({
+                    id: z.string(),
+                    name: z.string(),
+                }),
+            ),
+        }),
+        total: z.number(),
+        /**
+         * Whether there are more entries above these.
+         */
+        newer: z.boolean(),
+        /**
+         * Whether there are more entries below these.
+         */
+        older: z.boolean(),
+    }),
+});
+
+export const getAuditLogAroundStatus400Schema = z.object({
+    success: z.literal(false),
+    error: z.array(z.unknown()),
+    data: z.unknown(),
+});
+
+export const getAuditLogAroundStatus401Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const getAuditLogAroundStatus404Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const getAuditLogAroundStatus500Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const getAuditLogAroundResponseSchema = getAuditLogAroundStatus200Schema;
+
+export const getAuditLogAroundErrorSchema = z.union([
+    getAuditLogAroundStatus400Schema,
+    getAuditLogAroundStatus401Schema,
+    getAuditLogAroundStatus404Schema,
+    getAuditLogAroundStatus500Schema,
+]);
+
+export const getAuditLogAroundPathSchema = z.object({
+    id: getAuditLogAroundPathIdSchema,
 });
 
 export const getAdminCocAccountsQuerySearchSchema = z.string().optional();
@@ -8124,32 +8500,6 @@ export const getAnalyticsCwlSeasonsStatus500Schema = z.strictObject({
 export const getAnalyticsCwlSeasonsResponseSchema = getAnalyticsCwlSeasonsStatus200Schema;
 
 export const getAnalyticsCwlSeasonsErrorSchema = z.union([getAnalyticsCwlSeasonsStatus401Schema, getAnalyticsCwlSeasonsStatus500Schema]);
-
-export const setRulesStatus200Schema = z.strictObject({
-    success: z.literal(true),
-    data: z.strictObject({
-        rules: z.string(),
-    }),
-});
-
-export const setRulesStatus400Schema = z.object({
-    success: z.literal(false),
-    error: z.array(z.unknown()),
-    data: z.unknown(),
-});
-
-export const setRulesStatus500Schema = z.strictObject({
-    success: z.literal(false),
-    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
-});
-
-export const setRulesResponseSchema = setRulesStatus200Schema;
-
-export const setRulesErrorSchema = z.union([setRulesStatus400Schema, setRulesStatus500Schema]);
-
-export const setRulesBodySchema = z.object({
-    rules: z.string().min(1).max(100000),
-});
 
 export const getUserStatus200Schema = z.strictObject({
     success: z.literal(true),

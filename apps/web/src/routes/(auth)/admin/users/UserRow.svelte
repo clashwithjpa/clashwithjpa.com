@@ -38,7 +38,6 @@
     const role = $derived((user.role || "unverified") as Role);
     const roleLabel = $derived((ROLE_DETAILS[role] ?? ROLE_DETAILS.unverified).label);
     const manageable = $derived(!!me && user.id !== me.id && roleLevel(user.role) < roleLevel(me.role));
-    const canRemove = $derived(roleLevel(me?.role) >= ROLE_LEVELS.admin);
 
     const accounts = $derived(user.accounts ?? []);
     const strikes = $derived(user.strikes?.total ? strikesText(user.strikes.total) : null);
@@ -48,7 +47,7 @@
         user.banned
             ? { value: "ban" as const, label: "Unban", icon: SolarCheckCircle }
             : { value: "ban" as const, label: "Ban", icon: SolarForbiddenCircle, tone: "danger" as const },
-        ...(canRemove ? [{ value: "remove" as const, label: "Remove", icon: SolarTrashBinTrash, tone: "danger" as const }] : []),
+        { value: "remove" as const, label: "Remove", icon: SolarTrashBinTrash, tone: "danger" as const },
     ]);
 </script>
 

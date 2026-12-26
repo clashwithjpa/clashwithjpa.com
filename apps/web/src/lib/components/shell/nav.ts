@@ -83,7 +83,7 @@ const ADMIN: NavigationLink[] = [
         href: "/admin/cwl-applications",
         category: "CWL",
         description: "Manage CWL applications and assignments",
-        requiredPerm: "manage",
+        requiredPerm: "sudo",
     },
     {
         name: "CWL Clans",
@@ -101,7 +101,7 @@ const ADMIN: NavigationLink[] = [
         href: "/admin/bonus",
         category: "CWL",
         description: "Assign CWL bonuses and review account stats",
-        requiredPerm: "manage",
+        requiredPerm: "sudo",
     },
     {
         name: "Applications",
@@ -138,7 +138,7 @@ const ADMIN: NavigationLink[] = [
         href: "/admin/users",
         category: "Members",
         description: "Manage users, roles and sessions",
-        requiredPerm: "manage",
+        requiredPerm: "sudo",
     },
     {
         name: "COC Accounts",
@@ -148,7 +148,7 @@ const ADMIN: NavigationLink[] = [
         href: "/admin/coc-accounts",
         category: "Members",
         description: "View linked accounts and edit war weights",
-        requiredPerm: "manage",
+        requiredPerm: "sudo",
     },
     {
         name: "Clans",
@@ -166,7 +166,7 @@ const ADMIN: NavigationLink[] = [
         href: "/admin/rules",
         category: "System",
         description: "Edit alliance rules",
-        requiredPerm: "manage",
+        requiredPerm: "sudo",
     },
     {
         name: "Privacy",
@@ -184,7 +184,7 @@ const ADMIN: NavigationLink[] = [
         href: "/admin/audit-log",
         category: "System",
         description: "View server actions history",
-        requiredPerm: "manage",
+        requiredPerm: "sudo",
     },
     {
         name: "Settings",

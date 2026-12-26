@@ -7480,6 +7480,54 @@ export type GetDiscordServersResponses = {
  */
 export type GetDiscordServersResponse = GetDiscordServersStatus200;
 
+export type SetRulesStatus200 = {
+    success: true;
+    data: {
+        rules: string;
+    };
+};
+
+export type SetRulesStatus400 = {
+    success: false;
+    error: unknown[];
+    data: unknown;
+};
+
+export type SetRulesStatus500 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type SetRulesBody = {
+    /**
+     * @minLength 1
+     * @maxLength 100000
+     */
+    rules: string;
+};
+
+export type SetRulesOptions = {
+    body: SetRulesBody;
+    path?: never;
+    query?: never;
+    headers?: never;
+};
+
+export type SetRulesResponses = {
+    "200": SetRulesStatus200;
+    "400": SetRulesStatus400;
+    "500": SetRulesStatus500;
+};
+
+/**
+ * @description Union of all possible responses
+ */
+export type SetRulesResponse = SetRulesStatus200;
+
 export type SetPrivacyStatus200 = {
     success: true;
     data: {
@@ -8927,6 +8975,18 @@ export type GetAuditLogQuery = {
      * @default 0
      */
     offset?: number;
+    /**
+     * @description Only entries below this entry id.
+     * @minimum 1
+     * @maximum 2147483647
+     */
+    olderThan?: number;
+    /**
+     * @description Only the entries right above this entry id.
+     * @minimum 1
+     * @maximum 2147483647
+     */
+    newerThan?: number;
 };
 
 export type GetAuditLogStatus200 = {
@@ -9157,6 +9217,10 @@ export type GetAuditLogStatus200 = {
             }[];
         };
         total: number;
+        /**
+         * @description Whether another page follows. With `newerThan`, whether there are more above.
+         */
+        more: boolean;
     };
 };
 
@@ -9493,6 +9557,306 @@ export type GetAuditLogEntryResponses = {
  * @description Union of all possible responses
  */
 export type GetAuditLogEntryResponse = GetAuditLogEntryStatus200;
+
+export type GetAuditLogAroundPath = {
+    /**
+     * @minimum 1
+     * @maximum 2147483647
+     */
+    id: number;
+};
+
+export type GetAuditLogAroundStatus200 = {
+    success: true;
+    data: {
+        entries: {
+            id: number;
+            actorId: string | null;
+            action:
+                | "community.pin"
+                | "community.unpin"
+                | "community.comment.hide"
+                | "community.comment.restore"
+                | "community.comment.resolve"
+                | "community.hide"
+                | "community.restore"
+                | "community.resolve"
+                | "clan_application.create"
+                | "clan_application.accepted"
+                | "clan_application.rejected"
+                | "clan_application.pending"
+                | "clan_application.delete"
+                | "clan_application.clear_accepted"
+                | "cwl_application.create"
+                | "cwl_application.assign"
+                | "cwl_application.unassign"
+                | "cwl_application.bulk_assign"
+                | "cwl_application.bulk_unassign"
+                | "cwl_application.bulk_delete"
+                | "cwl_application.update_notes"
+                | "cwl_application.withdraw"
+                | "cwl_bonus.tick"
+                | "cwl_bonus.untick"
+                | "cwl_season.create"
+                | "cwl_season.rename"
+                | "cwl_season.delete"
+                | "settings.update"
+                | "cwl_ping.settings_update"
+                | "cwl_ping.manual_run"
+                | "strike.post"
+                | "strike.notice"
+                | "strike.remove"
+                | "strike.clear"
+                | "strike.skip"
+                | "strike.unskip"
+                | "strike.rules"
+                | "rules.update"
+                | "privacy.update"
+                | "clan.create"
+                | "clan.update"
+                | "clan.delete"
+                | "cwl_clan.create"
+                | "cwl_clan.update"
+                | "cwl_clan.delete"
+                | "cwl_clan.sync_leagues"
+                | "coc_account.create"
+                | "coc_account.stats_update"
+                | "coc_account.weight_update"
+                | "coc_account.mark_main"
+                | "coc_account.mark_external"
+                | "coc_account.sync"
+                | "coc_account.sync_war_weights"
+                | "coc_account.delete"
+                | "coc_account.bulk_delete"
+                | "user.role_set"
+                | "user.create"
+                | "user.update"
+                | "user.ban"
+                | "user.unban"
+                | "user.remove"
+                | "user.password_set"
+                | "user.session_revoked"
+                | "user.sessions_revoked"
+                | "user.impersonate"
+                | "user.impersonate_stop"
+                | "user.api_access_granted"
+                | "user.api_access_revoked"
+                | "user.usernames_refreshed"
+                | "api_key.create"
+                | "api_key.update"
+                | "api_key.delete";
+            targetType:
+                | (
+                      | "community_post"
+                      | "community_comment"
+                      | "clan_application"
+                      | "cwl_application"
+                      | "cwl_bonus"
+                      | "cwl_season"
+                      | "strike"
+                      | "settings"
+                      | "rules"
+                      | "privacy"
+                      | "clan"
+                      | "cwl_clan"
+                      | "coc_account"
+                      | "user"
+                      | "api_key"
+                  )
+                | null;
+            targetId: string | null;
+            subjects:
+                | {
+                      type: "user" | "coc_account" | "clan" | "cwl_clan" | "cwl_season" | "api_key" | "discord_channel";
+                      id: string | null;
+                      discordId?: string | null;
+                      relation?: string;
+                  }[]
+                | null;
+            changes:
+                | {
+                      field: string;
+                      before?:
+                          | string
+                          | number
+                          | boolean
+                          | null
+                          | string[]
+                          | {
+                                ref: "user" | "coc_account" | "clan" | "cwl_clan" | "cwl_season" | "api_key" | "discord_channel";
+                                id: string;
+                            };
+                      after?:
+                          | string
+                          | number
+                          | boolean
+                          | null
+                          | string[]
+                          | {
+                                ref: "user" | "coc_account" | "clan" | "cwl_clan" | "cwl_season" | "api_key" | "discord_channel";
+                                id: string;
+                            };
+                  }[]
+                | null;
+            items:
+                | {
+                      entity: {
+                          type: "user" | "coc_account" | "clan" | "cwl_clan" | "cwl_season" | "api_key" | "discord_channel";
+                          id: string | null;
+                          discordId?: string | null;
+                          relation?: string;
+                      };
+                      owner?: {
+                          type: "user" | "coc_account" | "clan" | "cwl_clan" | "cwl_season" | "api_key" | "discord_channel";
+                          id: string | null;
+                          discordId?: string | null;
+                          relation?: string;
+                      };
+                      changes?: {
+                          field: string;
+                          before?:
+                              | string
+                              | number
+                              | boolean
+                              | null
+                              | string[]
+                              | {
+                                    ref: "user" | "coc_account" | "clan" | "cwl_clan" | "cwl_season" | "api_key" | "discord_channel";
+                                    id: string;
+                                };
+                          after?:
+                              | string
+                              | number
+                              | boolean
+                              | null
+                              | string[]
+                              | {
+                                    ref: "user" | "coc_account" | "clan" | "cwl_clan" | "cwl_season" | "api_key" | "discord_channel";
+                                    id: string;
+                                };
+                      }[];
+                  }[]
+                | null;
+            context: {
+                requestId: string | null;
+                method: string | null;
+                path: string | null;
+                impersonatorId?: string | null;
+            } | null;
+            metadata: {
+                [key: string]: unknown;
+            } | null;
+            source: "web" | "api";
+            apiKeyId: string | null;
+            apiKeyName: string | null;
+            /**
+             * Format: `date-time`
+             */
+            createdAt: string;
+        }[];
+        lookup: {
+            users: {
+                id: string;
+                name: string;
+                image: string | null;
+                role: ("unverified" | "verified" | "reviewer" | "manager" | "admin" | "superadmin") | null;
+                discordId: string | null;
+            }[];
+            accounts: {
+                tag: string;
+                name: string | null;
+                townHall: number | null;
+                ownerDiscordId: string | null;
+                linked: boolean;
+            }[];
+            clans: {
+                tag: string;
+                name: string | null;
+                code: string;
+            }[];
+            cwlClans: {
+                tag: string;
+                name: string;
+                league: string;
+            }[];
+            seasons: {
+                id: number;
+                name: string;
+            }[];
+            apiKeys: {
+                id: string;
+                name: string | null;
+                start: string | null;
+            }[];
+            channels: {
+                id: string;
+                name: string;
+            }[];
+        };
+        total: number;
+        /**
+         * @description Whether there are more entries above these.
+         */
+        newer: boolean;
+        /**
+         * @description Whether there are more entries below these.
+         */
+        older: boolean;
+    };
+};
+
+export type GetAuditLogAroundStatus400 = {
+    success: false;
+    error: unknown[];
+    data: unknown;
+};
+
+export type GetAuditLogAroundStatus401 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type GetAuditLogAroundStatus404 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type GetAuditLogAroundStatus500 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type GetAuditLogAroundOptions = {
+    body?: never;
+    path: GetAuditLogAroundPath;
+    query?: never;
+    headers?: never;
+};
+
+export type GetAuditLogAroundResponses = {
+    "200": GetAuditLogAroundStatus200;
+    "400": GetAuditLogAroundStatus400;
+    "401": GetAuditLogAroundStatus401;
+    "404": GetAuditLogAroundStatus404;
+    "500": GetAuditLogAroundStatus500;
+};
+
+/**
+ * @description Union of all possible responses
+ */
+export type GetAuditLogAroundResponse = GetAuditLogAroundStatus200;
 
 export type GetAdminCocAccountsQuery = {
     search?: string;
@@ -10955,54 +11319,6 @@ export type GetAnalyticsCwlSeasonsResponses = {
  * @description Union of all possible responses
  */
 export type GetAnalyticsCwlSeasonsResponse = GetAnalyticsCwlSeasonsStatus200;
-
-export type SetRulesStatus200 = {
-    success: true;
-    data: {
-        rules: string;
-    };
-};
-
-export type SetRulesStatus400 = {
-    success: false;
-    error: unknown[];
-    data: unknown;
-};
-
-export type SetRulesStatus500 = {
-    success: false;
-    error:
-        | string
-        | {
-              [key: string]: unknown;
-          };
-};
-
-export type SetRulesBody = {
-    /**
-     * @minLength 1
-     * @maxLength 100000
-     */
-    rules: string;
-};
-
-export type SetRulesOptions = {
-    body: SetRulesBody;
-    path?: never;
-    query?: never;
-    headers?: never;
-};
-
-export type SetRulesResponses = {
-    "200": SetRulesStatus200;
-    "400": SetRulesStatus400;
-    "500": SetRulesStatus500;
-};
-
-/**
- * @description Union of all possible responses
- */
-export type SetRulesResponse = SetRulesStatus200;
 
 export type GetUserStatus200 = {
     success: true;
