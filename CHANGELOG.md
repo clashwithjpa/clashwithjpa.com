@@ -2,6 +2,51 @@
 
 All notable changes to this project are documented in this file.
 
+## [3.0.0] - 2026-12-26
+
+### Features
+
+- **breaking:** New dashboard, clan strikes and sign-in rules ([32ae04e](https://git.bymini.dev/clashwithjpa/clashwithjpa.com/commit/32ae04ebf522761391bc966abb0e22d4ceffee38))
+- **server:** Cover strikes in the privacy policy ([c2fb507](https://git.bymini.dev/clashwithjpa/clashwithjpa.com/commit/c2fb507156acfe1ff5abd0804653e21dd2cbed3f))
+- **web:** Rebuild the apply and CWL forms ([db6cf82](https://git.bymini.dev/clashwithjpa/clashwithjpa.com/commit/db6cf82f88cabc6ea75d497413ea4def07739cc0))
+- **web:** Polish the admin lists and scrollbars ([586d397](https://git.bymini.dev/clashwithjpa/clashwithjpa.com/commit/586d3975bae833d2e21765f433cdecc344b0b4aa))
+- **web:** Add a public strikes page ([e89ed47](https://git.bymini.dev/clashwithjpa/clashwithjpa.com/commit/e89ed473374b879dee3c6f78275ed83b96736806))
+- **web:** Rework community and add a review page ([8a58b5f](https://git.bymini.dev/clashwithjpa/clashwithjpa.com/commit/8a58b5fd6e05b326b7e86a5dbdd818f15a114f12))
+- **web:** Add the strikes admin page ([cad8a8f](https://git.bymini.dev/clashwithjpa/clashwithjpa.com/commit/cad8a8f7a609aefc3ef9337d1f9457989a9af782))
+- **web:** Split admin settings into panels ([56d26e6](https://git.bymini.dev/clashwithjpa/clashwithjpa.com/commit/56d26e67910ff16b8304bd5fd718c2b0fdad34e5))
+- **web:** Rework the admin pages ([cd7b43b](https://git.bymini.dev/clashwithjpa/clashwithjpa.com/commit/cd7b43b95bcf2e4080d99aa1504503b50d2a3547))
+- **web:** Rework the audit log ([c843082](https://git.bymini.dev/clashwithjpa/clashwithjpa.com/commit/c843082e55513262517d315d38ec62e2dd5d9e30))
+- **web:** Rework the member dashboard ([de7e77b](https://git.bymini.dev/clashwithjpa/clashwithjpa.com/commit/de7e77b05d15f10934848feb8958640cf6fae568))
+- **web:** Rework the detail panels and table cells ([1f60dd2](https://git.bymini.dev/clashwithjpa/clashwithjpa.com/commit/1f60dd2257103c95c6f9aba28b2b50cca1977b7d))
+- **web:** Add a new dashboard shell ([5188efa](https://git.bymini.dev/clashwithjpa/clashwithjpa.com/commit/5188efa1cc17f78efc55ea39dcb599f2d0f3cf94))
+- **web:** Replace the island with dock notices ([c83c1ad](https://git.bymini.dev/clashwithjpa/clashwithjpa.com/commit/c83c1ade179e8a9e8da52e966419f057db4113d0))
+- **web:** Rebuild the base components ([58c44c7](https://git.bymini.dev/clashwithjpa/clashwithjpa.com/commit/58c44c7976d41a68c51c2a1dff7434b337ff7a3b))
+- **client:** Regenerate the API client ([e6a5e18](https://git.bymini.dev/clashwithjpa/clashwithjpa.com/commit/e6a5e18e9cdcc7f66c02e842cd1b5979141b80bd))
+- **server:** Add member overview and server picker endpoints ([716fa14](https://git.bymini.dev/clashwithjpa/clashwithjpa.com/commit/716fa14588537917a5c4f72ad6704b5345b2febc))
+- **server:** Add post previews, GIFs and a review queue to community ([27f61b6](https://git.bymini.dev/clashwithjpa/clashwithjpa.com/commit/27f61b6897a45cb11a48c60789f6d7ac40d99cc2))
+- **server:** Add clan strikes ([c241a1b](https://git.bymini.dev/clashwithjpa/clashwithjpa.com/commit/c241a1bd8f67dbfc1ddc1597cbc04bb90035efb2))
+- **server:** Add a sync engine for game data ([b84ecd2](https://git.bymini.dev/clashwithjpa/clashwithjpa.com/commit/b84ecd2d5ae3eab9611a17fc2ee695065fc48d2a))
+- **server:** Rework rate limits ([815ea75](https://git.bymini.dev/clashwithjpa/clashwithjpa.com/commit/815ea75d36cdcdc3aa091d11a425538db7d5b44a))
+- **server:** Add tables for strikes and saved players ([24e571c](https://git.bymini.dev/clashwithjpa/clashwithjpa.com/commit/24e571cd42098eb1312bd3ce528596b3941c7968))
+- **api:** Queue game requests by priority ([3aa4adc](https://git.bymini.dev/clashwithjpa/clashwithjpa.com/commit/3aa4adc44af1ad49dce12d3b59331f3fddd76b41))
+
+### Bug Fixes
+
+- **server:** Match sign-ins by Discord ID only ([1a7a2ab](https://git.bymini.dev/clashwithjpa/clashwithjpa.com/commit/1a7a2ab7c1849e5300d6f75e0d62be7f55a9e27b))
+- **web:** Tidy the admin overview ([e9c685a](https://git.bymini.dev/clashwithjpa/clashwithjpa.com/commit/e9c685a936b81c310dd6147c4e5634576ffbc8a3))
+- **server:** Bind redis to localhost ([5d414fa](https://git.bymini.dev/clashwithjpa/clashwithjpa.com/commit/5d414fa7c8462d009f38dc4e444440aed0dcca86))
+
+### Refactor
+
+- Remove the old account import ([66c412c](https://git.bymini.dev/clashwithjpa/clashwithjpa.com/commit/66c412ce61e55eef97ca25daa06b8fe118440d63))
+
+### Documentation
+
+- Rewrite the README and add a contributing guide ([449a3be](https://git.bymini.dev/clashwithjpa/clashwithjpa.com/commit/449a3be360df3d0d8145d034946047cb1bd02e78))
+
+### Build
+
+- Speed up turbo and restart dev on package changes ([edcffd9](https://git.bymini.dev/clashwithjpa/clashwithjpa.com/commit/edcffd995e166e3463daaca44351e4317de4a668))
 ## [2.10.1] - 2026-12-22
 
 ### Bug Fixes
