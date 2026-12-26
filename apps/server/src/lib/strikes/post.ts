@@ -75,7 +75,11 @@ export async function sendPost(clan: StrikeClan, postId: number): Promise<Discor
                 : strikesMessages({
                       ...base,
                       kickAt: saved?.kickAt ?? 0,
-                      strikes: strikes.map((s) => ({ ...s, total: balance(players.get(s.playerTag) ?? []).total })),
+                      players: [...byPlayer(strikes)].map(([playerTag, added]) => {
+                          const { total, active } = balance(players.get(playerTag) ?? []);
+                          const earlier = active.filter((row) => row.postId !== postId).toReversed();
+                          return { playerTag, playerName: added.at(-1)!.playerName, total, added, earlier };
+                      }),
                   });
         for (const body of messages) await rest.post(Routes.channelMessages(channelId), { body });
     } catch (error) {

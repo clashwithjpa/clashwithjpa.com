@@ -103,22 +103,17 @@ function build(input: {
     const pages = split(input.blocks, input.intro.join("\n").length, note.length);
     return pages.map((page, i) => {
         const container = new ContainerBuilder().setAccentColor(input.color);
-        if (i === 0) {
-            const intro = new TextDisplayBuilder().setContent([`## ${input.title}`, ...input.intro].join("\n"));
-            if (input.badge)
-                container.addSectionComponents(
-                    new SectionBuilder().addTextDisplayComponents(intro).setThumbnailAccessory(new ThumbnailBuilder().setURL(input.badge)),
-                );
-            else container.addTextDisplayComponents(intro);
-        }
-        for (const { head, lines } of page) {
-            container.addTextDisplayComponents(new TextDisplayBuilder().setContent([head, ...lines.map((l) => `> ${l.text}`)].join("\n")));
-        }
         const last = i === pages.length - 1;
-        if (last) {
-            if (note) container.addTextDisplayComponents(new TextDisplayBuilder().setContent(note));
-            container.addTextDisplayComponents(new TextDisplayBuilder().setContent(`-# ${input.footer}`));
-        }
+        const texts = [
+            ...(i === 0 ? [[`## ${input.title}`, ...input.intro].join("\n")] : []),
+            page.map(({ head, lines }) => [head, ...lines.map((line) => line.text)].join("\n")).join("\n"),
+            ...(last ? [[...(note ? [note] : []), `-# ${input.footer}`].join("\n")] : []),
+        ].map((text) => new TextDisplayBuilder().setContent(text));
+        if (i === 0 && input.badge)
+            container.addSectionComponents(
+                new SectionBuilder().addTextDisplayComponents(texts).setThumbnailAccessory(new ThumbnailBuilder().setURL(input.badge)),
+            );
+        else container.addTextDisplayComponents(texts);
         const users = [...new Set(page.flatMap((block) => block.lines.flatMap((line) => line.discordId ?? [])))];
         return {
             flags: MessageFlags.IsComponentsV2,
@@ -131,39 +126,78 @@ function build(input: {
     });
 }
 
-function mention(name: string, discordId: string | null) {
-    return discordId ? `<@${discordId}> ${clean(name)}` : `**${clean(name)}**`;
-}
+const code = (text: string) => `\`${text.replaceAll("`", "'")}\``;
+
+const mention = (name: string, discordId: string | null) => (discordId ? `<@${discordId}> (${code(name)})` : code(name));
 
 type Base = { id: number; clanTag: string; clanName: string; badge: string | null; note: string | null; owners: Mentions };
 
-export type PostedStrike = { playerTag: string; playerName: string; points: number; reason: string; context: string | null; total: number };
+type Entry = { points: number; reason: string; context: string | null; createdAt: Date };
+export type StruckPlayer = { playerTag: string; playerName: string; total: number; added: Entry[]; earlier: Entry[] };
 
-export function strikesMessages({ owners, ...post }: Base & { strikes: PostedStrike[]; kickAt: number }): Message[] {
-    const contexts = [...new Set(post.strikes.map((s) => s.context))];
-    const blocks = contexts.flatMap((context) => {
-        const groups = new Map<string, Block>();
-        for (const s of post.strikes.filter((s) => s.context === context).toSorted((a, b) => b.points - a.points)) {
-            const key = JSON.stringify([s.points, s.reason]);
-            const heading = context && !groups.size ? `### ${clean(context)}\n` : "";
-            const sign = s.points > 0 ? "+" : "−";
-            const group = groups.get(key) ?? { head: `${heading}**${sign}${pointsText(Math.abs(s.points))}** ${clean(s.reason)}`, lines: [] };
-            const discordId = owners.get(s.playerTag)?.discordId ?? null;
-            const limit = s.total >= post.kickAt ? " ⛔" : "";
-            group.lines.push({
-                text: `${mention(s.playerName, discordId)} · **${pointsText(s.total)}** / ${pointsText(post.kickAt)}${limit}`,
-                discordId,
-            });
-            groups.set(key, group);
-        }
-        return [...groups.values()];
+const MAX_ADDED = 4;
+const MAX_EARLIER = 5;
+
+const signed = (n: number) => code(`${n < 0 ? "−" : "+"}${pointsText(Math.abs(n))}`);
+
+export function strikesMessages({ owners, players, ...post }: Base & { players: StruckPlayer[]; kickAt: number }): Message[] {
+    const added = players.flatMap((p) => p.added);
+    const contexts = new Set(added.map((e) => e.context));
+    const shared = contexts.size === 1 ? added[0]!.context : null;
+    const describe = (e: Entry) => `**${clean(e.reason)}**${e.context && !shared ? ` · ${clean(e.context)}` : ""}`;
+    const who = (p: StruckPlayer) => {
+        const discordId = owners.get(p.playerTag)?.discordId ?? null;
+        return { discordId, text: mention(p.playerName, discordId) };
+    };
+    const full = (p: StruckPlayer) => {
+        const { discordId, text } = who(p);
+        const hidden = Math.max(0, p.added.length - MAX_ADDED) + Math.max(0, p.earlier.length - MAX_EARLIER);
+        const rows = [
+            ...p.added.slice(0, MAX_ADDED).map((e) => `${signed(e.points)} ${describe(e)} · new`),
+            ...p.earlier.slice(0, MAX_EARLIER).map((e) => `${signed(e.points)} ${clean(e.reason)} · ${time(e.createdAt, TimestampStyles.ShortDate)}`),
+            ...(hidden ? [`and ${hidden} more`] : []),
+        ];
+        return { discordId, text: [`${text} **${pointsText(p.total)}** / ${pointsText(post.kickAt)}`, ...rows.map((row) => `> ${row}`)].join("\n") };
+    };
+
+    const sections = Map.groupBy(
+        players.toSorted((a, b) => b.total - a.total || a.playerName.localeCompare(b.playerName)),
+        (p) => (!p.total ? "clear" : p.total >= post.kickAt ? "limit" : p.earlier.length ? "before" : "first"),
+    );
+    const blocks = (
+        [
+            ["limit", "⛔ At the kick limit"],
+            ["before", "⚠️ Had strikes before"],
+            ["first", "🆕 First strike"],
+            ["clear", "✅ No strikes left"],
+        ] as const
+    ).flatMap(([kind, title]): Block[] => {
+        const list = sections.get(kind) ?? [];
+        const short = (p: StruckPlayer) => (kind === "first" || kind === "clear") && p.added.length === 1;
+        const long = list.filter((p) => !short(p));
+        const groups = Map.groupBy(list.filter(short), ({ added: [e] }) => `${signed(e!.points)} ${describe(e!)}`);
+        const parts: Block[] = [
+            ...(long.length ? [{ head: "", lines: long.map(full) }] : []),
+            ...[...groups].map(([head, group]) => ({
+                head,
+                lines: group.map(who).map(({ discordId, text }) => ({ discordId, text: `> ${text}` })),
+            })),
+        ];
+        return parts.map((part, i) => (i ? part : { ...part, head: [`### ${title}`, part.head].filter(Boolean).join("\n") }));
     });
-    const added = post.strikes.some((s) => s.points > 0);
+
+    const sum = added.reduce((total, e) => total + e.points, 0);
+    const summary = [
+        ...(shared ? [`${shared.startsWith("vs ") ? "⚔️ " : ""}${clean(shared)}`] : []),
+        `${players.length} player${players.length === 1 ? "" : "s"}`,
+        `**${sum < 0 ? "−" : "+"}${pointsText(Math.abs(sum))}**`,
+    ];
+    const struck = added.some((e) => e.points > 0);
     return build({
         ...post,
-        color: added ? RED : 0x58a221,
-        title: `${added ? "🚨 New strikes" : "✅ Strikes removed"} · ${clean(post.clanName)}`,
-        intro: [],
+        color: struck ? RED : 0x58a221,
+        title: `${struck ? "🚨 New strikes" : "✅ Strikes removed"} · ${clean(post.clanName)}`,
+        intro: [summary.join(" · ")],
         blocks,
         footer: `${pointsText(post.kickAt)} strikes and you can be kicked. Think one is wrong? Tell your leaders.`,
     });
@@ -181,7 +215,7 @@ export function noticeMessages({ owners, ...post }: Base & { items: StrikeNotice
                 head: `${emoji} **${amount(items[0]!.target)}** ${label}`,
                 lines: items.map((item) => {
                     const discordId = owners.get(item.playerTag)?.discordId ?? null;
-                    return { text: `${mention(item.playerName, discordId)} · **${amount(item.value)}** / ${amount(item.target)}`, discordId };
+                    return { text: `> ${mention(item.playerName, discordId)} · **${amount(item.value)}** / ${amount(item.target)}`, discordId };
                 }),
             },
         ];
