@@ -2,6 +2,16 @@
 
 All notable changes to this project are documented in this file.
 
+## [3.3.0] - 2026-12-28
+
+### Features
+
+- **web:** Make the site installable as an app ([ea96e46](https://git.bymini.dev/clashwithjpa/clashwithjpa.com/commit/ea96e4683d5aacd4ee007931d5d8dda7270d01b4))
+
+### Dependencies
+
+- **deps:** Lock file maintenance ([783b7d0](https://git.bymini.dev/clashwithjpa/clashwithjpa.com/commit/783b7d072e14558c58d0b27a6e88d9a08b85c647))
+- **deps:** Lock file maintenance ([298ba8a](https://git.bymini.dev/clashwithjpa/clashwithjpa.com/commit/298ba8afa6da252e959d97ac6c4c00434aa32c4e))
 ## [3.2.0] - 2026-12-26
 
 ### Features
