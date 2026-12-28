@@ -113,8 +113,7 @@
         <link rel="canonical" href={canonical} />
     {/if}
     <link rel="icon" type="image/webp" href="/logo.webp" />
-    <link rel="apple-touch-icon" href="/logo.webp" />
-    <meta name="theme-color" content="#3a2314" />
+    <link rel="apple-touch-icon" href="/icons/apple.png" />
     <meta name="author" content="JPA" />
 
     <meta property="og:type" content="website" />

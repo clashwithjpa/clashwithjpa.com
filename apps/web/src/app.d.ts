@@ -11,7 +11,16 @@ declare global {
         }
     }
 
+    interface InstallPromptEvent extends Event {
+        prompt(): Promise<unknown>;
+    }
+
+    interface WindowEventMap {
+        beforeinstallprompt: InstallPromptEvent;
+    }
+
     interface Window {
+        installOffer?: InstallPromptEvent;
         jpa?: {
             trackOutbound(url: string): void;
         };

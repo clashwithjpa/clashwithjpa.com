@@ -1,0 +1,15 @@
+{
+    "id": "/",
+    "name": "Clash With JPA",
+    "short_name": "JPA",
+    "description": "Clans, wars, CWL and strikes for the JPA family in Clash of Clans.",
+    "start_url": "/",
+    "scope": "/",
+    "display": "standalone",
+    "background_color": "#0c0a09",
+    "icons": [
+        { "src": "/icons/192.png", "sizes": "192x192", "type": "image/png" },
+        { "src": "/icons/512.png", "sizes": "512x512", "type": "image/png" },
+        { "src": "/icons/maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    ]
+}

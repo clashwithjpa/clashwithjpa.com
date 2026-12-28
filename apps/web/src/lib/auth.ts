@@ -58,7 +58,9 @@ function popupFeatures() {
 /** Call it straight from a click handler, because browsers only allow popups during the user's gesture. */
 export async function signInWithDiscord() {
     const returnTo = window.location.href;
-    const popup = window.open("", "jpa-discord-sign-in", popupFeatures());
+    // An installed app's popup can open in the phone's browser, which can't report back.
+    const installed = matchMedia("(display-mode: standalone)").matches;
+    const popup = installed ? null : window.open("", "jpa-discord-sign-in", popupFeatures());
     if (!popup) return authClient.signIn.social({ provider: "discord", callbackURL: returnTo });
 
     // The provider's pages can sever window.opener, so the callback page reports over a BroadcastChannel instead of postMessage.

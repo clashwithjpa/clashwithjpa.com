@@ -8,8 +8,10 @@
     import { ROLE_CONFIG, type Role } from "#lib/config/roles.js";
     import { cn } from "#lib/utils.js";
     import { glideText } from "#lib/utils/glide.js";
+    import { canInstall, installApp } from "#lib/utils/install.svelte.js";
     import { storage } from "#lib/utils/storage.svelte.js";
     import { compact } from "#lib/utils/viewport.svelte.js";
+    import SolarDownload from "~icons/solar/download-minimalistic-bold-duotone";
     import SolarExit from "~icons/solar/exit-bold-duotone";
     import SolarFullScreen from "~icons/solar/full-screen-bold-duotone";
     import SolarHomeAngle from "~icons/solar/home-angle-bold-duotone";
@@ -43,6 +45,11 @@
     <div class="flex flex-col gap-4">
         <div class="flex flex-col gap-1.5">
             <Button variant="ghost" href="/" class="justify-start px-3"><SolarHomeAngle class="size-5" />Back to the site</Button>
+            {#if canInstall()}
+                <Button variant="ghost" class="justify-start px-3" onclick={installApp}>
+                    <SolarDownload class="size-5" />Install app
+                </Button>
+            {/if}
             {#if canFullscreen()}
                 <Button variant="ghost" class="justify-start px-3" onclick={toggleFullscreen}>
                     <SolarFullScreen class="size-5" />Toggle fullscreen
