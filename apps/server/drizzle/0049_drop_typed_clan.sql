@@ -1,0 +1,1 @@
+ALTER TABLE "coc_account_table" DROP COLUMN "current_clan";

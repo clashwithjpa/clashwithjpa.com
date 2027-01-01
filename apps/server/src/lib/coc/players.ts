@@ -1,9 +1,9 @@
 import { cocClient, isFinal, reportCocError } from "@/lib/coc";
 import { db } from "@/lib/db";
-import { clanInfoTable, cocAccountTable, cwlClanInfoTable } from "@/lib/db/schema";
+import { cocAccountTable } from "@/lib/db/schema";
 import { flush, keepPlayer } from "@/lib/sync/store";
-import { gameTag, type APIClan } from "@repo/clashofclans-api";
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { gameTag } from "@repo/clashofclans-api";
+import { inArray } from "drizzle-orm";
 
 const AT_ONCE = 8;
 const GIVE_UP_AFTER = 5;
@@ -47,28 +47,6 @@ export async function refreshPlayers(tags: string[], client = cocClient) {
     );
     players.forEach(keepPlayer);
     await flush();
-    if (unknown.length) await db.update(cocAccountTable).set({ seenAt: new Date() }).where(inArray(cocAccountTable.cocAccountTag, unknown));
-}
-
-const badgeOf = (clan: APIClan) => clan.badgeUrls?.medium ?? null;
-
-export async function saveClanBadge(clan: APIClan) {
-    const badge = badgeOf(clan);
-    if (!badge) return;
-    await db
-        .update(clanInfoTable)
-        .set({ cocClanBadge: badge })
-        .where(and(eq(clanInfoTable.cocClanTag, clan.tag), sql`${clanInfoTable.cocClanBadge} is distinct from ${badge}`));
-}
-
-export function cwlClanValues(clan: APIClan) {
-    const leader = clan.memberList.find((m) => m.role === "leader");
-    return {
-        cocClanName: clan.name,
-        cocClanLeague: clan.warLeague?.name ?? "Unranked",
-        cocClanLeader: leader?.name ?? "Unknown",
-        cocClanLeaderTag: leader?.tag ?? null,
-        cocClanLeaderTownHall: leader?.townHallLevel ?? null,
-        cocClanBadge: badgeOf(clan),
-    } satisfies Partial<typeof cwlClanInfoTable.$inferInsert>;
+    if (unknown.length)
+        await db.update(cocAccountTable).set({ seenAt: new Date(), levelsAt: new Date() }).where(inArray(cocAccountTable.cocAccountTag, unknown));
 }

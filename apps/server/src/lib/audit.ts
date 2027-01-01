@@ -54,10 +54,12 @@ export const AUDIT_ACTIONS = [
     "cwl_clan.create",
     "cwl_clan.update",
     "cwl_clan.delete",
+    "cwl_clan.dm",
+    // NOTE: These two are no longer written, but entries stay readable for 30 days.
     "cwl_clan.sync_leagues",
+    "coc_account.weight_update",
     "coc_account.create",
     "coc_account.stats_update",
-    "coc_account.weight_update",
     "coc_account.mark_main",
     "coc_account.mark_external",
     "coc_account.sync",
@@ -77,6 +79,7 @@ export const AUDIT_ACTIONS = [
     "user.impersonate_stop",
     "user.api_access_granted",
     "user.api_access_revoked",
+    // NOTE: No longer written, but entries stay readable for 30 days.
     "user.usernames_refreshed",
     "api_key.create",
     "api_key.update",

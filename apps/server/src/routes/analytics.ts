@@ -1,4 +1,5 @@
 import { isReviewer } from "@/lib/auth/functions";
+import { getCwlProgress } from "@/lib/cwl/progress";
 import {
     getAdminOverview,
     getAuditCategories,
@@ -296,6 +297,56 @@ app.get(
         } catch (error) {
             Sentry.captureException(error);
             return c.json({ success: false, error: "Failed to fetch CWL season overview" }, 500);
+        }
+    },
+);
+
+const cwlProgressData = z4.object({
+    seasonId: z4.number().nullable(),
+    clans: z4.array(
+        z4.object({
+            tag: z4.string(),
+            started: z4.boolean().meta({ description: "Whether the clan has signed up for CWL. From then on its CWL roster says who has joined." }),
+            lost: z4.boolean().meta({ description: "Whether this CWL has passed and the game no longer has the clan's results." }),
+            joined: z4.number().nullable(),
+            extra: z4.number().nullable(),
+            war: z4
+                .object({
+                    day: z4.number(),
+                    days: z4.number(),
+                    over: z4.boolean(),
+                    place: z4.number(),
+                    stars: z4.number(),
+                    missed: z4.number(),
+                    zone: z4.enum(["up", "down"]).nullable(),
+                })
+                .nullable(),
+        }),
+    ),
+});
+app.get(
+    "/cwl-progress",
+    hasAccessAuthMiddleware(isReviewer),
+    describeRoute({
+        operationId: "getAnalyticsCwlProgress",
+        role: "Reviewer",
+        description:
+            "How each CWL clan is doing this season, live from the game: who has joined, then its place in the group, stars and missed attacks once wars start.",
+        tags: ["analytics"],
+        responses: {
+            200: {
+                description: "CWL progress.",
+                content: { "application/json": { schema: resolver(SuccessResponseSchema(cwlProgressData)) } },
+            },
+            ...errorResponses,
+        },
+    }),
+    async (c) => {
+        try {
+            return c.json({ success: true, data: await getCwlProgress() });
+        } catch (error) {
+            Sentry.captureException(error);
+            return c.json({ success: false, error: "Failed to fetch CWL progress" }, 500);
         }
     },
 );

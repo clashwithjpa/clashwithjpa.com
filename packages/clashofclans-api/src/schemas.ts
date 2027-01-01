@@ -4,11 +4,13 @@ import type {
     APIBadge,
     APIBattleLogEntry,
     APIBattleLogEntryList,
+    APIBattleModifier,
     APIBuilderBaseLeague,
     APIBuilderBaseLeagueList,
     APICapitalLeague,
     APICapitalLeagueList,
     APICapitalRaidSeason,
+    APICapitalRaidSeasonAttack,
     APICapitalRaidSeasonAttackLog,
     APICapitalRaidSeasonClan,
     APICapitalRaidSeasonDefenseLog,
@@ -41,6 +43,12 @@ import type {
     APIIcon,
     APILabel,
     APILabelList,
+    APILeague,
+    APILeagueBattleLogEntry,
+    APILeagueGroup,
+    APILeagueGroupMember,
+    APILeagueGroupParameters,
+    APILeagueList,
     APILeagueSeasonList,
     APILeagueSeasonResult,
     APILeagueSeasonResultList,
@@ -64,6 +72,7 @@ import type {
     APIPlayerSeasonRankingList,
     APISeason,
     APIVerifyToken,
+    APIVillage,
     APIWarClan,
     APIWarLeague,
     APIWarLeagueList,
@@ -97,8 +106,8 @@ export const APIBadgeSchema = z4.object({
 }) satisfies z4.ZodType<APIBadge>;
 
 export const APISeasonSchema = z4.object({
-    id: z4.string(),
-    rank: z4.number(),
+    id: z4.string().optional(),
+    rank: z4.number().optional(),
     trophies: z4.number(),
 }) satisfies z4.ZodType<APISeason>;
 
@@ -119,6 +128,7 @@ export const APIPlayerHouseSchema = z4.object({
 
 export const APIClanCapitalSchema = z4.object({
     capitalHallLevel: z4.number().optional(),
+    clanGoldSinkTotal: z4.number().optional(),
     districts: z4
         .array(
             z4.object({
@@ -152,6 +162,12 @@ export const APILeagueTierSchema = z4.object({
     iconUrls: APILeagueTierIconSchema,
 }) satisfies z4.ZodType<APILeagueTier>;
 
+export const APILeagueSchema = z4.object({
+    id: z4.number(),
+    name: z4.string(),
+    iconUrls: APIIconSchema,
+}) satisfies z4.ZodType<APILeague>;
+
 export const APILocationSchema = z4.object({
     localizedName: z4.string().optional(),
     id: z4.number(),
@@ -166,6 +182,7 @@ export const APIClanMemberSchema = z4.object({
     role: z4.enum(["member", "admin", "coLeader", "leader"]),
     expLevel: z4.number(),
     townHallLevel: z4.number(),
+    league: APILeagueSchema.optional(),
     leagueTier: APILeagueTierSchema.optional(),
     builderBaseLeague: z4
         .object({
@@ -195,6 +212,7 @@ export const APIClanSchema = z4.object({
     clanBuilderBasePoints: z4.number(),
     requiredTrophies: z4.number(),
     requiredTownhallLevel: z4.number().optional(),
+    requiredLeagueTier: APILeagueTierSchema.optional(),
     requiredBuilderBaseTrophies: z4.number().optional(),
     warFrequency: z4.enum(["always", "moreThanOncePerWeek", "oncePerWeek", "lessThanOncePerWeek", "never", "unknown"]).optional(),
     warWinStreak: z4.number(),
@@ -213,7 +231,7 @@ export const APIClanSchema = z4.object({
 }) satisfies z4.ZodType<APIClan>;
 
 export const APIClanListSchema = z4.object({
-    items: z4.array(APIClanSchema.omit({ memberList: true, clanCapital: true })),
+    items: z4.array(APIClanSchema.omit({ memberList: true, clanCapital: true, description: true })),
     paging: APIPagingSchema,
 }) satisfies z4.ZodType<APIClanList>;
 
@@ -252,16 +270,19 @@ export const APIWarClanSchema = z4.object({
     members: z4.array(APIClanWarMemberSchema),
 }) satisfies z4.ZodType<APIWarClan>;
 
+const APIBattleModifierSchema = z4.enum(["none", "hardMode", "minusOne", "minusTwo", "minusThree"]) satisfies z4.ZodType<APIBattleModifier>;
+
 export const APIClanWarSchema = z4.object({
     state: z4.enum(["notInWar", "preparation", "inWar", "warEnded"]),
     teamSize: z4.number(),
     startTime: z4.string(),
     preparationStartTime: z4.string(),
-    battleModifier: z4.enum(["none", "hardMode"]).optional(),
+    battleModifier: APIBattleModifierSchema.optional(),
     endTime: z4.string(),
     clan: APIWarClanSchema,
     opponent: APIWarClanSchema,
     attacksPerMember: z4.number().optional(),
+    warStartTime: z4.string().optional(),
 }) satisfies z4.ZodType<APIClanWar>;
 
 export const APIWarLogClanSchema = z4.object({
@@ -278,7 +299,7 @@ export const APIWarLogClanSchema = z4.object({
 export const APIClanWarLogSchema = z4.object({
     result: z4.enum(["win", "lose", "tie"]).nullable().optional(),
     endTime: z4.string(),
-    battleModifier: z4.enum(["none", "hardMode"]).optional(),
+    battleModifier: APIBattleModifierSchema.optional(),
     teamSize: z4.number(),
     attacksPerMember: z4.number().optional(),
     clan: APIWarLogClanSchema,
@@ -308,12 +329,15 @@ export const APIClanWarLeagueRoundSchema = z4.object({
     warTags: z4.array(z4.string()),
 }) satisfies z4.ZodType<APIClanWarLeagueRound>;
 
-export const APIClanWarLeagueGroupSchema = z4.object({
-    state: z4.enum(["notInWar", "preparation", "inWar", "ended"]),
-    season: z4.string(),
-    clans: z4.array(APIClanWarLeagueClanSchema),
-    rounds: z4.array(APIClanWarLeagueRoundSchema),
-}) satisfies z4.ZodType<APIClanWarLeagueGroup>;
+export const APIClanWarLeagueGroupSchema = z4.union([
+    z4.object({
+        state: z4.enum(["preparation", "inWar", "ended"]),
+        season: z4.string(),
+        clans: z4.array(APIClanWarLeagueClanSchema),
+        rounds: z4.array(APIClanWarLeagueRoundSchema),
+    }),
+    z4.object({ state: z4.enum(["notInWar", "groupNotFound"]) }),
+]) satisfies z4.ZodType<APIClanWarLeagueGroup>;
 
 export const APICapitalRaidSeasonMemberSchema = z4.object({
     tag: z4.string(),
@@ -331,13 +355,21 @@ export const APICapitalRaidSeasonClanSchema = z4.object({
     badgeUrls: APIBadgeSchema,
 }) satisfies z4.ZodType<APICapitalRaidSeasonClan>;
 
+export const APICapitalRaidSeasonAttackSchema = z4.object({
+    attacker: z4.object({ tag: z4.string(), name: z4.string() }),
+    destructionPercent: z4.number(),
+    stars: z4.number(),
+}) satisfies z4.ZodType<APICapitalRaidSeasonAttack>;
+
 export const APICapitalRaidSeasonDistrictSchema = z4.object({
     id: z4.number(),
     name: z4.string(),
     districtHallLevel: z4.number(),
     destructionPercent: z4.number(),
+    stars: z4.number(),
     attackCount: z4.number(),
     totalLooted: z4.number(),
+    attacks: z4.array(APICapitalRaidSeasonAttackSchema).optional(),
 }) satisfies z4.ZodType<APICapitalRaidSeasonDistrict>;
 
 export const APICapitalRaidSeasonAttackLogSchema = z4.object({
@@ -392,6 +424,8 @@ export const APILegendStatisticsSchema = z4.object({
     legendTrophies: z4.number(),
 }) satisfies z4.ZodType<APILegendStatistics>;
 
+const APIVillageSchema = z4.enum(["home", "builderBase", "clanCapital"]) satisfies z4.ZodType<APIVillage>;
+
 export const APIPlayerAchievementSchema: z4.ZodType<APIPlayerAchievement> = z4.object({
     name: z4.string(),
     stars: z4.number(),
@@ -399,7 +433,7 @@ export const APIPlayerAchievementSchema: z4.ZodType<APIPlayerAchievement> = z4.o
     target: z4.number(),
     info: z4.string(),
     completionInfo: z4.nullable(z4.string()),
-    village: z4.enum(["home", "builderBase"]),
+    village: APIVillageSchema,
 }) as unknown as z4.ZodType<APIPlayerAchievement>;
 
 export const APIPlayerEquipmentItemSchema = z4.object({
@@ -407,7 +441,7 @@ export const APIPlayerEquipmentItemSchema = z4.object({
     level: z4.number(),
     maxLevel: z4.number(),
     superTroopIsActive: z4.boolean().optional(),
-    village: z4.enum(["home", "builderBase"]),
+    village: APIVillageSchema,
 });
 
 export const APIPlayerItemSchema: z4.ZodType<APIPlayerItem> = z4.object({
@@ -416,7 +450,7 @@ export const APIPlayerItemSchema: z4.ZodType<APIPlayerItem> = z4.object({
     maxLevel: z4.number(),
     superTroopIsActive: z4.boolean().optional(),
     equipment: z4.array(APIPlayerEquipmentItemSchema).optional(),
-    village: z4.enum(["home", "builderBase"]),
+    village: APIVillageSchema,
 });
 
 export const APIPlayerSchema = z4.object({
@@ -439,6 +473,7 @@ export const APIPlayerSchema = z4.object({
     role: z4.string().optional(),
     warPreference: z4.enum(["in", "out"]).optional(),
     clan: APIPlayerClanSchema.optional(),
+    league: APILeagueSchema.optional(),
     leagueTier: APILeagueTierSchema.optional(),
     builderBaseLeague: z4
         .object({
@@ -446,6 +481,10 @@ export const APIPlayerSchema = z4.object({
             name: z4.string(),
         })
         .optional(),
+    currentLeagueGroupTag: z4.string().optional(),
+    currentLeagueSeasonId: z4.number().optional(),
+    previousLeagueGroupTag: z4.string().optional(),
+    previousLeagueSeasonId: z4.number().optional(),
     legendStatistics: APILegendStatisticsSchema.optional(),
     achievements: z4.array(APIPlayerAchievementSchema),
     troops: z4.array(APIPlayerItemSchema),
@@ -470,13 +509,17 @@ export const APILootEntrySchema = z4.object({
 export const APIBattleLogEntrySchema = z4.object({
     battleType: z4.enum(["legend", "homeVillage", "ranked"]),
     attack: z4.boolean(),
-    armyShareCode: z4.string(),
-    opponentPlayerTag: z4.string(),
+    armyShareCode: z4.nullable(z4.string()),
+    opponentPlayerTag: z4.nullable(z4.string()),
+    opponentName: z4.string().nullish(),
+    opponentTownHallLevel: z4.number().nullish(),
     stars: z4.number(),
     destructionPercentage: z4.number(),
     lootedResources: z4.array(APILootEntrySchema),
     extraLootedResources: z4.array(APILootEntrySchema),
     availableLoot: z4.array(APILootEntrySchema),
+    battleTime: z4.number().optional(),
+    battleTimestamp: z4.string().optional(),
 }) satisfies z4.ZodType<APIBattleLogEntry>;
 
 export const APIBattleLogEntryListSchema = z4.object({
@@ -500,6 +543,43 @@ export const APILeagueSeasonResultSchema = z4.object({
 export const APILeagueSeasonResultListSchema = z4.object({
     items: z4.array(APILeagueSeasonResultSchema),
 }) satisfies z4.ZodType<APILeagueSeasonResultList>;
+
+export const APILeagueGroupMemberSchema = z4.object({
+    playerTag: z4.string(),
+    playerName: z4.string(),
+    clanTag: z4.nullable(z4.string()),
+    clanName: z4.nullable(z4.string()),
+    leagueTrophies: z4.number(),
+    attackWinCount: z4.number(),
+    attackLoseCount: z4.number(),
+    defenseWinCount: z4.number(),
+    defenseLoseCount: z4.number(),
+}) satisfies z4.ZodType<APILeagueGroupMember>;
+
+export const APILeagueGroupParametersSchema = z4.object({
+    leagueId: z4.number(),
+    maxBattles: z4.number(),
+    activeModifier: APIBattleModifierSchema,
+    promoteCount: z4.number(),
+    demoteCount: z4.number(),
+    seasonId: z4.number(),
+}) satisfies z4.ZodType<APILeagueGroupParameters>;
+
+export const APILeagueBattleLogEntrySchema = z4.object({
+    opponentPlayerTag: z4.string(),
+    opponentName: z4.string(),
+    stars: z4.number(),
+    destructionPercentage: z4.number(),
+    trophies: z4.number(),
+    creationTime: z4.string(),
+}) satisfies z4.ZodType<APILeagueBattleLogEntry>;
+
+export const APILeagueGroupSchema = z4.object({
+    members: z4.array(APILeagueGroupMemberSchema),
+    parameters: APILeagueGroupParametersSchema.optional(),
+    attackLogs: z4.array(APILeagueBattleLogEntrySchema),
+    defenseLogs: z4.array(APILeagueBattleLogEntrySchema),
+}) satisfies z4.ZodType<APILeagueGroup>;
 
 export const APILocationListSchema = z4.object({
     items: z4.array(APILocationSchema),
@@ -533,6 +613,7 @@ export const APIPlayerRankingSchema = z4.object({
     rank: z4.number(),
     previousRank: z4.number(),
     clan: APIPlayerClanSchema.omit({ clanLevel: true }).optional(),
+    league: APILeagueSchema.optional(),
     leagueTier: APILeagueTierSchema.optional(),
 }) satisfies z4.ZodType<APIPlayerRanking>;
 
@@ -565,7 +646,7 @@ export const APIPlayerBuilderBaseRankingSchema = z4.object({
     builderBaseTrophies: z4.number(),
     rank: z4.number(),
     previousRank: z4.number(),
-    clan: APIPlayerClanSchema.optional(),
+    clan: APIPlayerClanSchema.omit({ clanLevel: true }).optional(),
     builderBaseLeague: z4
         .object({
             id: z4.number(),
@@ -581,7 +662,7 @@ export const APIPlayerBuilderBaseRankingListSchema = z4.object({
 
 export const APIClanCapitalRankingSchema = z4.object({
     clanLevel: z4.number(),
-    clanPoints: z4.number(),
+    clanPoints: z4.number().optional(),
     location: APILocationSchema,
     members: z4.number(),
     tag: z4.string(),
@@ -601,6 +682,11 @@ export const APILeagueTierListSchema = z4.object({
     items: z4.array(APILeagueTierSchema),
     paging: APIPagingSchema,
 }) satisfies z4.ZodType<APILeagueTierList>;
+
+export const APILeagueListSchema = z4.object({
+    items: z4.array(APILeagueSchema),
+    paging: APIPagingSchema,
+}) satisfies z4.ZodType<APILeagueList>;
 
 export const APIBuilderBaseLeagueSchema = z4.object({
     id: z4.number(),

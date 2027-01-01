@@ -52,6 +52,8 @@ import type {
     DeleteCwlSeasonResponses,
     DeleteJoinApplicationOptions,
     DeleteJoinApplicationResponses,
+    DmCwlClanMissingOptions,
+    DmCwlClanMissingResponses,
     GetAdminClanDiscordOptionsOptions,
     GetAdminClanDiscordOptionsResponses,
     GetAdminClansOptions,
@@ -60,6 +62,8 @@ import type {
     GetAdminCocAccountsResponses,
     GetAdminCwlClansOptions,
     GetAdminCwlClansResponses,
+    GetAdminJobsOptions,
+    GetAdminJobsResponses,
     GetAdminSettingsOptions,
     GetAdminSettingsResponses,
     GetAdminUsersOptions,
@@ -74,6 +78,8 @@ import type {
     GetAnalyticsCwlAssignmentResponses,
     GetAnalyticsCwlParticipationOptions,
     GetAnalyticsCwlParticipationResponses,
+    GetAnalyticsCwlProgressOptions,
+    GetAnalyticsCwlProgressResponses,
     GetAnalyticsCwlSeasonOverviewOptions,
     GetAnalyticsCwlSeasonOverviewResponses,
     GetAnalyticsCwlSeasonsOptions,
@@ -138,6 +144,8 @@ import type {
     GetCommunityStorageResponses,
     GetCwlApplicationsOptions,
     GetCwlApplicationsResponses,
+    GetCwlClanRosterOptions,
+    GetCwlClanRosterResponses,
     GetCwlPingChannelsOptions,
     GetCwlPingChannelsResponses,
     GetCwlPingSettingsOptions,
@@ -204,10 +212,6 @@ import type {
     PostStrikesResponses,
     PreviewCommunityLinkOptions,
     PreviewCommunityLinkResponses,
-    PreviewCwlPingOptions,
-    PreviewCwlPingResponses,
-    RefreshDiscordUsernamesOptions,
-    RefreshDiscordUsernamesResponses,
     RemoveStrikeOptions,
     RemoveStrikeResponses,
     RenameCwlSeasonOptions,
@@ -238,12 +242,8 @@ import type {
     SetUserSeasonBonusResponses,
     SkipStrikeSuggestionsOptions,
     SkipStrikeSuggestionsResponses,
-    SyncAdminCwlClanLeaguesOptions,
-    SyncAdminCwlClanLeaguesResponses,
     SyncCocAccountWarWeightsOptions,
     SyncCocAccountWarWeightsResponses,
-    SyncCocAccountsOptions,
-    SyncCocAccountsResponses,
     TestCwlPingOptions,
     TestCwlPingResponses,
     UpdateAdminClanOptions,
@@ -252,10 +252,6 @@ import type {
     UpdateAdminSettingsResponses,
     UpdateCocAccountExternalOptions,
     UpdateCocAccountExternalResponses,
-    UpdateCocAccountStatsOptions,
-    UpdateCocAccountStatsResponses,
-    UpdateCocAccountWarWeightOptions,
-    UpdateCocAccountWarWeightResponses,
     UpdateCommunityCommentOptions,
     UpdateCommunityCommentResponses,
     UpdateCommunityPostOptions,
@@ -1319,7 +1315,7 @@ export function updateStrikeConfig<ThrowOnError extends boolean = false>(
 
 /**
  * `GET /admin/users`
- * @description Lists users with case-insensitive search across name and Discord id. Filter by user id, role, and by apiAccess, banned or inServer (true/false). Who is in the Discord server can be up to 10 minutes old, and `serverCounts` is null when Discord can't be reached.
+ * @description Lists users with case-insensitive search across name, Discord username (with or without the @) and Discord id. Filter by user id, role, and by apiAccess, banned or inServer (true/false). Who is in the Discord server can be up to 10 minutes old, and `serverCounts` is null when Discord can't be reached.
  */
 export function getAdminUsers<ThrowOnError extends boolean = false>(
     options: Options<GetAdminUsersOptions, ThrowOnError> = {},
@@ -1788,6 +1784,26 @@ export function updateAdminSettings<ThrowOnError extends boolean = false>(
 }
 
 /**
+ * `GET /admin/settings/jobs`
+ * @description When each scheduled update last ran, how many things it covered and when it runs next. `nextAt` is null for one that's turned off.
+ */
+export function getAdminJobs<ThrowOnError extends boolean = false>(
+    options: Options<GetAdminJobsOptions, ThrowOnError> = {},
+): Unwrappable<RequestResult<GetAdminJobsResponses, ThrowOnError>> {
+    const { client: apiClient = client, ...config } = options;
+
+    return withUnwrap<RequestResult<GetAdminJobsResponses, ThrowOnError>>(
+        apiClient<GetAdminJobsResponses, ThrowOnError>({
+            method: "GET",
+            url: "/admin/settings/jobs",
+            security: [securitySchemes["x-api-key"]],
+            ...config,
+            throwOnError: resolveThrowOnError(config.throwOnError, false),
+        }),
+    );
+}
+
+/**
  * `GET /admin/settings/discord-servers`
  * @description Lists the Discord servers the bot is in, any of which the site can use.
  */
@@ -1925,26 +1941,6 @@ export function testCwlPing<ThrowOnError extends boolean = false>(
             url: "/admin/settings/cwl-ping/test",
             security: [securitySchemes["x-api-key"]],
             contentType: { request: "application/json" },
-            ...config,
-            throwOnError: resolveThrowOnError(config.throwOnError, false),
-        }),
-    );
-}
-
-/**
- * `GET /admin/settings/cwl-ping/preview`
- * @description Dry run: lists the clans whose assigned applicants haven't joined yet, without pinging anyone.
- */
-export function previewCwlPing<ThrowOnError extends boolean = false>(
-    options: Options<PreviewCwlPingOptions, ThrowOnError> = {},
-): Unwrappable<RequestResult<PreviewCwlPingResponses, ThrowOnError>> {
-    const { client: apiClient = client, ...config } = options;
-
-    return withUnwrap<RequestResult<PreviewCwlPingResponses, ThrowOnError>>(
-        apiClient<PreviewCwlPingResponses, ThrowOnError>({
-            method: "GET",
-            url: "/admin/settings/cwl-ping/preview",
-            security: [securitySchemes["x-api-key"]],
             ...config,
             throwOnError: resolveThrowOnError(config.throwOnError, false),
         }),
@@ -2116,7 +2112,7 @@ export function verifyAdminClanDiscord<ThrowOnError extends boolean = false>(
 
 /**
  * `GET /admin/cwl-clans`
- * @description Lists all CWL clans with their leader and the Town Halls placed in each this season.
+ * @description Lists all CWL clans with their leader and the accounts placed in each this season.
  */
 export function getAdminCwlClans<ThrowOnError extends boolean = false>(
     options: Options<GetAdminCwlClansOptions, ThrowOnError> = {},
@@ -2156,6 +2152,47 @@ export function createAdminCwlClan<ThrowOnError extends boolean = false>(
 }
 
 /**
+ * `GET /admin/cwl-clans/{tag}/roster`
+ * @description Who is in a CWL clan. Once it has signed up, that's its CWL roster with every war day's attacks, which keeps players who leave the clan.
+ */
+export function getCwlClanRoster<ThrowOnError extends boolean = false>(
+    options: Options<GetCwlClanRosterOptions, ThrowOnError>,
+): Unwrappable<RequestResult<GetCwlClanRosterResponses, ThrowOnError>> {
+    const { client: apiClient = client, ...config } = options;
+
+    return withUnwrap<RequestResult<GetCwlClanRosterResponses, ThrowOnError>>(
+        apiClient<GetCwlClanRosterResponses, ThrowOnError>({
+            method: "GET",
+            url: "/admin/cwl-clans/{tag}/roster",
+            security: [securitySchemes["x-api-key"]],
+            ...config,
+            throwOnError: resolveThrowOnError(config.throwOnError, false),
+        }),
+    );
+}
+
+/**
+ * `POST /admin/cwl-clans/{tag}/dm`
+ * @description DMs people placed in a CWL clan who haven't joined it, checked against the game first. Each person gets one DM for all their accounts. Anyone who got one about that clan in the last 6 hours is skipped, unless `again` is set.
+ */
+export function dmCwlClanMissing<ThrowOnError extends boolean = false>(
+    options: Options<DmCwlClanMissingOptions, ThrowOnError>,
+): Unwrappable<RequestResult<DmCwlClanMissingResponses, ThrowOnError>> {
+    const { client: apiClient = client, ...config } = options;
+
+    return withUnwrap<RequestResult<DmCwlClanMissingResponses, ThrowOnError>>(
+        apiClient<DmCwlClanMissingResponses, ThrowOnError>({
+            method: "POST",
+            url: "/admin/cwl-clans/{tag}/dm",
+            security: [securitySchemes["x-api-key"]],
+            contentType: { request: "application/json" },
+            ...config,
+            throwOnError: resolveThrowOnError(config.throwOnError, false),
+        }),
+    );
+}
+
+/**
  * `DELETE /admin/cwl-clans/{tag}`
  * @description Deletes a CWL clan identified by URL-encoded clan tag.
  */
@@ -2168,26 +2205,6 @@ export function deleteAdminCwlClan<ThrowOnError extends boolean = false>(
         apiClient<DeleteAdminCwlClanResponses, ThrowOnError>({
             method: "DELETE",
             url: "/admin/cwl-clans/{tag}",
-            security: [securitySchemes["x-api-key"]],
-            ...config,
-            throwOnError: resolveThrowOnError(config.throwOnError, false),
-        }),
-    );
-}
-
-/**
- * `POST /admin/cwl-clans/sync-leagues`
- * @description Refreshes every CWL clan's league from the Clash of Clans API.
- */
-export function syncAdminCwlClanLeagues<ThrowOnError extends boolean = false>(
-    options: Options<SyncAdminCwlClanLeaguesOptions, ThrowOnError> = {},
-): Unwrappable<RequestResult<SyncAdminCwlClanLeaguesResponses, ThrowOnError>> {
-    const { client: apiClient = client, ...config } = options;
-
-    return withUnwrap<RequestResult<SyncAdminCwlClanLeaguesResponses, ThrowOnError>>(
-        apiClient<SyncAdminCwlClanLeaguesResponses, ThrowOnError>({
-            method: "POST",
-            url: "/admin/cwl-clans/sync-leagues",
             security: [securitySchemes["x-api-key"]],
             ...config,
             throwOnError: resolveThrowOnError(config.throwOnError, false),
@@ -2257,7 +2274,7 @@ export function getAuditLogAround<ThrowOnError extends boolean = false>(
 
 /**
  * `GET /admin/coc-accounts`
- * @description Lists all linked Clash of Clans accounts with their war weights. Search by account tag, Discord id, or owner name.
+ * @description Lists all linked Clash of Clans accounts with their war weights. `weightEstimated` means it was worked out from the account's levels instead of coming from FWA. Donations and clan games are what we counted in our own clans over the last 120 days, and capital gold is all time. Search by account tag, Discord id, or owner name.
  */
 export function getAdminCocAccounts<ThrowOnError extends boolean = false>(
     options: Options<GetAdminCocAccountsOptions, ThrowOnError> = {},
@@ -2277,7 +2294,7 @@ export function getAdminCocAccounts<ThrowOnError extends boolean = false>(
 
 /**
  * `POST /admin/coc-accounts`
- * @description Manually links a Clash of Clans account to a member by tag, with an optional war weight and external flag. Unlike member-initiated linking, no in-game API token is required, so ownership of the tag is not verified.
+ * @description Manually links a Clash of Clans account to a member by tag, with an optional external flag. Unlike member-initiated linking, no in-game API token is required, so ownership of the tag is not verified.
  */
 export function createCocAccount<ThrowOnError extends boolean = false>(
     options: Options<CreateCocAccountOptions, ThrowOnError>,
@@ -2288,27 +2305,6 @@ export function createCocAccount<ThrowOnError extends boolean = false>(
         apiClient<CreateCocAccountResponses, ThrowOnError>({
             method: "POST",
             url: "/admin/coc-accounts",
-            security: [securitySchemes["x-api-key"]],
-            contentType: { request: "application/json" },
-            ...config,
-            throwOnError: resolveThrowOnError(config.throwOnError, false),
-        }),
-    );
-}
-
-/**
- * `POST /admin/coc-accounts/sync`
- * @description Syncs Clash of Clans account stats from a link-viewable Google Sheet. Reads the sheet's CSV export (no API key), matches rows to accounts by tag, and updates clan, town hall, donations, clan games, capital gold and activity columns.
- */
-export function syncCocAccounts<ThrowOnError extends boolean = false>(
-    options: Options<SyncCocAccountsOptions, ThrowOnError>,
-): Unwrappable<RequestResult<SyncCocAccountsResponses, ThrowOnError>> {
-    const { client: apiClient = client, ...config } = options;
-
-    return withUnwrap<RequestResult<SyncCocAccountsResponses, ThrowOnError>>(
-        apiClient<SyncCocAccountsResponses, ThrowOnError>({
-            method: "POST",
-            url: "/admin/coc-accounts/sync",
             security: [securitySchemes["x-api-key"]],
             contentType: { request: "application/json" },
             ...config,
@@ -2339,27 +2335,6 @@ export function syncCocAccountWarWeights<ThrowOnError extends boolean = false>(
 }
 
 /**
- * `PUT /admin/coc-accounts/{id}/weight`
- * @description Updates the war weight of a linked Clash of Clans account.
- */
-export function updateCocAccountWarWeight<ThrowOnError extends boolean = false>(
-    options: Options<UpdateCocAccountWarWeightOptions, ThrowOnError>,
-): Unwrappable<RequestResult<UpdateCocAccountWarWeightResponses, ThrowOnError>> {
-    const { client: apiClient = client, ...config } = options;
-
-    return withUnwrap<RequestResult<UpdateCocAccountWarWeightResponses, ThrowOnError>>(
-        apiClient<UpdateCocAccountWarWeightResponses, ThrowOnError>({
-            method: "PUT",
-            url: "/admin/coc-accounts/{id}/weight",
-            security: [securitySchemes["x-api-key"]],
-            contentType: { request: "application/json" },
-            ...config,
-            throwOnError: resolveThrowOnError(config.throwOnError, false),
-        }),
-    );
-}
-
-/**
  * `PUT /admin/coc-accounts/{id}/external`
  * @description Sets whether a linked Clash of Clans account is external. Toggles either way, so staff can revert a member-marked external account back to a main account.
  */
@@ -2372,27 +2347,6 @@ export function updateCocAccountExternal<ThrowOnError extends boolean = false>(
         apiClient<UpdateCocAccountExternalResponses, ThrowOnError>({
             method: "PUT",
             url: "/admin/coc-accounts/{id}/external",
-            security: [securitySchemes["x-api-key"]],
-            contentType: { request: "application/json" },
-            ...config,
-            throwOnError: resolveThrowOnError(config.throwOnError, false),
-        }),
-    );
-}
-
-/**
- * `PUT /admin/coc-accounts/{id}/stats`
- * @description Manually edits the stat columns (clan, donations, clan games, capital gold, activity score) of a linked Clash of Clans account. Only the provided fields are written; the next Google Sheet sync overwrites them.
- */
-export function updateCocAccountStats<ThrowOnError extends boolean = false>(
-    options: Options<UpdateCocAccountStatsOptions, ThrowOnError>,
-): Unwrappable<RequestResult<UpdateCocAccountStatsResponses, ThrowOnError>> {
-    const { client: apiClient = client, ...config } = options;
-
-    return withUnwrap<RequestResult<UpdateCocAccountStatsResponses, ThrowOnError>>(
-        apiClient<UpdateCocAccountStatsResponses, ThrowOnError>({
-            method: "PUT",
-            url: "/admin/coc-accounts/{id}/stats",
             security: [securitySchemes["x-api-key"]],
             contentType: { request: "application/json" },
             ...config,
@@ -2455,26 +2409,6 @@ export function getGuildNicknames<ThrowOnError extends boolean = false>(
         apiClient<GetGuildNicknamesResponses, ThrowOnError>({
             method: "GET",
             url: "/admin/guild-nicknames",
-            security: [securitySchemes["x-api-key"]],
-            ...config,
-            throwOnError: resolveThrowOnError(config.throwOnError, false),
-        }),
-    );
-}
-
-/**
- * `POST /admin/refresh-discord-usernames`
- * @description Re-fetches Discord usernames from the guild member list and updates stored values.
- */
-export function refreshDiscordUsernames<ThrowOnError extends boolean = false>(
-    options: Options<RefreshDiscordUsernamesOptions, ThrowOnError> = {},
-): Unwrappable<RequestResult<RefreshDiscordUsernamesResponses, ThrowOnError>> {
-    const { client: apiClient = client, ...config } = options;
-
-    return withUnwrap<RequestResult<RefreshDiscordUsernamesResponses, ThrowOnError>>(
-        apiClient<RefreshDiscordUsernamesResponses, ThrowOnError>({
-            method: "POST",
-            url: "/admin/refresh-discord-usernames",
             security: [securitySchemes["x-api-key"]],
             ...config,
             throwOnError: resolveThrowOnError(config.throwOnError, false),
@@ -2635,6 +2569,26 @@ export function getAnalyticsCwlSeasonOverview<ThrowOnError extends boolean = fal
         apiClient<GetAnalyticsCwlSeasonOverviewResponses, ThrowOnError>({
             method: "GET",
             url: "/analytics/cwl-season-overview",
+            security: [securitySchemes["x-api-key"]],
+            ...config,
+            throwOnError: resolveThrowOnError(config.throwOnError, false),
+        }),
+    );
+}
+
+/**
+ * `GET /analytics/cwl-progress`
+ * @description How each CWL clan is doing this season, live from the game: who has joined, then its place in the group, stars and missed attacks once wars start.
+ */
+export function getAnalyticsCwlProgress<ThrowOnError extends boolean = false>(
+    options: Options<GetAnalyticsCwlProgressOptions, ThrowOnError> = {},
+): Unwrappable<RequestResult<GetAnalyticsCwlProgressResponses, ThrowOnError>> {
+    const { client: apiClient = client, ...config } = options;
+
+    return withUnwrap<RequestResult<GetAnalyticsCwlProgressResponses, ThrowOnError>>(
+        apiClient<GetAnalyticsCwlProgressResponses, ThrowOnError>({
+            method: "GET",
+            url: "/analytics/cwl-progress",
             security: [securitySchemes["x-api-key"]],
             ...config,
             throwOnError: resolveThrowOnError(config.throwOnError, false),

@@ -30,7 +30,7 @@ import { gamesMonth } from "@/lib/strikes/tracker";
 import { savedGameTag } from "@/lib/sync/store";
 import { gameTag, type APIClanWar } from "@repo/clashofclans-api";
 import { Util } from "clashofclans.js";
-import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, lt, or } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, lt, max, or } from "drizzle-orm";
 
 const DAY = 86400_000;
 const LOOK_BACK_MS = 14 * DAY;
@@ -68,6 +68,27 @@ export async function ownersOf(playerTags: string[]): Promise<Map<string, Owner>
         // The correctly spelled account comes last, so it wins.
         .orderBy(eq(cocAccountTable.cocAccountTag, savedGameTag(cocAccountTable.cocAccountTag)));
     return new Map(rows.map(({ tag, ...owner }) => [gameTag(tag), owner]));
+}
+
+/** The last one seen, so someone who was kicked keeps theirs. Town Halls never go down, so the highest is the newest. */
+export async function townHallsOf(playerTags: string[]): Promise<Map<string, number>> {
+    if (!playerTags.length) return new Map();
+    const linkedTag = savedGameTag(cocAccountTable.cocAccountTag);
+    const rows = await db
+        .select({ tag: clanSeasonStatTable.playerTag, townHall: max(clanSeasonStatTable.townHall) })
+        .from(clanSeasonStatTable)
+        .where(inArray(clanSeasonStatTable.playerTag, playerTags))
+        .groupBy(clanSeasonStatTable.playerTag)
+        .unionAll(
+            db
+                .select({ tag: linkedTag, townHall: max(cocAccountTable.townHall) })
+                .from(cocAccountTable)
+                .where(inArray(linkedTag, playerTags))
+                .groupBy(linkedTag),
+        );
+    const found = new Map<string, number>();
+    for (const { tag, townHall } of rows) if (townHall) found.set(tag, Math.max(townHall, found.get(tag) ?? 0));
+    return found;
 }
 
 export async function readSeason(clanTag: string, at: Date) {
@@ -266,10 +287,10 @@ export async function getBoard(clan: StrikeClan, now = new Date()) {
     const skips = new Set(skipped.map((s) => s.key));
     const posted = new Set(ledger.map((row) => row.sourceKey));
     const players = currentStrikes(ledger);
-    const townHalls = new Map(season.members.map((m) => [m.tag, m.townHall]));
-    const owners = await ownersOf([
+    const tags = [
         ...new Set([...players.map((p) => p.tag), ...season.members.map((m) => m.tag), ...groups.flatMap((g) => g.findings.map((f) => f.playerTag))]),
-    ]);
+    ];
+    const [owners, townHalls] = await Promise.all([ownersOf(tags), townHallsOf(tags)]);
     const person = (tag: string, name: string, townHall: number | null = null) => ({
         tag,
         name,
@@ -339,10 +360,9 @@ export async function getStrikeClans() {
 
 export async function getPublicStrikes(clan: StrikeClan, now = new Date()) {
     const { cocClanTag: clanTag } = clan;
-    const [{ kickAt, rules, reduceDays, resetMonths }, ledger, season, [notice]] = await Promise.all([
+    const [{ kickAt, rules, reduceDays, resetMonths }, ledger, [notice]] = await Promise.all([
         getConfig(clanTag),
         readLedger(db, clanTag),
-        readSeason(clanTag, now),
         db
             .select()
             .from(strikePostTable)
@@ -350,9 +370,9 @@ export async function getPublicStrikes(clan: StrikeClan, now = new Date()) {
             .orderBy(desc(strikePostTable.createdAt))
             .limit(1),
     ]);
-    const townHalls = new Map(season.members.map((m) => [m.tag, m.townHall]));
     const players = currentStrikes(ledger);
-    const owners = await ownersOf([...new Set([...players.map((p) => p.tag), ...(notice?.items ?? []).map((item) => item.playerTag)])]);
+    const tags = [...new Set([...players.map((p) => p.tag), ...(notice?.items ?? []).map((item) => item.playerTag)])];
+    const [owners, townHalls] = await Promise.all([ownersOf(tags), townHallsOf(tags)]);
     // Anyone can read this, so the Discord ID stays out.
     const member = (tag: string) => {
         const owner = owners.get(tag);

@@ -27,13 +27,14 @@ export interface APIBadge {
 }
 
 export interface APISeason {
-    id: string;
-    rank: number;
+    /** Both are missing on the running season. */
+    id?: string;
+    rank?: number;
     trophies: number;
 }
 
 export interface APIClanList {
-    items: Omit<APIClan, "memberList" | "clanCapital">[];
+    items: Omit<APIClan, "memberList" | "clanCapital" | "description">[];
     paging: APIPaging;
 }
 
@@ -56,6 +57,7 @@ export interface APIClan {
     clanBuilderBasePoints: number;
     requiredTrophies: number;
     requiredTownhallLevel?: number;
+    requiredLeagueTier?: APILeagueTier;
     requiredBuilderBaseTrophies?: number;
     warFrequency?: "always" | "moreThanOncePerWeek" | "oncePerWeek" | "lessThanOncePerWeek" | "never" | "unknown";
     warWinStreak: number;
@@ -79,6 +81,7 @@ export interface APIClanMember {
     role: "member" | "admin" | "coLeader" | "leader";
     expLevel: number;
     townHallLevel: number;
+    league?: APILeague;
     leagueTier?: APILeagueTier;
     builderBaseLeague?: Omit<APILeagueTier, "iconUrls">;
     trophies: number;
@@ -99,6 +102,7 @@ export interface APIPlayerHouse {
 
 export interface APIClanCapital {
     capitalHallLevel?: number;
+    clanGoldSinkTotal?: number;
     districts?: { id: number; name: string; districtHallLevel: number }[];
 }
 
@@ -107,17 +111,21 @@ export interface APIClanMemberList {
     paging: APIPaging;
 }
 
+export type APIBattleModifier = "none" | "hardMode" | "minusOne" | "minusTwo" | "minusThree";
+
 export interface APIClanWar {
     state: "notInWar" | "preparation" | "inWar" | "warEnded";
     teamSize: number;
     startTime: string;
     preparationStartTime: string;
-    battleModifier?: "none" | "hardMode";
+    battleModifier?: APIBattleModifier;
     endTime: string;
     clan: APIWarClan;
     opponent: APIWarClan;
     /** This property is not available for CWL */
     attacksPerMember?: number;
+    /** Only in CWL, and the same as `startTime`. */
+    warStartTime?: string;
 }
 
 export interface APIWarClan {
@@ -164,7 +172,7 @@ export interface APIWarLogClan {
 export interface APIClanWarLog {
     result?: "win" | "lose" | "tie" | null;
     endTime: string;
-    battleModifier?: "none" | "hardMode";
+    battleModifier?: APIBattleModifier;
     teamSize: number;
     attacksPerMember?: number;
     clan: APIWarLogClan;
@@ -176,12 +184,15 @@ export interface APIClanWarLogList {
     paging: APIPaging;
 }
 
-export interface APIClanWarLeagueGroup {
-    state: "notInWar" | "preparation" | "inWar" | "ended";
-    season: string;
-    clans: APIClanWarLeagueClan[];
-    rounds: APIClanWarLeagueRound[];
-}
+/** A clan without a group gets only the state, so check for `clans` first. */
+export type APIClanWarLeagueGroup =
+    | {
+          state: "preparation" | "inWar" | "ended";
+          season: string;
+          clans: APIClanWarLeagueClan[];
+          rounds: APIClanWarLeagueRound[];
+      }
+    | { state: "notInWar" | "groupNotFound"; season?: undefined; clans?: undefined; rounds?: undefined };
 
 export interface APIClanWarLeagueClan {
     name: string;
@@ -241,8 +252,16 @@ export interface APICapitalRaidSeasonDistrict {
     name: string;
     districtHallLevel: number;
     destructionPercent: number;
+    stars: number;
     attackCount: number;
     totalLooted: number;
+    attacks?: APICapitalRaidSeasonAttack[];
+}
+
+export interface APICapitalRaidSeasonAttack {
+    attacker: { tag: string; name: string };
+    destructionPercent: number;
+    stars: number;
 }
 
 export interface APICapitalRaidSeasonAttackLog {
@@ -286,7 +305,14 @@ export interface APIPlayer {
     role?: string;
     warPreference?: "in" | "out";
     clan?: APIPlayerClan;
+    league?: APILeague;
     leagueTier?: APILeagueTier;
+    /** `#0` when they had no group. */
+    currentLeagueGroupTag?: string;
+    /** Unix time in seconds, or 0 outside a ranked season. */
+    currentLeagueSeasonId?: number;
+    previousLeagueGroupTag?: string;
+    previousLeagueSeasonId?: number;
     builderBaseLeague?: {
         id: number;
         name: string;
@@ -317,6 +343,8 @@ export interface APIPlayerClan {
     badgeUrls: APIBadge;
 }
 
+export type APIVillage = "home" | "builderBase" | "clanCapital";
+
 export interface APIPlayerAchievement {
     name: string;
     stars: number;
@@ -324,7 +352,7 @@ export interface APIPlayerAchievement {
     target: number;
     info: string;
     completionInfo: string | null;
-    village: "home" | "builderBase";
+    village: APIVillage;
 }
 
 export interface APIPlayerItem {
@@ -333,7 +361,7 @@ export interface APIPlayerItem {
     maxLevel: number;
     superTroopIsActive?: boolean;
     equipment?: APIPlayerItem[];
-    village: "home" | "builderBase";
+    village: APIVillage;
 }
 
 export interface APIVerifyToken {
@@ -354,13 +382,18 @@ export interface APILootEntry {
 export interface APIBattleLogEntry {
     battleType: "legend" | "homeVillage" | "ranked";
     attack: boolean;
-    armyShareCode: string;
-    opponentPlayerTag: string;
+    armyShareCode: string | null;
+    opponentPlayerTag: string | null;
+    opponentName?: string | null;
+    opponentTownHallLevel?: number | null;
     stars: number;
     destructionPercentage: number;
     lootedResources: APILootEntry[];
     extraLootedResources: APILootEntry[];
     availableLoot: APILootEntry[];
+    /** How long it took, in seconds. */
+    battleTime?: number;
+    battleTimestamp?: string;
 }
 
 export interface APILeagueSeasonResult {
@@ -381,7 +414,42 @@ export interface APILeagueSeasonResultList {
     items: APILeagueSeasonResult[];
 }
 
-export interface APILeagueGroupList {}
+export interface APILeagueGroup {
+    members: APILeagueGroupMember[];
+    parameters?: APILeagueGroupParameters;
+    attackLogs: APILeagueBattleLogEntry[];
+    defenseLogs: APILeagueBattleLogEntry[];
+}
+
+export interface APILeagueGroupMember {
+    playerTag: string;
+    playerName: string;
+    clanTag: string | null;
+    clanName: string | null;
+    leagueTrophies: number;
+    attackWinCount: number;
+    attackLoseCount: number;
+    defenseWinCount: number;
+    defenseLoseCount: number;
+}
+
+export interface APILeagueGroupParameters {
+    leagueId: number;
+    maxBattles: number;
+    activeModifier: APIBattleModifier;
+    promoteCount: number;
+    demoteCount: number;
+    seasonId: number;
+}
+
+export interface APILeagueBattleLogEntry {
+    opponentPlayerTag: string;
+    opponentName: string;
+    stars: number;
+    destructionPercentage: number;
+    trophies: number;
+    creationTime: string;
+}
 
 export interface APILocationList {
     items: APILocation[];
@@ -428,6 +496,7 @@ export interface APIPlayerRanking {
     rank: number;
     previousRank: number;
     clan?: Omit<APIPlayerClan, "clanLevel">;
+    league?: APILeague;
     leagueTier?: APILeagueTier;
 }
 
@@ -460,7 +529,7 @@ export interface APIPlayerBuilderBaseRanking {
     builderBaseTrophies: number;
     rank: number;
     previousRank: number;
-    clan?: APIPlayerClan;
+    clan?: Omit<APIPlayerClan, "clanLevel">;
     builderBaseLeague?: {
         id: number;
         name: string;
@@ -469,7 +538,7 @@ export interface APIPlayerBuilderBaseRanking {
 
 export interface APIClanCapitalRanking {
     clanLevel: number;
-    clanPoints: number;
+    clanPoints?: number;
     location: APILocation;
     members: number;
     tag: string;
@@ -504,6 +573,17 @@ export interface APILeagueTier {
     id: number;
     name: string;
     iconUrls: APILeagueTierIcon;
+}
+
+export interface APILeague {
+    id: number;
+    name: string;
+    iconUrls: APIIcon;
+}
+
+export interface APILeagueList {
+    items: APILeague[];
+    paging: APIPaging;
 }
 
 export interface APIPlayerSeasonRankingList {

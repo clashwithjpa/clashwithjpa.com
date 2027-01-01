@@ -209,18 +209,12 @@ app.get(
     },
 );
 
-const postApplyAccountBody = z4
-    .object({
-        cocAccountTag: z4.string().min(1, "Account tag is required").max(20).regex(/^#/, "Account tag must start with #"),
-        apiToken: z4.string().min(1, "API token is required").max(500),
-        captchaToken: z4.string().max(2048).nullish(),
-        isExternal: z4.boolean().optional().default(false),
-        warWeight: z4.int().min(1, "War weight is required").max(9999999).optional(),
-    })
-    .refine((d) => !d.isExternal || typeof d.warWeight === "number", {
-        message: "War weight is required for external accounts",
-        path: ["warWeight"],
-    });
+const postApplyAccountBody = z4.object({
+    cocAccountTag: z4.string().min(1, "Account tag is required").max(20).regex(/^#/, "Account tag must start with #"),
+    apiToken: z4.string().min(1, "API token is required").max(500),
+    captchaToken: z4.string().max(2048).nullish(),
+    isExternal: z4.boolean().optional().default(false),
+});
 const LINKED_ELSEWHERE = "This account is linked to another Discord account. If that was your old one, ask staff to unlink it and apply again.";
 const postApplyAccountData = z4.object({
     application: z4
@@ -314,7 +308,7 @@ app.post(
             return c.json({ success: false, error: "Applications are currently closed." }, 403);
         }
 
-        const { cocAccountTag: typedTag, apiToken, captchaToken, isExternal, warWeight } = c.req.valid("json");
+        const { cocAccountTag: typedTag, apiToken, captchaToken, isExternal } = c.req.valid("json");
 
         if (config.NODE_ENV !== "development") {
             const isCaptchaValid = await verifyTurnstileToken(captchaToken);
@@ -365,7 +359,7 @@ app.post(
                 return c.json({ success: false, error: "Only verified members can add external accounts." }, 403);
             }
             try {
-                const account = await addCocAccount(discordId, playerData, { warWeight, isExternal: true });
+                const account = await addCocAccount(discordId, playerData, { isExternal: true });
                 logAction(c, {
                     action: "coc_account.create",
                     targetType: "coc_account",

@@ -652,6 +652,15 @@ export type GetCOCPlayerStatus200 = {
                     medium: string;
                 };
             };
+            league?: {
+                id: number;
+                name: string;
+                iconUrls: {
+                    small: string;
+                    tiny?: string;
+                    medium?: string;
+                };
+            };
             leagueTier?: {
                 id: number;
                 name: string;
@@ -664,30 +673,34 @@ export type GetCOCPlayerStatus200 = {
                 id: number;
                 name: string;
             };
+            currentLeagueGroupTag?: string;
+            currentLeagueSeasonId?: number;
+            previousLeagueGroupTag?: string;
+            previousLeagueSeasonId?: number;
             legendStatistics?: {
                 previousSeason?: {
-                    id: string;
-                    rank: number;
+                    id?: string;
+                    rank?: number;
                     trophies: number;
                 };
                 previousBuilderBaseSeason?: {
-                    id: string;
-                    rank: number;
+                    id?: string;
+                    rank?: number;
                     trophies: number;
                 };
                 bestBuilderBaseSeason?: {
-                    id: string;
-                    rank: number;
+                    id?: string;
+                    rank?: number;
                     trophies: number;
                 };
                 currentSeason?: {
-                    id: string;
-                    rank: number;
+                    id?: string;
+                    rank?: number;
                     trophies: number;
                 };
                 bestSeason?: {
-                    id: string;
-                    rank: number;
+                    id?: string;
+                    rank?: number;
                     trophies: number;
                 };
                 legendTrophies: number;
@@ -699,7 +712,7 @@ export type GetCOCPlayerStatus200 = {
                 target: number;
                 info: string;
                 completionInfo: string | null;
-                village: "home" | "builderBase";
+                village: "home" | "builderBase" | "clanCapital";
             }[];
             troops: {
                 name: string;
@@ -711,9 +724,9 @@ export type GetCOCPlayerStatus200 = {
                     level: number;
                     maxLevel: number;
                     superTroopIsActive?: boolean;
-                    village: "home" | "builderBase";
+                    village: "home" | "builderBase" | "clanCapital";
                 }[];
-                village: "home" | "builderBase";
+                village: "home" | "builderBase" | "clanCapital";
             }[];
             heroes: {
                 name: string;
@@ -725,9 +738,9 @@ export type GetCOCPlayerStatus200 = {
                     level: number;
                     maxLevel: number;
                     superTroopIsActive?: boolean;
-                    village: "home" | "builderBase";
+                    village: "home" | "builderBase" | "clanCapital";
                 }[];
-                village: "home" | "builderBase";
+                village: "home" | "builderBase" | "clanCapital";
             }[];
             spells: {
                 name: string;
@@ -739,9 +752,9 @@ export type GetCOCPlayerStatus200 = {
                     level: number;
                     maxLevel: number;
                     superTroopIsActive?: boolean;
-                    village: "home" | "builderBase";
+                    village: "home" | "builderBase" | "clanCapital";
                 }[];
-                village: "home" | "builderBase";
+                village: "home" | "builderBase" | "clanCapital";
             }[];
             heroEquipment: {
                 name: string;
@@ -753,9 +766,9 @@ export type GetCOCPlayerStatus200 = {
                     level: number;
                     maxLevel: number;
                     superTroopIsActive?: boolean;
-                    village: "home" | "builderBase";
+                    village: "home" | "builderBase" | "clanCapital";
                 }[];
-                village: "home" | "builderBase";
+                village: "home" | "builderBase" | "clanCapital";
             }[];
             labels: {
                 id: number;
@@ -882,8 +895,10 @@ export type GetCOCPlayerBattleLogStatus200 = {
             items: {
                 battleType: "legend" | "homeVillage" | "ranked";
                 attack: boolean;
-                armyShareCode: string;
-                opponentPlayerTag: string;
+                armyShareCode: string | null;
+                opponentPlayerTag: string | null;
+                opponentName?: string | null;
+                opponentTownHallLevel?: number | null;
                 stars: number;
                 destructionPercentage: number;
                 lootedResources: {
@@ -898,6 +913,8 @@ export type GetCOCPlayerBattleLogStatus200 = {
                     name: string;
                     amount: number;
                 }[];
+                battleTime?: number;
+                battleTimestamp?: string;
             }[];
         };
     };
@@ -975,6 +992,14 @@ export type GetCOCClanStatus200 = {
             clanBuilderBasePoints: number;
             requiredTrophies: number;
             requiredTownhallLevel?: number;
+            requiredLeagueTier?: {
+                id: number;
+                name: string;
+                iconUrls: {
+                    small: string;
+                    large: string;
+                };
+            };
             requiredBuilderBaseTrophies?: number;
             warFrequency?: "always" | "moreThanOncePerWeek" | "oncePerWeek" | "lessThanOncePerWeek" | "never" | "unknown";
             warWinStreak: number;
@@ -1002,6 +1027,15 @@ export type GetCOCClanStatus200 = {
                 role: "member" | "admin" | "coLeader" | "leader";
                 expLevel: number;
                 townHallLevel: number;
+                league?: {
+                    id: number;
+                    name: string;
+                    iconUrls: {
+                        small: string;
+                        tiny?: string;
+                        medium?: string;
+                    };
+                };
                 leagueTier?: {
                     id: number;
                     name: string;
@@ -1029,6 +1063,7 @@ export type GetCOCClanStatus200 = {
             }[];
             clanCapital: {
                 capitalHallLevel?: number;
+                clanGoldSinkTotal?: number;
                 districts?: {
                     id: number;
                     name: string;
@@ -1097,6 +1132,15 @@ export type GetCOCClanMembersStatus200 = {
                 role: "member" | "admin" | "coLeader" | "leader";
                 expLevel: number;
                 townHallLevel: number;
+                league?: {
+                    id: number;
+                    name: string;
+                    iconUrls: {
+                        small: string;
+                        tiny?: string;
+                        medium?: string;
+                    };
+                };
                 leagueTier?: {
                     id: number;
                     name: string;
@@ -1182,7 +1226,7 @@ export type GetCOCClanCurrentWarStatus200 = {
             teamSize: number;
             startTime: string;
             preparationStartTime: string;
-            battleModifier?: "none" | "hardMode";
+            battleModifier?: "none" | "hardMode" | "minusOne" | "minusTwo" | "minusThree";
             endTime: string;
             clan: {
                 tag: string;
@@ -1257,6 +1301,7 @@ export type GetCOCClanCurrentWarStatus200 = {
                 }[];
             };
             attacksPerMember?: number;
+            warStartTime?: string;
         };
     };
 };
@@ -1386,28 +1431,32 @@ export type GetCOCClanCWLGroupPath = {
 export type GetCOCClanCWLGroupStatus200 = {
     success: true;
     data: {
-        leagueGroup: {
-            state: "notInWar" | "preparation" | "inWar" | "ended";
-            season: string;
-            clans: {
-                name: string;
-                tag: string;
-                clanLevel: number;
-                badgeUrls: {
-                    small: string;
-                    large: string;
-                    medium: string;
-                };
-                members: {
-                    name: string;
-                    tag: string;
-                    townHallLevel: number;
-                }[];
-            }[];
-            rounds: {
-                warTags: string[];
-            }[];
-        };
+        leagueGroup:
+            | {
+                  state: "preparation" | "inWar" | "ended";
+                  season: string;
+                  clans: {
+                      name: string;
+                      tag: string;
+                      clanLevel: number;
+                      badgeUrls: {
+                          small: string;
+                          large: string;
+                          medium: string;
+                      };
+                      members: {
+                          name: string;
+                          tag: string;
+                          townHallLevel: number;
+                      }[];
+                  }[];
+                  rounds: {
+                      warTags: string[];
+                  }[];
+              }
+            | {
+                  state: "notInWar" | "groupNotFound";
+              };
     };
 };
 
@@ -1461,7 +1510,7 @@ export type GetCOCCWLWarStatus200 = {
             teamSize: number;
             startTime: string;
             preparationStartTime: string;
-            battleModifier?: "none" | "hardMode";
+            battleModifier?: "none" | "hardMode" | "minusOne" | "minusTwo" | "minusThree";
             endTime: string;
             clan: {
                 tag: string;
@@ -1536,6 +1585,7 @@ export type GetCOCCWLWarStatus200 = {
                 }[];
             };
             attacksPerMember?: number;
+            warStartTime?: string;
         };
     };
 };
@@ -6343,6 +6393,7 @@ export type GetCwlApplicationsStatus200 = {
              */
             appliedAt: string;
             assignedTo: string | null;
+            weightEstimated: boolean;
             cocAccountId: number;
             ownerRole: string | null;
             townHall: number;
@@ -6741,14 +6792,12 @@ export type GetBonusDataStatus200 = {
             assignedTo: string | null;
             isExternal: boolean;
             warWeight: number;
-            currentClan: string | null;
             townHall: number;
-            totalDonated: number;
-            totalReceived: number;
-            clanGames: number;
-            capitalGoldLooted: number;
-            capitalGoldContributed: number;
-            activityScore: number;
+            totalDonated: number | null;
+            totalReceived: number | null;
+            clanGames: number | null;
+            capitalGoldLooted: number | null;
+            capitalGoldContributed: number | null;
             ownerName: string | null;
             ownerImage: string | null;
             ownerRole: string | null;
@@ -7420,6 +7469,56 @@ export type UpdateAdminSettingsResponses = {
  */
 export type UpdateAdminSettingsResponse = UpdateAdminSettingsStatus200;
 
+export type GetAdminJobsStatus200 = {
+    success: true;
+    data: {
+        jobs: {
+            name: "wars" | "clans" | "cwl-clans" | "cwl-rosters" | "accounts" | "discord" | "weights" | "strikes" | "cwl-ping" | "cleanup";
+            lastAt: string | null;
+            count: number | null;
+            nextAt: string | null;
+            running: boolean;
+            failed: boolean;
+        }[];
+    };
+};
+
+export type GetAdminJobsStatus401 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type GetAdminJobsStatus500 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type GetAdminJobsOptions = {
+    body?: never;
+    path?: never;
+    query?: never;
+    headers?: never;
+};
+
+export type GetAdminJobsResponses = {
+    "200": GetAdminJobsStatus200;
+    "401": GetAdminJobsStatus401;
+    "500": GetAdminJobsStatus500;
+};
+
+/**
+ * @description Union of all possible responses
+ */
+export type GetAdminJobsResponse = GetAdminJobsStatus200;
+
 export type GetDiscordServersStatus200 = {
     success: true;
     data: {
@@ -7690,7 +7789,7 @@ export type UpdateCwlPingSettingsBody =
           channelId?: string | null;
           /**
            * @minimum 1
-           * @maximum 240
+           * @maximum 1440
            */
           intervalMinutes?: number;
       }
@@ -7824,48 +7923,6 @@ export type TestCwlPingResponses = {
  * @description Union of all possible responses
  */
 export type TestCwlPingResponse = TestCwlPingStatus200;
-
-export type PreviewCwlPingStatus200 = {
-    success: true;
-    data: {
-        seasonId: number | null;
-        clansChecked: number;
-        clansPinged: number;
-        usersPinged: number;
-        clans: {
-            tag: string;
-            name: string;
-            pending: number;
-        }[];
-        skippedReason?: string;
-    };
-};
-
-export type PreviewCwlPingStatus401 = {
-    success: false;
-    error:
-        | string
-        | {
-              [key: string]: unknown;
-          };
-};
-
-export type PreviewCwlPingOptions = {
-    body?: never;
-    path?: never;
-    query?: never;
-    headers?: never;
-};
-
-export type PreviewCwlPingResponses = {
-    "200": PreviewCwlPingStatus200;
-    "401": PreviewCwlPingStatus401;
-};
-
-/**
- * @description Union of all possible responses
- */
-export type PreviewCwlPingResponse = PreviewCwlPingStatus200;
 
 export type RunCwlPingNowStatus200 = {
     success: true;
@@ -8614,6 +8671,23 @@ export type GetAdminCwlClansStatus200 = {
                 townHall: number;
                 count: number;
             }[];
+            placed: {
+                tag: string;
+                name: string;
+                townHall: number;
+                lastClan: string | null;
+                /**
+                 * @description When they last got a DM about joining, if that was in the last 6 hours.
+                 */
+                dmAt: string | null;
+                owner: {
+                    id: string;
+                    discordId: string;
+                    name: string;
+                    image: string | null;
+                    role: string | null;
+                };
+            }[];
         }[];
     };
 };
@@ -8731,6 +8805,221 @@ export type CreateAdminCwlClanResponses = {
  */
 export type CreateAdminCwlClanResponse = CreateAdminCwlClanStatus200;
 
+export type GetCwlClanRosterPath = {
+    /**
+     * @minLength 1
+     */
+    tag: string;
+};
+
+export type GetCwlClanRosterQuery = {
+    /**
+     * @description One of the seasons in `past`. Leave it out for the current one.
+     * @maximum 9007199254740991
+     */
+    seasonId?: number;
+};
+
+export type GetCwlClanRosterStatus200 = {
+    success: true;
+    data: {
+        /**
+         * @description Whether the clan has signed up for CWL. Until then, members are whoever is in the clan.
+         */
+        started: boolean;
+        /**
+         * @description State of each war day. Null if its war isn't known yet.
+         */
+        days: (("preparation" | "inWar" | "warEnded") | null)[];
+        members: {
+            tag: string;
+            name: string;
+            townHall: number;
+            owner: {
+                id: string;
+                discordId: string;
+                name: string;
+                image: string | null;
+                role: string | null;
+            } | null;
+            /**
+             * @description One per war day. Null if they weren't picked, `attack` is null if they haven't attacked.
+             */
+            days: ({
+                attack: {
+                    stars: number;
+                    destruction: number;
+                } | null;
+            } | null)[];
+        }[];
+        /**
+         * @description Other seasons with a saved CWL roster, newest first.
+         */
+        past: {
+            id: number;
+            name: string;
+        }[];
+    };
+};
+
+export type GetCwlClanRosterStatus400 = {
+    success: false;
+    error: unknown[];
+    data: unknown;
+};
+
+export type GetCwlClanRosterStatus401 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type GetCwlClanRosterStatus404 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type GetCwlClanRosterStatus500 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type GetCwlClanRosterStatus503 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type GetCwlClanRosterOptions = {
+    body?: never;
+    path: GetCwlClanRosterPath;
+    query?: GetCwlClanRosterQuery;
+    headers?: never;
+};
+
+export type GetCwlClanRosterResponses = {
+    "200": GetCwlClanRosterStatus200;
+    "400": GetCwlClanRosterStatus400;
+    "401": GetCwlClanRosterStatus401;
+    "404": GetCwlClanRosterStatus404;
+    "500": GetCwlClanRosterStatus500;
+    "503": GetCwlClanRosterStatus503;
+};
+
+/**
+ * @description Union of all possible responses
+ */
+export type GetCwlClanRosterResponse = GetCwlClanRosterStatus200;
+
+export type DmCwlClanMissingPath = {
+    /**
+     * @minLength 1
+     */
+    tag: string;
+};
+
+export type DmCwlClanMissingStatus200 = {
+    success: true;
+    data: {
+        people: {
+            discordId: string;
+            name: string;
+            status: "sent" | "recent" | "closed" | "failed" | "later";
+            dmAt: string | null;
+        }[];
+    };
+};
+
+export type DmCwlClanMissingStatus400 = {
+    success: false;
+    error: unknown[];
+    data: unknown;
+};
+
+export type DmCwlClanMissingStatus401 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type DmCwlClanMissingStatus409 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type DmCwlClanMissingStatus500 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type DmCwlClanMissingStatus503 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type DmCwlClanMissingBody =
+    | {
+          /**
+           * @description Only the owners of these accounts. Leave it out for everyone missing.
+           */
+          accountTags?: string[];
+          /**
+           * @description Also DM people who already got one.
+           */
+          again?: boolean;
+      }
+    | undefined;
+
+export type DmCwlClanMissingOptions = {
+    body?: DmCwlClanMissingBody;
+    path: DmCwlClanMissingPath;
+    query?: never;
+    headers?: never;
+};
+
+export type DmCwlClanMissingResponses = {
+    "200": DmCwlClanMissingStatus200;
+    "400": DmCwlClanMissingStatus400;
+    "401": DmCwlClanMissingStatus401;
+    "409": DmCwlClanMissingStatus409;
+    "500": DmCwlClanMissingStatus500;
+    "503": DmCwlClanMissingStatus503;
+};
+
+/**
+ * @description Union of all possible responses
+ */
+export type DmCwlClanMissingResponse = DmCwlClanMissingStatus200;
+
 export type DeleteAdminCwlClanPath = {
     /**
      * @minLength 1
@@ -8804,58 +9093,6 @@ export type DeleteAdminCwlClanResponses = {
  */
 export type DeleteAdminCwlClanResponse = DeleteAdminCwlClanStatus200;
 
-export type SyncAdminCwlClanLeaguesStatus200 = {
-    success: true;
-    data: {
-        updated: number;
-        unchanged: number;
-        failed: number;
-        clans: {
-            cocClanTag: string;
-            cocClanName: string;
-            cocClanLeague: string;
-            cocClanLeader: string;
-            cocClanBadge: string | null;
-        }[];
-    };
-};
-
-export type SyncAdminCwlClanLeaguesStatus401 = {
-    success: false;
-    error:
-        | string
-        | {
-              [key: string]: unknown;
-          };
-};
-
-export type SyncAdminCwlClanLeaguesStatus500 = {
-    success: false;
-    error:
-        | string
-        | {
-              [key: string]: unknown;
-          };
-};
-
-export type SyncAdminCwlClanLeaguesOptions = {
-    body?: never;
-    path?: never;
-    query?: never;
-    headers?: never;
-};
-
-export type SyncAdminCwlClanLeaguesResponses = {
-    "200": SyncAdminCwlClanLeaguesStatus200;
-    "401": SyncAdminCwlClanLeaguesStatus401;
-    "500": SyncAdminCwlClanLeaguesStatus500;
-};
-
-/**
- * @description Union of all possible responses
- */
-export type SyncAdminCwlClanLeaguesResponse = SyncAdminCwlClanLeaguesStatus200;
-
 export type GetAuditLogQuery = {
     actorId?: string;
     involvingUserId?: string;
@@ -8905,10 +9142,11 @@ export type GetAuditLogQuery = {
         | "cwl_clan.create"
         | "cwl_clan.update"
         | "cwl_clan.delete"
+        | "cwl_clan.dm"
         | "cwl_clan.sync_leagues"
+        | "coc_account.weight_update"
         | "coc_account.create"
         | "coc_account.stats_update"
-        | "coc_account.weight_update"
         | "coc_account.mark_main"
         | "coc_account.mark_external"
         | "coc_account.sync"
@@ -9041,10 +9279,11 @@ export type GetAuditLogStatus200 = {
                 | "cwl_clan.create"
                 | "cwl_clan.update"
                 | "cwl_clan.delete"
+                | "cwl_clan.dm"
                 | "cwl_clan.sync_leagues"
+                | "coc_account.weight_update"
                 | "coc_account.create"
                 | "coc_account.stats_update"
-                | "coc_account.weight_update"
                 | "coc_account.mark_main"
                 | "coc_account.mark_external"
                 | "coc_account.sync"
@@ -9327,10 +9566,11 @@ export type GetAuditLogEntryStatus200 = {
                 | "cwl_clan.create"
                 | "cwl_clan.update"
                 | "cwl_clan.delete"
+                | "cwl_clan.dm"
                 | "cwl_clan.sync_leagues"
+                | "coc_account.weight_update"
                 | "coc_account.create"
                 | "coc_account.stats_update"
-                | "coc_account.weight_update"
                 | "coc_account.mark_main"
                 | "coc_account.mark_external"
                 | "coc_account.sync"
@@ -9618,10 +9858,11 @@ export type GetAuditLogAroundStatus200 = {
                 | "cwl_clan.create"
                 | "cwl_clan.update"
                 | "cwl_clan.delete"
+                | "cwl_clan.dm"
                 | "cwl_clan.sync_leagues"
+                | "coc_account.weight_update"
                 | "coc_account.create"
                 | "coc_account.stats_update"
-                | "coc_account.weight_update"
                 | "coc_account.mark_main"
                 | "coc_account.mark_external"
                 | "coc_account.sync"
@@ -9891,19 +10132,20 @@ export type GetAdminCocAccountsStatus200 = {
             warWeight: number;
             isExternal: boolean;
             name: string | null;
-            currentClan: string | null;
-            currentClanBadge: string | null;
+            clanName: string | null;
+            clanBadge: string | null;
             townHall: number;
-            totalDonated: number;
-            totalReceived: number;
-            clanGames: number;
-            capitalGoldLooted: number;
-            capitalGoldContributed: number;
-            activityScore: number;
             ownerUserId: string | null;
             ownerName: string | null;
             ownerImage: string | null;
             ownerRole: string | null;
+            totalDonated: number | null;
+            totalReceived: number | null;
+            clanGames: number | null;
+            capitalGoldLooted: number | null;
+            capitalGoldContributed: number | null;
+            weightEstimated: boolean;
+            warPreference: ("in" | "out") | null;
         }[];
         total: number;
     };
@@ -9962,15 +10204,9 @@ export type CreateCocAccountStatus200 = {
             warWeight: number;
             isExternal: boolean;
             name: string | null;
-            currentClan: string | null;
-            currentClanBadge: string | null;
+            clanName: string | null;
+            clanBadge: string | null;
             townHall: number;
-            totalDonated: number;
-            totalReceived: number;
-            clanGames: number;
-            capitalGoldLooted: number;
-            capitalGoldContributed: number;
-            activityScore: number;
             ownerUserId: string | null;
             ownerName: string | null;
             ownerImage: string | null;
@@ -10036,12 +10272,6 @@ export type CreateCocAccountBody = {
      */
     tag: string;
     /**
-     * @minimum 0
-     * @maximum 9007199254740991
-     * @default 0
-     */
-    warWeight?: number;
-    /**
      * @default false
      */
     isExternal?: boolean;
@@ -10067,75 +10297,6 @@ export type CreateCocAccountResponses = {
  * @description Union of all possible responses
  */
 export type CreateCocAccountResponse = CreateCocAccountStatus200;
-
-export type SyncCocAccountsStatus200 = {
-    success: true;
-    data: {
-        updated: number;
-        skipped: number;
-        notLinked: {
-            tag: string;
-            name: string;
-        }[];
-        notInSheet: {
-            cocAccountTag: string;
-            ownerName: string | null;
-        }[];
-    };
-};
-
-export type SyncCocAccountsStatus400 = {
-    success: false;
-    error:
-        | string
-        | {
-              [key: string]: unknown;
-          };
-};
-
-export type SyncCocAccountsStatus401 = {
-    success: false;
-    error:
-        | string
-        | {
-              [key: string]: unknown;
-          };
-};
-
-export type SyncCocAccountsStatus500 = {
-    success: false;
-    error:
-        | string
-        | {
-              [key: string]: unknown;
-          };
-};
-
-export type SyncCocAccountsBody = {
-    /**
-     * Format: `uri`
-     */
-    sheetUrl: string;
-};
-
-export type SyncCocAccountsOptions = {
-    body: SyncCocAccountsBody;
-    path?: never;
-    query?: never;
-    headers?: never;
-};
-
-export type SyncCocAccountsResponses = {
-    "200": SyncCocAccountsStatus200;
-    "400": SyncCocAccountsStatus400;
-    "401": SyncCocAccountsStatus401;
-    "500": SyncCocAccountsStatus500;
-};
-
-/**
- * @description Union of all possible responses
- */
-export type SyncCocAccountsResponse = SyncCocAccountsStatus200;
 
 export type SyncCocAccountWarWeightsStatus200 = {
     success: true;
@@ -10215,102 +10376,6 @@ export type SyncCocAccountWarWeightsResponses = {
  */
 export type SyncCocAccountWarWeightsResponse = SyncCocAccountWarWeightsStatus200;
 
-export type UpdateCocAccountWarWeightPath = {
-    /**
-     * @minimum 1
-     * @maximum 2147483647
-     */
-    id: number;
-};
-
-export type UpdateCocAccountWarWeightStatus200 = {
-    success: true;
-    data: {
-        account: {
-            id: number;
-            discordUserId: string;
-            cocAccountTag: string;
-            warWeight: number;
-            isExternal: boolean;
-            name: string | null;
-            currentClan: string | null;
-            currentClanBadge: string | null;
-            townHall: number;
-            totalDonated: number;
-            totalReceived: number;
-            clanGames: number;
-            capitalGoldLooted: number;
-            capitalGoldContributed: number;
-            activityScore: number;
-            ownerUserId: string | null;
-            ownerName: string | null;
-            ownerImage: string | null;
-            ownerRole: string | null;
-        };
-    };
-};
-
-export type UpdateCocAccountWarWeightStatus400 = {
-    success: false;
-    error: unknown[];
-    data: unknown;
-};
-
-export type UpdateCocAccountWarWeightStatus401 = {
-    success: false;
-    error:
-        | string
-        | {
-              [key: string]: unknown;
-          };
-};
-
-export type UpdateCocAccountWarWeightStatus404 = {
-    success: false;
-    error:
-        | string
-        | {
-              [key: string]: unknown;
-          };
-};
-
-export type UpdateCocAccountWarWeightStatus500 = {
-    success: false;
-    error:
-        | string
-        | {
-              [key: string]: unknown;
-          };
-};
-
-export type UpdateCocAccountWarWeightBody = {
-    /**
-     * @minimum 0
-     * @maximum 9007199254740991
-     */
-    warWeight: number;
-};
-
-export type UpdateCocAccountWarWeightOptions = {
-    body: UpdateCocAccountWarWeightBody;
-    path: UpdateCocAccountWarWeightPath;
-    query?: never;
-    headers?: never;
-};
-
-export type UpdateCocAccountWarWeightResponses = {
-    "200": UpdateCocAccountWarWeightStatus200;
-    "400": UpdateCocAccountWarWeightStatus400;
-    "401": UpdateCocAccountWarWeightStatus401;
-    "404": UpdateCocAccountWarWeightStatus404;
-    "500": UpdateCocAccountWarWeightStatus500;
-};
-
-/**
- * @description Union of all possible responses
- */
-export type UpdateCocAccountWarWeightResponse = UpdateCocAccountWarWeightStatus200;
-
 export type UpdateCocAccountExternalPath = {
     /**
      * @minimum 1
@@ -10329,15 +10394,9 @@ export type UpdateCocAccountExternalStatus200 = {
             warWeight: number;
             isExternal: boolean;
             name: string | null;
-            currentClan: string | null;
-            currentClanBadge: string | null;
+            clanName: string | null;
+            clanBadge: string | null;
             townHall: number;
-            totalDonated: number;
-            totalReceived: number;
-            clanGames: number;
-            capitalGoldLooted: number;
-            capitalGoldContributed: number;
-            activityScore: number;
             ownerUserId: string | null;
             ownerName: string | null;
             ownerImage: string | null;
@@ -10403,133 +10462,6 @@ export type UpdateCocAccountExternalResponses = {
  */
 export type UpdateCocAccountExternalResponse = UpdateCocAccountExternalStatus200;
 
-export type UpdateCocAccountStatsPath = {
-    /**
-     * @minimum 1
-     * @maximum 2147483647
-     */
-    id: number;
-};
-
-export type UpdateCocAccountStatsStatus200 = {
-    success: true;
-    data: {
-        account: {
-            id: number;
-            discordUserId: string;
-            cocAccountTag: string;
-            warWeight: number;
-            isExternal: boolean;
-            name: string | null;
-            currentClan: string | null;
-            currentClanBadge: string | null;
-            townHall: number;
-            totalDonated: number;
-            totalReceived: number;
-            clanGames: number;
-            capitalGoldLooted: number;
-            capitalGoldContributed: number;
-            activityScore: number;
-            ownerUserId: string | null;
-            ownerName: string | null;
-            ownerImage: string | null;
-            ownerRole: string | null;
-        };
-    };
-};
-
-export type UpdateCocAccountStatsStatus400 = {
-    success: false;
-    error:
-        | string
-        | {
-              [key: string]: unknown;
-          };
-};
-
-export type UpdateCocAccountStatsStatus401 = {
-    success: false;
-    error:
-        | string
-        | {
-              [key: string]: unknown;
-          };
-};
-
-export type UpdateCocAccountStatsStatus404 = {
-    success: false;
-    error:
-        | string
-        | {
-              [key: string]: unknown;
-          };
-};
-
-export type UpdateCocAccountStatsStatus500 = {
-    success: false;
-    error:
-        | string
-        | {
-              [key: string]: unknown;
-          };
-};
-
-export type UpdateCocAccountStatsBody =
-    | {
-          currentClan?: string | null;
-          /**
-           * @minimum 0
-           * @maximum 9007199254740991
-           */
-          totalDonated?: number;
-          /**
-           * @minimum 0
-           * @maximum 9007199254740991
-           */
-          totalReceived?: number;
-          /**
-           * @minimum 0
-           * @maximum 9007199254740991
-           */
-          clanGames?: number;
-          /**
-           * @minimum 0
-           * @maximum 9007199254740991
-           */
-          capitalGoldLooted?: number;
-          /**
-           * @minimum 0
-           * @maximum 9007199254740991
-           */
-          capitalGoldContributed?: number;
-          /**
-           * @minimum 0
-           * @maximum 9007199254740991
-           */
-          activityScore?: number;
-      }
-    | undefined;
-
-export type UpdateCocAccountStatsOptions = {
-    body?: UpdateCocAccountStatsBody;
-    path: UpdateCocAccountStatsPath;
-    query?: never;
-    headers?: never;
-};
-
-export type UpdateCocAccountStatsResponses = {
-    "200": UpdateCocAccountStatsStatus200;
-    "400": UpdateCocAccountStatsStatus400;
-    "401": UpdateCocAccountStatsStatus401;
-    "404": UpdateCocAccountStatsStatus404;
-    "500": UpdateCocAccountStatsStatus500;
-};
-
-/**
- * @description Union of all possible responses
- */
-export type UpdateCocAccountStatsResponse = UpdateCocAccountStatsStatus200;
-
 export type DeleteCocAccountPath = {
     /**
      * @minimum 1
@@ -10548,15 +10480,9 @@ export type DeleteCocAccountStatus200 = {
             warWeight: number;
             isExternal: boolean;
             name: string | null;
-            currentClan: string | null;
-            currentClanBadge: string | null;
+            clanName: string | null;
+            clanBadge: string | null;
             townHall: number;
-            totalDonated: number;
-            totalReceived: number;
-            clanGames: number;
-            capitalGoldLooted: number;
-            capitalGoldContributed: number;
-            activityScore: number;
             ownerUserId: string | null;
             ownerName: string | null;
             ownerImage: string | null;
@@ -10716,61 +10642,6 @@ export type GetGuildNicknamesResponses = {
  * @description Union of all possible responses
  */
 export type GetGuildNicknamesResponse = GetGuildNicknamesStatus200;
-
-export type RefreshDiscordUsernamesStatus200 = {
-    success: true;
-    data: {
-        total: number;
-        matched: number;
-        updated: number;
-    };
-};
-
-export type RefreshDiscordUsernamesStatus401 = {
-    success: false;
-    error:
-        | string
-        | {
-              [key: string]: unknown;
-          };
-};
-
-export type RefreshDiscordUsernamesStatus500 = {
-    success: false;
-    error:
-        | string
-        | {
-              [key: string]: unknown;
-          };
-};
-
-export type RefreshDiscordUsernamesStatus503 = {
-    success: false;
-    error:
-        | string
-        | {
-              [key: string]: unknown;
-          };
-};
-
-export type RefreshDiscordUsernamesOptions = {
-    body?: never;
-    path?: never;
-    query?: never;
-    headers?: never;
-};
-
-export type RefreshDiscordUsernamesResponses = {
-    "200": RefreshDiscordUsernamesStatus200;
-    "401": RefreshDiscordUsernamesStatus401;
-    "500": RefreshDiscordUsernamesStatus500;
-    "503": RefreshDiscordUsernamesStatus503;
-};
-
-/**
- * @description Union of all possible responses
- */
-export type RefreshDiscordUsernamesResponse = RefreshDiscordUsernamesStatus200;
 
 export type GetAnalyticsUserJoinsQuery = {
     /**
@@ -11271,6 +11142,71 @@ export type GetAnalyticsCwlSeasonOverviewResponses = {
  */
 export type GetAnalyticsCwlSeasonOverviewResponse = GetAnalyticsCwlSeasonOverviewStatus200;
 
+export type GetAnalyticsCwlProgressStatus200 = {
+    success: true;
+    data: {
+        seasonId: number | null;
+        clans: {
+            tag: string;
+            /**
+             * @description Whether the clan has signed up for CWL. From then on its CWL roster says who has joined.
+             */
+            started: boolean;
+            /**
+             * @description Whether this CWL has passed and the game no longer has the clan's results.
+             */
+            lost: boolean;
+            joined: number | null;
+            extra: number | null;
+            war: {
+                day: number;
+                days: number;
+                over: boolean;
+                place: number;
+                stars: number;
+                missed: number;
+                zone: ("up" | "down") | null;
+            } | null;
+        }[];
+    };
+};
+
+export type GetAnalyticsCwlProgressStatus401 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type GetAnalyticsCwlProgressStatus500 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type GetAnalyticsCwlProgressOptions = {
+    body?: never;
+    path?: never;
+    query?: never;
+    headers?: never;
+};
+
+export type GetAnalyticsCwlProgressResponses = {
+    "200": GetAnalyticsCwlProgressStatus200;
+    "401": GetAnalyticsCwlProgressStatus401;
+    "500": GetAnalyticsCwlProgressStatus500;
+};
+
+/**
+ * @description Union of all possible responses
+ */
+export type GetAnalyticsCwlProgressResponse = GetAnalyticsCwlProgressStatus200;
+
 export type GetAnalyticsCwlSeasonsStatus200 = {
     success: true;
     data: {
@@ -11579,11 +11515,6 @@ export type ApplyUserAccountBody = {
      * @default false
      */
     isExternal?: boolean;
-    /**
-     * @minimum 1
-     * @maximum 9999999
-     */
-    warWeight?: number;
 };
 
 export type ApplyUserAccountOptions = {

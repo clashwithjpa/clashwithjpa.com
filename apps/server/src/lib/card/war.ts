@@ -21,6 +21,12 @@ type Side = "clan" | "opponent";
 
 const ACCENT = { inWar: 0xd23624, preparation: 0xe68e2e, win: 0x58a221, lose: 0xc22a1a, tie: 0x78716c } as const;
 const RESULT = { win: "🏆 **Victory**", lose: "💀 **Defeat**", tie: "🤝 **Draw**" } as Record<string, string>;
+const MODIFIERS: Record<string, string> = {
+    hardMode: "Hard mode",
+    minusOne: "Modifier −1",
+    minusTwo: "Modifier −2",
+    minusThree: "Modifier −3",
+};
 const MAX_NAMES = 8;
 
 const slug = (tag: string) => tag.replace(/^#/, "");
@@ -178,8 +184,9 @@ export async function buildWarCard(tag: string, warId?: number): Promise<MetaCar
         if (m?.winner && normalizeTag(m.opponent.tag) === normalizeTag(war.opponent.tag ?? "")) fwa = m.winner === "clan" ? "Win" : "Lose";
     }
 
+    const modifier = MODIFIERS[war.battleModifier ?? ""];
     const intro = [
-        `-# JPA WAR LOG · ${war.teamSize} VS ${war.teamSize}${war.battleModifier === "hardMode" ? " · HARD MODE" : ""}${fwa ? ` · FWA CALL: ${fwa.toUpperCase()}` : ""}`,
+        `-# JPA WAR LOG · ${war.teamSize} VS ${war.teamSize}${modifier ? ` · ${modifier.toUpperCase()}` : ""}${fwa ? ` · FWA CALL: ${fwa.toUpperCase()}` : ""}`,
         `## [${escapeMarkdown(us)} vs ${escapeMarkdown(them)}](${url})`,
         headline(war),
         `### ⭐ ${war.clan.stars} vs ${war.opponent.stars} ⭐`,

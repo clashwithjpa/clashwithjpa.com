@@ -53,7 +53,6 @@ export async function getUserOverview(userId: string) {
     const strikesByTag = Map.groupBy(strikes, (s) => s.playerTag);
     return {
         accounts: accounts.map((a) => {
-            const clanName = a.clanName ?? (a.seenAt ? null : a.currentClan);
             return {
                 id: a.id,
                 cocAccountTag: a.cocAccountTag,
@@ -61,7 +60,7 @@ export async function getUserOverview(userId: string) {
                 townHall: a.townHall,
                 warWeight: a.warWeight,
                 isExternal: a.isExternal,
-                clan: clanName ? { name: clanName, badge: a.clanBadge, role: a.clanRole } : null,
+                clan: a.clanName ? { name: a.clanName, badge: a.clanBadge, role: a.clanRole } : null,
                 seen: !!a.seenAt,
                 strikes: addStrikes(strikesByTag.get(gameTag(a.cocAccountTag)) ?? []).total,
             };

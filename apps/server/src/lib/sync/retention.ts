@@ -1,9 +1,7 @@
 import { db } from "@/lib/db";
 import { auditLogTable, session, user, verification } from "@/lib/db/schema";
-import * as Sentry from "@sentry/node";
 import { lt, sql } from "drizzle-orm";
 
-const PURGE_INTERVAL_MS = 24 * 60 * 60 * 1000;
 // Stated in the privacy policy, change both together.
 const AUDIT_LOG_RETENTION_DAYS = 30;
 
@@ -16,10 +14,4 @@ export async function purgeExpiredData(): Promise<void> {
         where ${user.id} = latest.user_id
     `);
     await db.delete(verification).where(lt(verification.expiresAt, new Date()));
-}
-
-export function startRetention(): void {
-    const run = () => void purgeExpiredData().catch((error) => Sentry.captureException(error));
-    run();
-    setInterval(run, PURGE_INTERVAL_MS).unref();
 }

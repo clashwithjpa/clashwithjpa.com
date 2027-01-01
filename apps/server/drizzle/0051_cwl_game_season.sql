@@ -1,0 +1,1 @@
+ALTER TABLE "cwl_season_table" ADD COLUMN "game_season" text;

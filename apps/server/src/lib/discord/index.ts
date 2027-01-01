@@ -1,4 +1,5 @@
 import { config } from "@/lib/config";
+import { saveDiscordUsernames } from "@/lib/db/functions";
 import { redis } from "@/lib/redis";
 import { getCachedSettings } from "@/lib/settings-cache";
 
@@ -253,12 +254,6 @@ async function fetchAllGuildMembers(): Promise<GuildMember[]> {
     return members;
 }
 
-export async function getGuildUsernames(): Promise<Map<string, string>> {
-    const usernames = new Map<string, string>();
-    for (const m of await fetchAllGuildMembers()) if (m.user?.id && m.user.username) usernames.set(m.user.id, m.user.username);
-    return usernames;
-}
-
 type GuildMembers = Record<string, string | null>;
 
 const membersKey = (guildId: string) => `discord:guild:${guildId}:members`;
@@ -268,8 +263,14 @@ const MEMBERS_TTL = 3600;
 export async function refreshGuildMembers(): Promise<GuildMembers> {
     const guildId = await requireGuildId();
     const members: GuildMembers = {};
-    for (const m of await fetchAllGuildMembers()) if (m.user?.id) members[m.user.id] = m.nick ?? null;
+    const usernames = new Map<string, string>();
+    for (const { nick, user } of await fetchAllGuildMembers()) {
+        if (!user?.id) continue;
+        members[user.id] = nick ?? null;
+        if (user.username) usernames.set(user.id, user.username);
+    }
     await redis.set(membersKey(guildId), JSON.stringify(members), "EX", MEMBERS_TTL).catch(() => {});
+    await saveDiscordUsernames(usernames);
     return members;
 }
 

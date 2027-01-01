@@ -7,7 +7,6 @@ import { describeRoute } from "@/lib/http/openapi";
 import { apiKeyBurstLimit, apiKeyHourlyLimit, networkLimit, requestLimit } from "@/lib/http/rate-limit";
 import { getCachedSettings } from "@/lib/settings-cache";
 import { startSync, stopSync } from "@/lib/sync";
-import { startRetention } from "@/lib/sync/retention";
 import { ErrorResponseSchema, SuccessResponseSchema, type AppEnv } from "@/lib/types";
 import { serve } from "@hono/node-server";
 import { handleAuth } from "@lib/auth";
@@ -307,7 +306,6 @@ for (const signal of ["SIGTERM", "SIGINT"] as const) {
 }
 
 startSync();
-startRetention();
 setInterval(() => void pruneScreenshots().catch((error) => Sentry.captureException(error)), 86400000).unref();
 
 export default app;

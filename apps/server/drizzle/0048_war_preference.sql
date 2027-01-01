@@ -1,0 +1,1 @@
+ALTER TABLE "coc_account_table" ADD COLUMN "war_preference" text;

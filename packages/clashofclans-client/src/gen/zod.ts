@@ -508,6 +508,17 @@ export const getCOCPlayerStatus200Schema = z.strictObject({
                     }),
                 })
                 .optional(),
+            league: z
+                .strictObject({
+                    id: z.number(),
+                    name: z.string(),
+                    iconUrls: z.strictObject({
+                        small: z.string(),
+                        tiny: z.string().optional(),
+                        medium: z.string().optional(),
+                    }),
+                })
+                .optional(),
             leagueTier: z
                 .strictObject({
                     id: z.number(),
@@ -524,40 +535,44 @@ export const getCOCPlayerStatus200Schema = z.strictObject({
                     name: z.string(),
                 })
                 .optional(),
+            currentLeagueGroupTag: z.string().optional(),
+            currentLeagueSeasonId: z.number().optional(),
+            previousLeagueGroupTag: z.string().optional(),
+            previousLeagueSeasonId: z.number().optional(),
             legendStatistics: z
                 .strictObject({
                     previousSeason: z
                         .strictObject({
-                            id: z.string(),
-                            rank: z.number(),
+                            id: z.string().optional(),
+                            rank: z.number().optional(),
                             trophies: z.number(),
                         })
                         .optional(),
                     previousBuilderBaseSeason: z
                         .strictObject({
-                            id: z.string(),
-                            rank: z.number(),
+                            id: z.string().optional(),
+                            rank: z.number().optional(),
                             trophies: z.number(),
                         })
                         .optional(),
                     bestBuilderBaseSeason: z
                         .strictObject({
-                            id: z.string(),
-                            rank: z.number(),
+                            id: z.string().optional(),
+                            rank: z.number().optional(),
                             trophies: z.number(),
                         })
                         .optional(),
                     currentSeason: z
                         .strictObject({
-                            id: z.string(),
-                            rank: z.number(),
+                            id: z.string().optional(),
+                            rank: z.number().optional(),
                             trophies: z.number(),
                         })
                         .optional(),
                     bestSeason: z
                         .strictObject({
-                            id: z.string(),
-                            rank: z.number(),
+                            id: z.string().optional(),
+                            rank: z.number().optional(),
                             trophies: z.number(),
                         })
                         .optional(),
@@ -572,7 +587,7 @@ export const getCOCPlayerStatus200Schema = z.strictObject({
                     target: z.number(),
                     info: z.string(),
                     completionInfo: z.string().nullable(),
-                    village: z.enum(["home", "builderBase"]),
+                    village: z.enum(["home", "builderBase", "clanCapital"]),
                 }),
             ),
             troops: z.array(
@@ -588,11 +603,11 @@ export const getCOCPlayerStatus200Schema = z.strictObject({
                                 level: z.number(),
                                 maxLevel: z.number(),
                                 superTroopIsActive: z.boolean().optional(),
-                                village: z.enum(["home", "builderBase"]),
+                                village: z.enum(["home", "builderBase", "clanCapital"]),
                             }),
                         )
                         .optional(),
-                    village: z.enum(["home", "builderBase"]),
+                    village: z.enum(["home", "builderBase", "clanCapital"]),
                 }),
             ),
             heroes: z.array(
@@ -608,11 +623,11 @@ export const getCOCPlayerStatus200Schema = z.strictObject({
                                 level: z.number(),
                                 maxLevel: z.number(),
                                 superTroopIsActive: z.boolean().optional(),
-                                village: z.enum(["home", "builderBase"]),
+                                village: z.enum(["home", "builderBase", "clanCapital"]),
                             }),
                         )
                         .optional(),
-                    village: z.enum(["home", "builderBase"]),
+                    village: z.enum(["home", "builderBase", "clanCapital"]),
                 }),
             ),
             spells: z.array(
@@ -628,11 +643,11 @@ export const getCOCPlayerStatus200Schema = z.strictObject({
                                 level: z.number(),
                                 maxLevel: z.number(),
                                 superTroopIsActive: z.boolean().optional(),
-                                village: z.enum(["home", "builderBase"]),
+                                village: z.enum(["home", "builderBase", "clanCapital"]),
                             }),
                         )
                         .optional(),
-                    village: z.enum(["home", "builderBase"]),
+                    village: z.enum(["home", "builderBase", "clanCapital"]),
                 }),
             ),
             heroEquipment: z.array(
@@ -648,11 +663,11 @@ export const getCOCPlayerStatus200Schema = z.strictObject({
                                 level: z.number(),
                                 maxLevel: z.number(),
                                 superTroopIsActive: z.boolean().optional(),
-                                village: z.enum(["home", "builderBase"]),
+                                village: z.enum(["home", "builderBase", "clanCapital"]),
                             }),
                         )
                         .optional(),
-                    village: z.enum(["home", "builderBase"]),
+                    village: z.enum(["home", "builderBase", "clanCapital"]),
                 }),
             ),
             labels: z.array(
@@ -745,8 +760,10 @@ export const getCOCPlayerBattleLogStatus200Schema = z.strictObject({
                 z.strictObject({
                     battleType: z.enum(["legend", "homeVillage", "ranked"]),
                     attack: z.boolean(),
-                    armyShareCode: z.string(),
-                    opponentPlayerTag: z.string(),
+                    armyShareCode: z.string().nullable(),
+                    opponentPlayerTag: z.string().nullable(),
+                    opponentName: z.string().nullish(),
+                    opponentTownHallLevel: z.number().nullish(),
                     stars: z.number(),
                     destructionPercentage: z.number(),
                     lootedResources: z.array(
@@ -767,6 +784,8 @@ export const getCOCPlayerBattleLogStatus200Schema = z.strictObject({
                             amount: z.number(),
                         }),
                     ),
+                    battleTime: z.number().optional(),
+                    battleTimestamp: z.string().optional(),
                 }),
             ),
         }),
@@ -828,6 +847,16 @@ export const getCOCClanStatus200Schema = z.strictObject({
             clanBuilderBasePoints: z.number(),
             requiredTrophies: z.number(),
             requiredTownhallLevel: z.number().optional(),
+            requiredLeagueTier: z
+                .strictObject({
+                    id: z.number(),
+                    name: z.string(),
+                    iconUrls: z.strictObject({
+                        small: z.string(),
+                        large: z.string(),
+                    }),
+                })
+                .optional(),
             requiredBuilderBaseTrophies: z.number().optional(),
             warFrequency: z.enum(["always", "moreThanOncePerWeek", "oncePerWeek", "lessThanOncePerWeek", "never", "unknown"]).optional(),
             warWinStreak: z.number(),
@@ -860,6 +889,17 @@ export const getCOCClanStatus200Schema = z.strictObject({
                     role: z.enum(["member", "admin", "coLeader", "leader"]),
                     expLevel: z.number(),
                     townHallLevel: z.number(),
+                    league: z
+                        .strictObject({
+                            id: z.number(),
+                            name: z.string(),
+                            iconUrls: z.strictObject({
+                                small: z.string(),
+                                tiny: z.string().optional(),
+                                medium: z.string().optional(),
+                            }),
+                        })
+                        .optional(),
                     leagueTier: z
                         .strictObject({
                             id: z.number(),
@@ -896,6 +936,7 @@ export const getCOCClanStatus200Schema = z.strictObject({
             ),
             clanCapital: z.strictObject({
                 capitalHallLevel: z.number().optional(),
+                clanGoldSinkTotal: z.number().optional(),
                 districts: z
                     .array(
                         z.strictObject({
@@ -950,6 +991,17 @@ export const getCOCClanMembersStatus200Schema = z.strictObject({
                     role: z.enum(["member", "admin", "coLeader", "leader"]),
                     expLevel: z.number(),
                     townHallLevel: z.number(),
+                    league: z
+                        .strictObject({
+                            id: z.number(),
+                            name: z.string(),
+                            iconUrls: z.strictObject({
+                                small: z.string(),
+                                tiny: z.string().optional(),
+                                medium: z.string().optional(),
+                            }),
+                        })
+                        .optional(),
                     leagueTier: z
                         .strictObject({
                             id: z.number(),
@@ -1025,7 +1077,7 @@ export const getCOCClanCurrentWarStatus200Schema = z.strictObject({
             teamSize: z.number(),
             startTime: z.string(),
             preparationStartTime: z.string(),
-            battleModifier: z.enum(["none", "hardMode"]).optional(),
+            battleModifier: z.enum(["none", "hardMode", "minusOne", "minusTwo", "minusThree"]).optional(),
             endTime: z.string(),
             clan: z.strictObject({
                 tag: z.string(),
@@ -1116,6 +1168,7 @@ export const getCOCClanCurrentWarStatus200Schema = z.strictObject({
                 ),
             }),
             attacksPerMember: z.number().optional(),
+            warStartTime: z.string().optional(),
         }),
     }),
 });
@@ -1213,34 +1266,39 @@ export const getCOCClanCWLGroupPathTagSchema = z.string().min(1).max(20).regex(/
 export const getCOCClanCWLGroupStatus200Schema = z.strictObject({
     success: z.literal(true),
     data: z.strictObject({
-        leagueGroup: z.strictObject({
-            state: z.enum(["notInWar", "preparation", "inWar", "ended"]),
-            season: z.string(),
-            clans: z.array(
-                z.strictObject({
-                    name: z.string(),
-                    tag: z.string(),
-                    clanLevel: z.number(),
-                    badgeUrls: z.strictObject({
-                        small: z.string(),
-                        large: z.string(),
-                        medium: z.string(),
-                    }),
-                    members: z.array(
-                        z.strictObject({
-                            name: z.string(),
-                            tag: z.string(),
-                            townHallLevel: z.number(),
+        leagueGroup: z.union([
+            z.strictObject({
+                state: z.enum(["preparation", "inWar", "ended"]),
+                season: z.string(),
+                clans: z.array(
+                    z.strictObject({
+                        name: z.string(),
+                        tag: z.string(),
+                        clanLevel: z.number(),
+                        badgeUrls: z.strictObject({
+                            small: z.string(),
+                            large: z.string(),
+                            medium: z.string(),
                         }),
-                    ),
-                }),
-            ),
-            rounds: z.array(
-                z.strictObject({
-                    warTags: z.array(z.string()),
-                }),
-            ),
-        }),
+                        members: z.array(
+                            z.strictObject({
+                                name: z.string(),
+                                tag: z.string(),
+                                townHallLevel: z.number(),
+                            }),
+                        ),
+                    }),
+                ),
+                rounds: z.array(
+                    z.strictObject({
+                        warTags: z.array(z.string()),
+                    }),
+                ),
+            }),
+            z.strictObject({
+                state: z.enum(["notInWar", "groupNotFound"]),
+            }),
+        ]),
     }),
 });
 
@@ -1273,7 +1331,7 @@ export const getCOCCWLWarStatus200Schema = z.strictObject({
             teamSize: z.number(),
             startTime: z.string(),
             preparationStartTime: z.string(),
-            battleModifier: z.enum(["none", "hardMode"]).optional(),
+            battleModifier: z.enum(["none", "hardMode", "minusOne", "minusTwo", "minusThree"]).optional(),
             endTime: z.string(),
             clan: z.strictObject({
                 tag: z.string(),
@@ -1364,6 +1422,7 @@ export const getCOCCWLWarStatus200Schema = z.strictObject({
                 ),
             }),
             attacksPerMember: z.number().optional(),
+            warStartTime: z.string().optional(),
         }),
     }),
 });
@@ -4837,6 +4896,7 @@ export const getCwlApplicationsStatus200Schema = z.strictObject({
                 preferenceNum: z.number(),
                 appliedAt: z.iso.datetime(),
                 assignedTo: z.string().nullable(),
+                weightEstimated: z.boolean(),
                 cocAccountId: z.number(),
                 ownerRole: z.string().nullable(),
                 townHall: z.number(),
@@ -5095,14 +5155,12 @@ export const getBonusDataStatus200Schema = z.strictObject({
                 assignedTo: z.string().nullable(),
                 isExternal: z.boolean(),
                 warWeight: z.number(),
-                currentClan: z.string().nullable(),
                 townHall: z.number(),
-                totalDonated: z.number(),
-                totalReceived: z.number(),
-                clanGames: z.number(),
-                capitalGoldLooted: z.number(),
-                capitalGoldContributed: z.number(),
-                activityScore: z.number(),
+                totalDonated: z.number().nullable(),
+                totalReceived: z.number().nullable(),
+                clanGames: z.number().nullable(),
+                capitalGoldLooted: z.number().nullable(),
+                capitalGoldContributed: z.number().nullable(),
                 ownerName: z.string().nullable(),
                 ownerImage: z.string().nullable(),
                 ownerRole: z.string().nullable(),
@@ -5534,6 +5592,36 @@ export const updateAdminSettingsBodySchema = z
     })
     .optional();
 
+export const getAdminJobsStatus200Schema = z.strictObject({
+    success: z.literal(true),
+    data: z.strictObject({
+        jobs: z.array(
+            z.strictObject({
+                name: z.enum(["wars", "clans", "cwl-clans", "cwl-rosters", "accounts", "discord", "weights", "strikes", "cwl-ping", "cleanup"]),
+                lastAt: z.union([z.iso.datetime(), z.null().nullable()]),
+                count: z.number().nullable(),
+                nextAt: z.union([z.iso.datetime(), z.null().nullable()]),
+                running: z.boolean(),
+                failed: z.boolean(),
+            }),
+        ),
+    }),
+});
+
+export const getAdminJobsStatus401Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const getAdminJobsStatus500Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const getAdminJobsResponseSchema = getAdminJobsStatus200Schema;
+
+export const getAdminJobsErrorSchema = z.union([getAdminJobsStatus401Schema, getAdminJobsStatus500Schema]);
+
 export const getDiscordServersStatus200Schema = z.strictObject({
     success: z.literal(true),
     data: z.strictObject({
@@ -5706,7 +5794,7 @@ export const updateCwlPingSettingsBodySchema = z
     .object({
         enabled: z.boolean().optional(),
         channelId: z.union([z.string().regex(/^\d{17,20}$/), z.null().nullable()]).optional(),
-        intervalMinutes: z.int().min(1).max(240).optional(),
+        intervalMinutes: z.int().min(1).max(1440).optional(),
     })
     .optional();
 
@@ -5771,33 +5859,6 @@ export const testCwlPingBodySchema = z
             .optional(),
     })
     .optional();
-
-export const previewCwlPingStatus200Schema = z.strictObject({
-    success: z.literal(true),
-    data: z.strictObject({
-        seasonId: z.number().nullable(),
-        clansChecked: z.number(),
-        clansPinged: z.number(),
-        usersPinged: z.number(),
-        clans: z.array(
-            z.strictObject({
-                tag: z.string(),
-                name: z.string(),
-                pending: z.number(),
-            }),
-        ),
-        skippedReason: z.string().optional(),
-    }),
-});
-
-export const previewCwlPingStatus401Schema = z.strictObject({
-    success: z.literal(false),
-    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
-});
-
-export const previewCwlPingResponseSchema = previewCwlPingStatus200Schema;
-
-export const previewCwlPingErrorSchema = previewCwlPingStatus401Schema;
 
 export const runCwlPingNowStatus200Schema = z.strictObject({
     success: z.literal(true),
@@ -6284,6 +6345,25 @@ export const getAdminCwlClansStatus200Schema = z.strictObject({
                         count: z.number(),
                     }),
                 ),
+                placed: z.array(
+                    z.strictObject({
+                        tag: z.string(),
+                        name: z.string(),
+                        townHall: z.number(),
+                        lastClan: z.string().nullable(),
+                        /**
+                         * When they last got a DM about joining, if that was in the last 6 hours.
+                         */
+                        dmAt: z.string().nullable(),
+                        owner: z.strictObject({
+                            id: z.string(),
+                            discordId: z.string(),
+                            name: z.string(),
+                            image: z.string().nullable(),
+                            role: z.string().nullable(),
+                        }),
+                    }),
+                ),
             }),
         ),
     }),
@@ -6349,6 +6429,183 @@ export const createAdminCwlClanBodySchema = z.object({
     cocClanTag: z.string().min(1).regex(/^#/),
 });
 
+export const getCwlClanRosterPathTagSchema = z.string().min(1);
+
+/**
+ * One of the seasons in `past`. Leave it out for the current one.
+ */
+export const getCwlClanRosterQuerySeasonIdSchema = z.int().max(9007199254740991).gt(0).optional();
+
+export const getCwlClanRosterStatus200Schema = z.strictObject({
+    success: z.literal(true),
+    data: z.strictObject({
+        /**
+         * Whether the clan has signed up for CWL. Until then, members are whoever is in the clan.
+         */
+        started: z.boolean(),
+        /**
+         * State of each war day. Null if its war isn't known yet.
+         */
+        days: z.array(z.union([z.enum(["preparation", "inWar", "warEnded"]), z.null().nullable()])),
+        members: z.array(
+            z.strictObject({
+                tag: z.string(),
+                name: z.string(),
+                townHall: z.number(),
+                owner: z.union([
+                    z.strictObject({
+                        id: z.string(),
+                        discordId: z.string(),
+                        name: z.string(),
+                        image: z.string().nullable(),
+                        role: z.string().nullable(),
+                    }),
+                    z.null().nullable(),
+                ]),
+                /**
+                 * One per war day. Null if they weren't picked, `attack` is null if they haven't attacked.
+                 */
+                days: z.array(
+                    z.union([
+                        z.strictObject({
+                            attack: z.union([
+                                z.strictObject({
+                                    stars: z.number(),
+                                    destruction: z.number(),
+                                }),
+                                z.null().nullable(),
+                            ]),
+                        }),
+                        z.null().nullable(),
+                    ]),
+                ),
+            }),
+        ),
+        /**
+         * Other seasons with a saved CWL roster, newest first.
+         */
+        past: z.array(
+            z.strictObject({
+                id: z.number(),
+                name: z.string(),
+            }),
+        ),
+    }),
+});
+
+export const getCwlClanRosterStatus400Schema = z.object({
+    success: z.literal(false),
+    error: z.array(z.unknown()),
+    data: z.unknown(),
+});
+
+export const getCwlClanRosterStatus401Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const getCwlClanRosterStatus404Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const getCwlClanRosterStatus500Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const getCwlClanRosterStatus503Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const getCwlClanRosterResponseSchema = getCwlClanRosterStatus200Schema;
+
+export const getCwlClanRosterErrorSchema = z.union([
+    getCwlClanRosterStatus400Schema,
+    getCwlClanRosterStatus401Schema,
+    getCwlClanRosterStatus404Schema,
+    getCwlClanRosterStatus500Schema,
+    getCwlClanRosterStatus503Schema,
+]);
+
+export const getCwlClanRosterPathSchema = z.object({
+    tag: getCwlClanRosterPathTagSchema,
+});
+
+export const getCwlClanRosterQuerySchema = z.object({
+    seasonId: getCwlClanRosterQuerySeasonIdSchema,
+});
+
+export const dmCwlClanMissingPathTagSchema = z.string().min(1);
+
+export const dmCwlClanMissingStatus200Schema = z.strictObject({
+    success: z.literal(true),
+    data: z.strictObject({
+        people: z.array(
+            z.strictObject({
+                discordId: z.string(),
+                name: z.string(),
+                status: z.enum(["sent", "recent", "closed", "failed", "later"]),
+                dmAt: z.string().nullable(),
+            }),
+        ),
+    }),
+});
+
+export const dmCwlClanMissingStatus400Schema = z.object({
+    success: z.literal(false),
+    error: z.array(z.unknown()),
+    data: z.unknown(),
+});
+
+export const dmCwlClanMissingStatus401Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const dmCwlClanMissingStatus409Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const dmCwlClanMissingStatus500Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const dmCwlClanMissingStatus503Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const dmCwlClanMissingResponseSchema = dmCwlClanMissingStatus200Schema;
+
+export const dmCwlClanMissingErrorSchema = z.union([
+    dmCwlClanMissingStatus400Schema,
+    dmCwlClanMissingStatus401Schema,
+    dmCwlClanMissingStatus409Schema,
+    dmCwlClanMissingStatus500Schema,
+    dmCwlClanMissingStatus503Schema,
+]);
+
+export const dmCwlClanMissingBodySchema = z
+    .object({
+        /**
+         * Only the owners of these accounts. Leave it out for everyone missing.
+         */
+        accountTags: z.array(z.string().min(1).max(20)).min(1).max(100).optional(),
+        /**
+         * Also DM people who already got one.
+         */
+        again: z.boolean().optional(),
+    })
+    .optional();
+
+export const dmCwlClanMissingPathSchema = z.object({
+    tag: dmCwlClanMissingPathTagSchema,
+});
+
 export const deleteAdminCwlClanPathTagSchema = z.string().min(1);
 
 export const deleteAdminCwlClanStatus200Schema = z.strictObject({
@@ -6397,38 +6654,6 @@ export const deleteAdminCwlClanErrorSchema = z.union([
 export const deleteAdminCwlClanPathSchema = z.object({
     tag: deleteAdminCwlClanPathTagSchema,
 });
-
-export const syncAdminCwlClanLeaguesStatus200Schema = z.strictObject({
-    success: z.literal(true),
-    data: z.strictObject({
-        updated: z.number(),
-        unchanged: z.number(),
-        failed: z.number(),
-        clans: z.array(
-            z.strictObject({
-                cocClanTag: z.string(),
-                cocClanName: z.string(),
-                cocClanLeague: z.string(),
-                cocClanLeader: z.string(),
-                cocClanBadge: z.string().nullable(),
-            }),
-        ),
-    }),
-});
-
-export const syncAdminCwlClanLeaguesStatus401Schema = z.strictObject({
-    success: z.literal(false),
-    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
-});
-
-export const syncAdminCwlClanLeaguesStatus500Schema = z.strictObject({
-    success: z.literal(false),
-    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
-});
-
-export const syncAdminCwlClanLeaguesResponseSchema = syncAdminCwlClanLeaguesStatus200Schema;
-
-export const syncAdminCwlClanLeaguesErrorSchema = z.union([syncAdminCwlClanLeaguesStatus401Schema, syncAdminCwlClanLeaguesStatus500Schema]);
 
 export const getAuditLogQueryActorIdSchema = z.string().optional();
 
@@ -6481,10 +6706,11 @@ export const getAuditLogQueryActionSchema = z
         "cwl_clan.create",
         "cwl_clan.update",
         "cwl_clan.delete",
+        "cwl_clan.dm",
         "cwl_clan.sync_leagues",
+        "coc_account.weight_update",
         "coc_account.create",
         "coc_account.stats_update",
-        "coc_account.weight_update",
         "coc_account.mark_main",
         "coc_account.mark_external",
         "coc_account.sync",
@@ -6608,10 +6834,11 @@ export const getAuditLogStatus200Schema = z.strictObject({
                     "cwl_clan.create",
                     "cwl_clan.update",
                     "cwl_clan.delete",
+                    "cwl_clan.dm",
                     "cwl_clan.sync_leagues",
+                    "coc_account.weight_update",
                     "coc_account.create",
                     "coc_account.stats_update",
-                    "coc_account.weight_update",
                     "coc_account.mark_main",
                     "coc_account.mark_external",
                     "coc_account.sync",
@@ -6939,10 +7166,11 @@ export const getAuditLogEntryStatus200Schema = z.strictObject({
                 "cwl_clan.create",
                 "cwl_clan.update",
                 "cwl_clan.delete",
+                "cwl_clan.dm",
                 "cwl_clan.sync_leagues",
+                "coc_account.weight_update",
                 "coc_account.create",
                 "coc_account.stats_update",
-                "coc_account.weight_update",
                 "coc_account.mark_main",
                 "coc_account.mark_external",
                 "coc_account.sync",
@@ -7247,10 +7475,11 @@ export const getAuditLogAroundStatus200Schema = z.strictObject({
                     "cwl_clan.create",
                     "cwl_clan.update",
                     "cwl_clan.delete",
+                    "cwl_clan.dm",
                     "cwl_clan.sync_leagues",
+                    "coc_account.weight_update",
                     "coc_account.create",
                     "coc_account.stats_update",
-                    "coc_account.weight_update",
                     "coc_account.mark_main",
                     "coc_account.mark_external",
                     "coc_account.sync",
@@ -7552,19 +7781,20 @@ export const getAdminCocAccountsStatus200Schema = z.strictObject({
                 warWeight: z.number(),
                 isExternal: z.boolean(),
                 name: z.string().nullable(),
-                currentClan: z.string().nullable(),
-                currentClanBadge: z.string().nullable(),
+                clanName: z.string().nullable(),
+                clanBadge: z.string().nullable(),
                 townHall: z.number(),
-                totalDonated: z.number(),
-                totalReceived: z.number(),
-                clanGames: z.number(),
-                capitalGoldLooted: z.number(),
-                capitalGoldContributed: z.number(),
-                activityScore: z.number(),
                 ownerUserId: z.string().nullable(),
                 ownerName: z.string().nullable(),
                 ownerImage: z.string().nullable(),
                 ownerRole: z.string().nullable(),
+                totalDonated: z.number().nullable(),
+                totalReceived: z.number().nullable(),
+                clanGames: z.number().nullable(),
+                capitalGoldLooted: z.number().nullable(),
+                capitalGoldContributed: z.number().nullable(),
+                weightEstimated: z.boolean(),
+                warPreference: z.union([z.enum(["in", "out"]), z.null().nullable()]),
             }),
         ),
         total: z.number(),
@@ -7614,15 +7844,9 @@ export const createCocAccountStatus200Schema = z.strictObject({
             warWeight: z.number(),
             isExternal: z.boolean(),
             name: z.string().nullable(),
-            currentClan: z.string().nullable(),
-            currentClanBadge: z.string().nullable(),
+            clanName: z.string().nullable(),
+            clanBadge: z.string().nullable(),
             townHall: z.number(),
-            totalDonated: z.number(),
-            totalReceived: z.number(),
-            clanGames: z.number(),
-            capitalGoldLooted: z.number(),
-            capitalGoldContributed: z.number(),
-            activityScore: z.number(),
             ownerUserId: z.string().nullable(),
             ownerName: z.string().nullable(),
             ownerImage: z.string().nullable(),
@@ -7669,51 +7893,7 @@ export const createCocAccountErrorSchema = z.union([
 export const createCocAccountBodySchema = z.object({
     userId: z.string().min(1),
     tag: z.string().min(1).max(20).regex(/^#/),
-    warWeight: z.int().min(0).max(9007199254740991).optional().default(0),
     isExternal: z.boolean().optional().default(false),
-});
-
-export const syncCocAccountsStatus200Schema = z.strictObject({
-    success: z.literal(true),
-    data: z.strictObject({
-        updated: z.number(),
-        skipped: z.number(),
-        notLinked: z.array(
-            z.strictObject({
-                tag: z.string(),
-                name: z.string(),
-            }),
-        ),
-        notInSheet: z.array(
-            z.strictObject({
-                cocAccountTag: z.string(),
-                ownerName: z.string().nullable(),
-            }),
-        ),
-    }),
-});
-
-export const syncCocAccountsStatus400Schema = z.strictObject({
-    success: z.literal(false),
-    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
-});
-
-export const syncCocAccountsStatus401Schema = z.strictObject({
-    success: z.literal(false),
-    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
-});
-
-export const syncCocAccountsStatus500Schema = z.strictObject({
-    success: z.literal(false),
-    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
-});
-
-export const syncCocAccountsResponseSchema = syncCocAccountsStatus200Schema;
-
-export const syncCocAccountsErrorSchema = z.union([syncCocAccountsStatus400Schema, syncCocAccountsStatus401Schema, syncCocAccountsStatus500Schema]);
-
-export const syncCocAccountsBodySchema = z.object({
-    sheetUrl: z.url(),
 });
 
 export const syncCocAccountWarWeightsStatus200Schema = z.strictObject({
@@ -7772,73 +7952,6 @@ export const syncCocAccountWarWeightsBodySchema = z
     })
     .optional();
 
-export const updateCocAccountWarWeightPathIdSchema = z.int().min(1).max(2147483647);
-
-export const updateCocAccountWarWeightStatus200Schema = z.strictObject({
-    success: z.literal(true),
-    data: z.strictObject({
-        account: z.strictObject({
-            id: z.number(),
-            discordUserId: z.string(),
-            cocAccountTag: z.string(),
-            warWeight: z.number(),
-            isExternal: z.boolean(),
-            name: z.string().nullable(),
-            currentClan: z.string().nullable(),
-            currentClanBadge: z.string().nullable(),
-            townHall: z.number(),
-            totalDonated: z.number(),
-            totalReceived: z.number(),
-            clanGames: z.number(),
-            capitalGoldLooted: z.number(),
-            capitalGoldContributed: z.number(),
-            activityScore: z.number(),
-            ownerUserId: z.string().nullable(),
-            ownerName: z.string().nullable(),
-            ownerImage: z.string().nullable(),
-            ownerRole: z.string().nullable(),
-        }),
-    }),
-});
-
-export const updateCocAccountWarWeightStatus400Schema = z.object({
-    success: z.literal(false),
-    error: z.array(z.unknown()),
-    data: z.unknown(),
-});
-
-export const updateCocAccountWarWeightStatus401Schema = z.strictObject({
-    success: z.literal(false),
-    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
-});
-
-export const updateCocAccountWarWeightStatus404Schema = z.strictObject({
-    success: z.literal(false),
-    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
-});
-
-export const updateCocAccountWarWeightStatus500Schema = z.strictObject({
-    success: z.literal(false),
-    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
-});
-
-export const updateCocAccountWarWeightResponseSchema = updateCocAccountWarWeightStatus200Schema;
-
-export const updateCocAccountWarWeightErrorSchema = z.union([
-    updateCocAccountWarWeightStatus400Schema,
-    updateCocAccountWarWeightStatus401Schema,
-    updateCocAccountWarWeightStatus404Schema,
-    updateCocAccountWarWeightStatus500Schema,
-]);
-
-export const updateCocAccountWarWeightBodySchema = z.object({
-    warWeight: z.int().min(0).max(9007199254740991),
-});
-
-export const updateCocAccountWarWeightPathSchema = z.object({
-    id: updateCocAccountWarWeightPathIdSchema,
-});
-
 export const updateCocAccountExternalPathIdSchema = z.int().min(1).max(2147483647);
 
 export const updateCocAccountExternalStatus200Schema = z.strictObject({
@@ -7851,15 +7964,9 @@ export const updateCocAccountExternalStatus200Schema = z.strictObject({
             warWeight: z.number(),
             isExternal: z.boolean(),
             name: z.string().nullable(),
-            currentClan: z.string().nullable(),
-            currentClanBadge: z.string().nullable(),
+            clanName: z.string().nullable(),
+            clanBadge: z.string().nullable(),
             townHall: z.number(),
-            totalDonated: z.number(),
-            totalReceived: z.number(),
-            clanGames: z.number(),
-            capitalGoldLooted: z.number(),
-            capitalGoldContributed: z.number(),
-            activityScore: z.number(),
             ownerUserId: z.string().nullable(),
             ownerName: z.string().nullable(),
             ownerImage: z.string().nullable(),
@@ -7906,80 +8013,6 @@ export const updateCocAccountExternalPathSchema = z.object({
     id: updateCocAccountExternalPathIdSchema,
 });
 
-export const updateCocAccountStatsPathIdSchema = z.int().min(1).max(2147483647);
-
-export const updateCocAccountStatsStatus200Schema = z.strictObject({
-    success: z.literal(true),
-    data: z.strictObject({
-        account: z.strictObject({
-            id: z.number(),
-            discordUserId: z.string(),
-            cocAccountTag: z.string(),
-            warWeight: z.number(),
-            isExternal: z.boolean(),
-            name: z.string().nullable(),
-            currentClan: z.string().nullable(),
-            currentClanBadge: z.string().nullable(),
-            townHall: z.number(),
-            totalDonated: z.number(),
-            totalReceived: z.number(),
-            clanGames: z.number(),
-            capitalGoldLooted: z.number(),
-            capitalGoldContributed: z.number(),
-            activityScore: z.number(),
-            ownerUserId: z.string().nullable(),
-            ownerName: z.string().nullable(),
-            ownerImage: z.string().nullable(),
-            ownerRole: z.string().nullable(),
-        }),
-    }),
-});
-
-export const updateCocAccountStatsStatus400Schema = z.strictObject({
-    success: z.literal(false),
-    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
-});
-
-export const updateCocAccountStatsStatus401Schema = z.strictObject({
-    success: z.literal(false),
-    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
-});
-
-export const updateCocAccountStatsStatus404Schema = z.strictObject({
-    success: z.literal(false),
-    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
-});
-
-export const updateCocAccountStatsStatus500Schema = z.strictObject({
-    success: z.literal(false),
-    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
-});
-
-export const updateCocAccountStatsResponseSchema = updateCocAccountStatsStatus200Schema;
-
-export const updateCocAccountStatsErrorSchema = z.union([
-    updateCocAccountStatsStatus400Schema,
-    updateCocAccountStatsStatus401Schema,
-    updateCocAccountStatsStatus404Schema,
-    updateCocAccountStatsStatus500Schema,
-]);
-
-export const updateCocAccountStatsBodySchema = z
-    .object({
-        currentClan: z.string().nullish(),
-        totalDonated: z.int().min(0).max(9007199254740991).optional(),
-        totalReceived: z.int().min(0).max(9007199254740991).optional(),
-        clanGames: z.int().min(0).max(9007199254740991).optional(),
-        capitalGoldLooted: z.int().min(0).max(9007199254740991).optional(),
-        capitalGoldContributed: z.int().min(0).max(9007199254740991).optional(),
-        activityScore: z.int().min(0).max(9007199254740991).optional(),
-    })
-    .optional();
-
-export const updateCocAccountStatsPathSchema = z.object({
-    id: updateCocAccountStatsPathIdSchema,
-});
-
 export const deleteCocAccountPathIdSchema = z.int().min(1).max(2147483647);
 
 export const deleteCocAccountStatus200Schema = z.strictObject({
@@ -7992,15 +8025,9 @@ export const deleteCocAccountStatus200Schema = z.strictObject({
             warWeight: z.number(),
             isExternal: z.boolean(),
             name: z.string().nullable(),
-            currentClan: z.string().nullable(),
-            currentClanBadge: z.string().nullable(),
+            clanName: z.string().nullable(),
+            clanBadge: z.string().nullable(),
             townHall: z.number(),
-            totalDonated: z.number(),
-            totalReceived: z.number(),
-            clanGames: z.number(),
-            capitalGoldLooted: z.number(),
-            capitalGoldContributed: z.number(),
-            activityScore: z.number(),
             ownerUserId: z.string().nullable(),
             ownerName: z.string().nullable(),
             ownerImage: z.string().nullable(),
@@ -8098,38 +8125,6 @@ export const getGuildNicknamesStatus500Schema = z.strictObject({
 export const getGuildNicknamesResponseSchema = getGuildNicknamesStatus200Schema;
 
 export const getGuildNicknamesErrorSchema = z.union([getGuildNicknamesStatus401Schema, getGuildNicknamesStatus500Schema]);
-
-export const refreshDiscordUsernamesStatus200Schema = z.strictObject({
-    success: z.literal(true),
-    data: z.strictObject({
-        total: z.number(),
-        matched: z.number(),
-        updated: z.number(),
-    }),
-});
-
-export const refreshDiscordUsernamesStatus401Schema = z.strictObject({
-    success: z.literal(false),
-    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
-});
-
-export const refreshDiscordUsernamesStatus500Schema = z.strictObject({
-    success: z.literal(false),
-    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
-});
-
-export const refreshDiscordUsernamesStatus503Schema = z.strictObject({
-    success: z.literal(false),
-    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
-});
-
-export const refreshDiscordUsernamesResponseSchema = refreshDiscordUsernamesStatus200Schema;
-
-export const refreshDiscordUsernamesErrorSchema = z.union([
-    refreshDiscordUsernamesStatus401Schema,
-    refreshDiscordUsernamesStatus500Schema,
-    refreshDiscordUsernamesStatus503Schema,
-]);
 
 export const getAnalyticsUserJoinsQueryDaysSchema = z.int().min(1).max(90).optional().default(30);
 
@@ -8472,6 +8467,54 @@ export const getAnalyticsCwlSeasonOverviewQuerySchema = z.object({
     seasonId: getAnalyticsCwlSeasonOverviewQuerySeasonIdSchema,
 });
 
+export const getAnalyticsCwlProgressStatus200Schema = z.strictObject({
+    success: z.literal(true),
+    data: z.strictObject({
+        seasonId: z.number().nullable(),
+        clans: z.array(
+            z.strictObject({
+                tag: z.string(),
+                /**
+                 * Whether the clan has signed up for CWL. From then on its CWL roster says who has joined.
+                 */
+                started: z.boolean(),
+                /**
+                 * Whether this CWL has passed and the game no longer has the clan's results.
+                 */
+                lost: z.boolean(),
+                joined: z.number().nullable(),
+                extra: z.number().nullable(),
+                war: z.union([
+                    z.strictObject({
+                        day: z.number(),
+                        days: z.number(),
+                        over: z.boolean(),
+                        place: z.number(),
+                        stars: z.number(),
+                        missed: z.number(),
+                        zone: z.union([z.enum(["up", "down"]), z.null().nullable()]),
+                    }),
+                    z.null().nullable(),
+                ]),
+            }),
+        ),
+    }),
+});
+
+export const getAnalyticsCwlProgressStatus401Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const getAnalyticsCwlProgressStatus500Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const getAnalyticsCwlProgressResponseSchema = getAnalyticsCwlProgressStatus200Schema;
+
+export const getAnalyticsCwlProgressErrorSchema = z.union([getAnalyticsCwlProgressStatus401Schema, getAnalyticsCwlProgressStatus500Schema]);
+
 export const getAnalyticsCwlSeasonsStatus200Schema = z.strictObject({
     success: z.literal(true),
     data: z.strictObject({
@@ -8660,7 +8703,6 @@ export const applyUserAccountBodySchema = z.object({
     apiToken: z.string().min(1).max(500),
     captchaToken: z.union([z.string().max(2048), z.null().nullable()]).optional(),
     isExternal: z.boolean().optional().default(false),
-    warWeight: z.int().min(1).max(9999999).optional(),
 });
 
 export const setUserAccountExternalPathIdSchema = z.int().min(1).max(2147483647);

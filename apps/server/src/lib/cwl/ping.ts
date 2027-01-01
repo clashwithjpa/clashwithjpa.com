@@ -1,26 +1,18 @@
+import { randomUUID } from "node:crypto";
 import { cocClient } from "@/lib/coc";
 import { config } from "@/lib/config";
+import { getCwlRoster, hasPassed } from "@/lib/cwl/roster";
 import { db } from "@/lib/db";
-import { getCwlPingSettings, getSettings, recordCwlPingRun } from "@/lib/db/functions";
-import { cwlApplicationTable, cwlClanInfoTable, cwlSeasonTable } from "@/lib/db/schema";
+import { getCwlPingSettings, getPlacedAccounts, getSettings, recordCwlPingRun, resolveSeason, type PlacedAccount } from "@/lib/db/functions";
+import { cwlClanInfoTable, cwlSeasonTable } from "@/lib/db/schema";
+import { AMBER, buildPost, clean, code, mention, type Message } from "@/lib/discord/post";
+import { report } from "@/lib/sync/engine";
 import { gameTag } from "@repo/clashofclans-api";
 import * as Sentry from "@sentry/node";
-import {
-    ActionRowBuilder,
-    ButtonBuilder,
-    ButtonStyle,
-    ContainerBuilder,
-    MessageFlags,
-    REST,
-    Routes,
-    SeparatorBuilder,
-    subtext,
-    TextDisplayBuilder,
-    type RESTPostAPIChannelMessageJSONBody,
-} from "discord.js";
-import { eq, sql } from "drizzle-orm";
+import { REST, Routes } from "discord.js";
+import { isNotNull, sql } from "drizzle-orm";
 
-export type CwlPingClan = { tag: string; name: string; pending: number };
+type ClanInfo = { tag: string; name: string; badge: string | null; league: string };
 
 export type CwlPingRunSummary = {
     ranAt: Date;
@@ -28,16 +20,13 @@ export type CwlPingRunSummary = {
     clansChecked: number;
     clansPinged: number;
     usersPinged: number;
-    clans: CwlPingClan[];
+    clans: { tag: string; name: string; pending: number }[];
     skippedReason?: string;
 };
 
-const MENTION_CHUNK_MAX_LENGTH = 1900;
-const DISABLED_POLL_MS = 60_000;
+const POLL_MS = 60_000;
 
 const rest = new REST().setToken(config.JPA_DISCORD_BOT_TOKEN);
-
-type Message = RESTPostAPIChannelMessageJSONBody;
 
 async function resolveSeasonId(): Promise<number | null> {
     const settings = await getSettings();
@@ -47,108 +36,101 @@ async function resolveSeasonId(): Promise<number | null> {
     return latest[0]?.id ?? null;
 }
 
-function chunkUserIds(userIds: string[]): string[][] {
-    const chunks: string[][] = [];
-    let current: string[] = [];
-    let currentLength = 0;
+// Discord allows 25 characters.
+export const newNonce = () => randomUUID().slice(0, 18);
 
-    for (const id of userIds) {
-        const mentionLength = id.length + 4;
-        if (current.length > 0 && currentLength + mentionLength > MENTION_CHUNK_MAX_LENGTH) {
-            chunks.push(current);
-            current = [];
-            currentLength = 0;
-        }
-        current.push(id);
-        currentLength += mentionLength;
-    }
-    if (current.length > 0) chunks.push(current);
+export const openClanButton = (clanTag: string) => ({
+    label: "Open clan in game",
+    emoji: "🎮",
+    url: `https://link.clashofclans.com/en?action=OpenClanProfile&tag=${encodeURIComponent(gameTag(clanTag))}`,
+});
 
-    return chunks;
-}
-
-function buildPingMessages(clanName: string, clanTag: string, userIds: string[]): Message[] {
-    const encodedTag = encodeURIComponent(gameTag(clanTag));
-    const clanLink = `https://link.clashofclans.com/en?action=OpenClanProfile&tag=${encodedTag}`;
-    const chunks = chunkUserIds(userIds);
-
-    const openClanRow = new ActionRowBuilder<ButtonBuilder>().addComponents(
-        new ButtonBuilder().setStyle(ButtonStyle.Link).setLabel("Open Clan").setEmoji({ name: "🎮" }).setURL(clanLink),
-    );
-
-    const first: Message = {
-        flags: MessageFlags.IsComponentsV2,
-        allowed_mentions: { parse: [], users: chunks[0] ?? [] },
-        components: [
-            new ContainerBuilder()
-                .addTextDisplayComponents(
-                    new TextDisplayBuilder().setContent("## ⚔️ Clan War League Summons"),
-                    new TextDisplayBuilder().setContent("**Chief! Your clan needs you for Clan War League!**"),
-                    new TextDisplayBuilder().setContent(`🏰 **Clan**: ${clanName}`),
-                    new TextDisplayBuilder().setContent(`🏷️ **Tag**: \`${gameTag(clanTag)}\``),
-                    new TextDisplayBuilder().setContent(`👨‍🌾 **Chiefs Needed**: ${userIds.length}`),
-                )
-                .addSeparatorComponents(new SeparatorBuilder().setDivider(true))
-                .addTextDisplayComponents(
-                    new TextDisplayBuilder().setContent(subtext((chunks[0] ?? []).map((id) => `<@${id}>`).join(" ")) + "\n"),
-                    new TextDisplayBuilder().setContent(subtext("⏰ War starts soon, don't keep your clanmates waiting!")),
-                )
-                .toJSON(),
-            openClanRow.toJSON(),
+export function reminderMessages({ clan, missing, joined }: { clan: ClanInfo; missing: PlacedAccount[]; joined: PlacedAccount[] }): Message[] {
+    const people = Map.groupBy(missing, (player) => player.owner.discordId);
+    return buildPost({
+        nonce: newNonce(),
+        color: AMBER,
+        badge: clan.badge,
+        title: `⚔️ Join for CWL · ${clean(clan.name)}`,
+        intro: [`${clean(clan.league)} · **${joined.length}** / ${joined.length + missing.length} joined`],
+        blocks: [
+            {
+                head: `### ⏳ Still to join · ${missing.length}`,
+                lines: [...people].map(([discordId, accounts]) => ({
+                    discordId,
+                    text: `> ${mention(
+                        accounts.map((player) => player.name),
+                        discordId,
+                    )}`,
+                })),
+            },
         ],
-    };
-
-    const followUps: Message[] = chunks.slice(1).map((chunk) => ({
-        flags: MessageFlags.IsComponentsV2,
-        allowed_mentions: { parse: [], users: chunk },
-        components: [new TextDisplayBuilder().setContent(subtext(chunk.map((id) => `<@${id}>`).join(" "))).toJSON()],
-    }));
-
-    return [first, ...followUps];
+        extra: joined.length ? { label: `Already in · ${joined.length}`, text: joined.map((player) => code(player.name)).join(", ") } : null,
+        footer: "Join with the account shown next to your name. Can't make it? Tell your leaders early.",
+        button: openClanButton(clan.tag),
+    });
 }
 
 async function send(channelId: string, body: Message) {
     await rest.post(Routes.channelMessages(channelId), { body });
 }
 
-async function sendClanPing(channelId: string, clanName: string, clanTag: string, userIds: string[]): Promise<boolean> {
+async function sendReminder(channelId: string, reminder: Parameters<typeof reminderMessages>[0]): Promise<boolean> {
     try {
-        for (const message of buildPingMessages(clanName, clanTag, userIds)) await send(channelId, message);
+        for (const message of reminderMessages(reminder)) await send(channelId, message);
         return true;
     } catch (error) {
-        Sentry.captureException(error, { extra: { clanTag } });
+        Sentry.captureException(error, { extra: { clanTag: reminder.clan.tag } });
         return false;
     }
 }
 
 export async function sendTestPing(channelId: string): Promise<void> {
-    await send(channelId, {
-        flags: MessageFlags.IsComponentsV2,
-        components: [new TextDisplayBuilder().setContent("✅ **CWL Ping test**: the bot can post in this channel.").toJSON()],
+    const [clan] = await db
+        .select({ badge: cwlClanInfoTable.cocClanBadge })
+        .from(cwlClanInfoTable)
+        .where(isNotNull(cwlClanInfoTable.cocClanBadge))
+        .limit(1);
+    const [message] = buildPost({
+        nonce: newNonce(),
+        color: AMBER,
+        badge: clan?.badge ?? null,
+        title: "✅ CWL reminder test",
+        intro: ["The bot can post here. Nobody was pinged."],
+        blocks: [{ head: "### ⏳ Still to join · 1", lines: [{ discordId: null, text: `> ${mention(["Example player"], null)}` }] }],
+        extra: { label: "Already in · 1", text: code("Another player") },
+        footer: "Real reminders look like this and ping the people who still have to join.",
     });
+    await send(channelId, message!);
 }
 
 let running = false;
 
-export async function runCwlPingCheck({ dryRun = false } = {}): Promise<CwlPingRunSummary> {
-    if (dryRun) return checkAndPing(true);
+export async function runCwlPingCheck(): Promise<CwlPingRunSummary> {
     if (running) return { ...emptyRun(), skippedReason: "Another run is still going" };
     running = true;
     try {
-        return await checkAndPing(false);
+        return await checkAndPing();
     } finally {
         running = false;
     }
 }
 
-const emptyRun = (): CwlPingRunSummary => ({ ranAt: new Date(), seasonId: null, clansChecked: 0, clansPinged: 0, usersPinged: 0, clans: [] });
+const emptyRun = (): CwlPingRunSummary => ({
+    ranAt: new Date(),
+    seasonId: null,
+    clansChecked: 0,
+    clansPinged: 0,
+    usersPinged: 0,
+    clans: [],
+});
 
-async function checkAndPing(dryRun: boolean): Promise<CwlPingRunSummary> {
+const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
+async function checkAndPing(): Promise<CwlPingRunSummary> {
     const base = emptyRun();
     const { ranAt } = base;
-    const record = async (summary: string) => {
-        if (!dryRun) await recordCwlPingRun({ ranAt, summary });
-    };
+    const record = (summary: string) => recordCwlPingRun({ ranAt, summary });
     const skip = async (skippedReason: string, seasonId: number | null = null) => {
         await record(skippedReason);
         return { ...base, seasonId, skippedReason };
@@ -157,52 +139,48 @@ async function checkAndPing(dryRun: boolean): Promise<CwlPingRunSummary> {
     try {
         const pingSettings = await getCwlPingSettings();
         const channelId = pingSettings?.channelId;
-        if (!channelId && !dryRun) return await skip("No channel selected");
+        if (!channelId) return await skip("No channel selected");
 
         const seasonId = await resolveSeasonId();
-        if (seasonId == null) return await skip("No CWL season is configured");
+        const season = seasonId == null ? null : await resolveSeason(seasonId);
+        if (!season) return await skip("No CWL season is configured");
+        if (await hasPassed(season)) return await skip(`${season.name} is already over`, seasonId);
 
-        const assigned = await db
-            .select({
-                discordUserId: cwlApplicationTable.discordUserId,
-                cocAccountTag: cwlApplicationTable.cocAccountTag,
-                clanTag: cwlClanInfoTable.cocClanTag,
-                clanName: cwlClanInfoTable.cocClanName,
-            })
-            .from(cwlApplicationTable)
-            .innerJoin(cwlClanInfoTable, eq(cwlClanInfoTable.cocClanTag, cwlApplicationTable.assignedTo))
-            .where(eq(cwlApplicationTable.seasonId, seasonId));
-
+        const assigned = await getPlacedAccounts(season.id);
         if (assigned.length === 0) return await skip("No assigned CWL applications this season", seasonId);
 
-        const byClan = new Map<string, { clanName: string; applicants: { discordUserId: string; cocAccountTag: string }[] }>();
-        for (const row of assigned) {
-            const tag = gameTag(row.clanTag);
-            if (!byClan.has(tag)) byClan.set(tag, { clanName: row.clanName, applicants: [] });
-            byClan.get(tag)!.applicants.push({ discordUserId: row.discordUserId, cocAccountTag: row.cocAccountTag });
+        const byClan = new Map<string, { info: ClanInfo; applicants: PlacedAccount[] }>();
+        for (const { clan, account } of assigned) {
+            const tag = gameTag(clan.tag);
+            if (!byClan.has(tag)) byClan.set(tag, { info: { ...clan, tag }, applicants: [] });
+            byClan.get(tag)!.applicants.push(account);
         }
 
+        let started = 0;
         let clansPinged = 0;
-        let usersPinged = 0;
         let failed = 0;
-        const clans: CwlPingClan[] = [];
+        const pingedUserIds = new Set<string>();
+        const clans: CwlPingRunSummary["clans"] = [];
 
-        for (const [clanTag, { clanName, applicants }] of byClan) {
+        for (const [clanTag, { info, applicants }] of byClan) {
             try {
+                // The roster is fixed at sign-up, so joining later doesn't help.
+                if (await getCwlRoster(clanTag, season)) {
+                    started++;
+                    continue;
+                }
                 const clan = await cocClient.getClan(clanTag);
                 const memberTags = new Set(clan.memberList.map((m) => gameTag(m.tag)));
 
-                const pendingUserIds = new Set<string>();
-                for (const applicant of applicants) {
-                    if (!memberTags.has(gameTag(applicant.cocAccountTag))) pendingUserIds.add(applicant.discordUserId);
-                }
-                if (pendingUserIds.size === 0) continue;
-                clans.push({ tag: clanTag, name: clanName, pending: pendingUserIds.size });
+                const { joined = [], missing = [] } = Object.groupBy(applicants, ({ tag }) => (memberTags.has(tag) ? "joined" : "missing"));
+                if (!missing.length) continue;
+                const pendingUserIds = [...new Set(missing.map((applicant) => applicant.owner.discordId))];
+                clans.push({ tag: clanTag, name: info.name, pending: pendingUserIds.length });
 
-                const ok = dryRun || (await sendClanPing(channelId!, clanName, clanTag, [...pendingUserIds]));
+                const ok = await sendReminder(channelId, { clan: { ...info, badge: clan.badgeUrls?.medium ?? info.badge }, missing, joined });
                 if (ok) {
                     clansPinged++;
-                    usersPinged += pendingUserIds.size;
+                    for (const id of pendingUserIds) pingedUserIds.add(id);
                 } else failed++;
             } catch (error) {
                 failed++;
@@ -210,14 +188,19 @@ async function checkAndPing(dryRun: boolean): Promise<CwlPingRunSummary> {
             }
         }
 
+        const usersPinged = pingedUserIds.size;
+        const clansChecked = byClan.size - started;
         const outcome =
             usersPinged > 0
-                ? `Pinged ${usersPinged} user(s) across ${clansPinged} clan(s)`
+                ? `Pinged ${count(usersPinged, "person", "people")} across ${count(clansPinged, "clan")}`
                 : failed
                   ? "Nobody was pinged"
-                  : `All caught up, checked ${byClan.size} clan(s) and no pings needed`;
-        await record(failed ? `${outcome}, ${failed} clan(s) failed` : outcome);
-        return { ranAt, seasonId, clansChecked: byClan.size, clansPinged, usersPinged, clans };
+                  : clansChecked
+                    ? `Everyone has joined, checked ${count(clansChecked, "clan")}`
+                    : "CWL has started in every clan, so there is nobody to remind";
+        await report("cwl-ping", usersPinged);
+        await record(failed ? `${outcome}, ${count(failed, "clan")} failed` : outcome);
+        return { ranAt, seasonId, clansChecked, clansPinged, usersPinged, clans };
     } catch (error) {
         Sentry.captureException(error);
         await record("Run failed, see server logs").catch(() => {});
@@ -225,13 +208,20 @@ async function checkAndPing(dryRun: boolean): Promise<CwlPingRunSummary> {
     }
 }
 
-export async function cwlPingTick(): Promise<number> {
+export const nextPingAt = (settings: Awaited<ReturnType<typeof getCwlPingSettings>>) =>
+    settings?.enabled ? new Date(Math.max(Date.now(), (settings.lastRunAt?.getTime() ?? 0) + Math.max(1, settings.intervalMinutes) * 60_000)) : null;
+
+let lastTry = 0;
+
+export async function cwlPingTick() {
     const settings = await getCwlPingSettings();
-    if (!settings?.enabled) return DISABLED_POLL_MS;
-    const intervalMs = Math.max(1, settings.intervalMinutes) * 60_000;
-    // Waits out the rest of the interval after a recent run, so redeploys and crash loops don't re-ping everyone.
-    const sinceLastMs = settings.lastRunAt ? Date.now() - settings.lastRunAt.getTime() : Infinity;
-    if (sinceLastMs >= 0 && sinceLastMs < intervalMs) return intervalMs - sinceLastMs;
+    if (!settings?.enabled) return { wait: POLL_MS };
+    const now = Date.now();
+    // Stops redeploys and crash loops from pinging everyone again. `lastTry` covers a run that couldn't be saved.
+    const last = Math.max(...[lastTry, settings.lastRunAt?.getTime() ?? 0].filter((at) => at <= now));
+    const left = last + Math.max(1, settings.intervalMinutes) * 60_000 - now;
+    if (left > 0) return { wait: Math.min(POLL_MS, left) };
+    lastTry = now;
     await runCwlPingCheck();
-    return intervalMs;
+    return { wait: POLL_MS };
 }

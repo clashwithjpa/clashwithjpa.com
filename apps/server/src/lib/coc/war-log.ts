@@ -3,6 +3,7 @@ import { cocClient, reportCocError } from "@/lib/coc";
 import { db } from "@/lib/db";
 import { clanInfoTable, clanWarTable } from "@/lib/db/schema";
 import { redis } from "@/lib/redis";
+import { report } from "@/lib/sync/engine";
 import { ClashAPIError, type APIClanWar, type APIWarClan } from "@repo/clashofclans-api";
 import * as Sentry from "@sentry/node";
 import { and, between, desc, eq, inArray, isNotNull, lt, or, sql } from "drizzle-orm";
@@ -170,12 +171,14 @@ async function pollClan(tag: string) {
         lastChecked.set(tag, new Date());
         // CWL rounds come through here with one attack each; they belong to the CWL pages, not this log.
         if (war.state !== "notInWar" && war.clan?.tag && (war.attacksPerMember ?? 2) > 1) {
-            if (normalizeTag(war.clan.tag) !== tag) return;
+            if (normalizeTag(war.clan.tag) !== tag) return false;
             if (await recordCurrentWar(tag, war)) warEvents.emit("update", tag);
         }
         warEvents.emit("checked", tag);
+        return true;
     } catch (error) {
         reportCocError(error);
+        return false;
     }
 }
 
@@ -623,5 +626,7 @@ async function computePlayerWarStats(tag: string, limit: number) {
 }
 
 export async function pollWars() {
-    await Promise.all((await familyClanTags()).map(pollClan));
+    const checked = await Promise.all((await familyClanTags()).map(pollClan));
+    const count = checked.filter(Boolean).length;
+    if (count) await report("wars", count);
 }

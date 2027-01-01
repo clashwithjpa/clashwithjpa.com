@@ -4,7 +4,9 @@ import { LANES, RequestScheduler, type Lane, type SchedulerOptions, type Ticket 
 import { gameTag } from "./tag";
 import type {
     APIBattleLogEntryList,
+    APIBuilderBaseLeague,
     APIBuilderBaseLeagueList,
+    APICapitalLeague,
     APICapitalLeagueList,
     APICapitalRaidSeasons,
     APIClan,
@@ -18,7 +20,12 @@ import type {
     APIClanWarLogList,
     APIGoldPassSeason,
     APILabelList,
+    APILeague,
+    APILeagueGroup,
+    APILeagueList,
     APILeagueSeasonList,
+    APILeagueSeasonResultList,
+    APILeagueTier,
     APILeagueTierList,
     APILocation,
     APILocationList,
@@ -27,6 +34,7 @@ import type {
     APIPlayerRankingList,
     APIPlayerSeasonRankingList,
     APIVerifyToken,
+    APIWarLeague,
     APIWarLeagueList,
 } from "./types";
 
@@ -287,6 +295,31 @@ export class ClashOfClansAPI {
         return this.request<APIBattleLogEntryList>("GET", `/v1/players/${this.encodeTag(playerTag)}/battlelog`);
     }
 
+    async getPlayerLeagueHistory(playerTag: string): Promise<APILeagueSeasonResultList> {
+        return this.request<APILeagueSeasonResultList>("GET", `/v1/players/${this.encodeTag(playerTag)}/leaguehistory`);
+    }
+
+    /** The group's tag and season are on the player. The battles in it are that player's own. */
+    async getLeagueGroup(groupTag: string, seasonId: number, playerTag: string): Promise<APILeagueGroup> {
+        return this.request<APILeagueGroup>("GET", `/v1/leaguegroup/${this.encodeTag(groupTag)}/${seasonId}`, {
+            query: { playerTag: gameTag(playerTag) },
+        });
+    }
+
+    async getLeagues(query?: { limit?: number; after?: string; before?: string }): Promise<APILeagueList> {
+        const params: Record<string, string> = {};
+        if (query) {
+            for (const [key, value] of Object.entries(query)) {
+                if (value !== undefined) params[key] = String(value);
+            }
+        }
+        return this.request<APILeagueList>("GET", "/v1/leagues", { query: params });
+    }
+
+    async getLeague(leagueId: number): Promise<APILeague> {
+        return this.request<APILeague>("GET", `/v1/leagues/${leagueId}`);
+    }
+
     async getLeagueTiers(query?: { limit?: number; after?: string; before?: string }): Promise<APILeagueTierList> {
         const params: Record<string, string> = {};
         if (query) {
@@ -295,6 +328,10 @@ export class ClashOfClansAPI {
             }
         }
         return this.request<APILeagueTierList>("GET", "/v1/leaguetiers", { query: params });
+    }
+
+    async getLeagueTier(leagueTierId: number): Promise<APILeagueTier> {
+        return this.request<APILeagueTier>("GET", `/v1/leaguetiers/${leagueTierId}`);
     }
 
     async getLeagueSeasons(leagueId: number, query?: { limit?: number; after?: string; before?: string }): Promise<APILeagueSeasonList> {
@@ -333,6 +370,10 @@ export class ClashOfClansAPI {
         return this.request<APIWarLeagueList>("GET", "/v1/warleagues", { query: params });
     }
 
+    async getWarLeague(leagueId: number): Promise<APIWarLeague> {
+        return this.request<APIWarLeague>("GET", `/v1/warleagues/${leagueId}`);
+    }
+
     async getCapitalLeagues(query?: { limit?: number; after?: string; before?: string }): Promise<APICapitalLeagueList> {
         const params: Record<string, string> = {};
         if (query) {
@@ -343,6 +384,10 @@ export class ClashOfClansAPI {
         return this.request<APICapitalLeagueList>("GET", "/v1/capitalleagues", { query: params });
     }
 
+    async getCapitalLeague(leagueId: number): Promise<APICapitalLeague> {
+        return this.request<APICapitalLeague>("GET", `/v1/capitalleagues/${leagueId}`);
+    }
+
     async getBuilderBaseLeagues(query?: { limit?: number; after?: string; before?: string }): Promise<APIBuilderBaseLeagueList> {
         const params: Record<string, string> = {};
         if (query) {
@@ -351,6 +396,10 @@ export class ClashOfClansAPI {
             }
         }
         return this.request<APIBuilderBaseLeagueList>("GET", "/v1/builderbaseleagues", { query: params });
+    }
+
+    async getBuilderBaseLeague(leagueId: number): Promise<APIBuilderBaseLeague> {
+        return this.request<APIBuilderBaseLeague>("GET", `/v1/builderbaseleagues/${leagueId}`);
     }
 
     async getLocations(query?: { limit?: number; after?: string; before?: string }): Promise<APILocationList> {

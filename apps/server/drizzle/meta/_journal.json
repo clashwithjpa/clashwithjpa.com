@@ -323,6 +323,48 @@
             "when": 1798222433948,
             "tag": "0045_privacy_strikes",
             "breakpoints": true
+        },
+        {
+            "idx": 46,
+            "version": "7",
+            "when": 1798787899397,
+            "tag": "0046_war_weight_levels",
+            "breakpoints": true
+        },
+        {
+            "idx": 47,
+            "version": "7",
+            "when": 1798799482218,
+            "tag": "0047_cwl_roster",
+            "breakpoints": true
+        },
+        {
+            "idx": 48,
+            "version": "7",
+            "when": 1798800802143,
+            "tag": "0048_war_preference",
+            "breakpoints": true
+        },
+        {
+            "idx": 49,
+            "version": "7",
+            "when": 1798802518468,
+            "tag": "0049_drop_typed_clan",
+            "breakpoints": true
+        },
+        {
+            "idx": 50,
+            "version": "7",
+            "when": 1798802664653,
+            "tag": "0050_real_account_totals",
+            "breakpoints": true
+        },
+        {
+            "idx": 51,
+            "version": "7",
+            "when": 1798809379539,
+            "tag": "0051_cwl_game_season",
+            "breakpoints": true
         }
     ]
 }

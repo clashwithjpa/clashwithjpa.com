@@ -55,10 +55,9 @@ export const LIMITS = {
 } as const;
 
 const COSTLY = [
-    /^POST \/admin\/coc-accounts\/sync(-war-weights)?$/,
-    /^POST \/admin\/cwl-clans\/sync-leagues$/,
-    /^POST \/admin\/refresh-discord-usernames$/,
+    /^POST \/admin\/coc-accounts\/sync-war-weights$/,
     /^POST \/admin\/settings\/cwl-ping\/(run|test)$/,
+    /^POST \/admin\/cwl-clans\/[^/]+\/dm$/,
     /^POST \/user\/accounts\/apply$/,
     /^POST \/coc\/player\/[^/]+\/verifytoken$/,
     /^POST \/upload(\/|$)/,

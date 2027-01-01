@@ -8,6 +8,8 @@ export const cwlSeasonTable = pgTable("cwl_season_table", {
     name: text("name").notNull(),
     month: text("month").notNull(),
     year: integer("year").notNull(),
+    // The game's date for this CWL, since a month can hold two.
+    gameSeason: text("game_season"),
     createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
@@ -49,21 +51,20 @@ export const cocAccountTable = pgTable(
         cocAccountTag: text("coc_account_tag").notNull().unique(),
         warWeight: integer("war_weight").notNull().default(0),
         isExternal: boolean("is_external").notNull().default(false),
-        currentClan: text("current_clan"),
         townHall: integer("town_hall").notNull().default(0),
-        totalDonated: integer("total_donated").notNull().default(0),
-        totalReceived: integer("total_received").notNull().default(0),
-        clanGames: integer("clan_games").notNull().default(0),
-        capitalGoldLooted: integer("capital_gold_looted").notNull().default(0),
-        capitalGoldContributed: integer("capital_gold_contributed").notNull().default(0),
-        activityScore: integer("activity_score").notNull().default(0),
-        // What the game last said about the player. `currentClan` above is typed in or comes from the sheet.
+        capitalGoldLooted: integer("capital_gold_looted"),
+        capitalGoldContributed: integer("capital_gold_contributed"),
         playerName: text("player_name"),
         clanTag: text("clan_tag"),
         clanName: text("clan_name"),
         clanBadge: text("clan_badge"),
         clanRole: text("clan_role"),
         seenAt: timestamp("seen_at"),
+        warPreference: text("war_preference").$type<"in" | "out">(),
+        levels: integer("levels").array(),
+        levelsAt: timestamp("levels_at"),
+        fwaWeight: integer("fwa_weight"),
+        fwaLevels: integer("fwa_levels").array(),
     },
     (t) => [index("coc_account_discord_user_id_idx").on(t.discordUserId)],
 );
@@ -164,6 +165,28 @@ export const cwlBonusTable = pgTable(
         awardedAt: timestamp("awarded_at").notNull().defaultNow(),
     },
     (t) => [primaryKey({ columns: [t.discordUserId, t.seasonId] }), index("cwl_bonus_season_id_idx").on(t.seasonId)],
+);
+
+export type CwlDay = {
+    warTag: string;
+    state: "preparation" | "inWar" | "warEnded";
+    // Null if they haven't attacked.
+    lineup: Record<string, { stars: number; destruction: number } | null>;
+};
+
+// The game forgets a season once the next one starts.
+export const cwlRosterTable = pgTable(
+    "cwl_roster_table",
+    {
+        seasonId: integer("season_id")
+            .notNull()
+            .references(() => cwlSeasonTable.id, { onDelete: "cascade" }),
+        clanTag: text("clan_tag").notNull(),
+        members: jsonb("members").$type<{ tag: string; name: string; townHall: number }[]>().notNull(),
+        days: jsonb("days").$type<(CwlDay | null)[]>().notNull(),
+        updatedAt: timestamp("updated_at").notNull().defaultNow(),
+    },
+    (t) => [primaryKey({ columns: [t.seasonId, t.clanTag] })],
 );
 
 export const cwlRelations = relations(cwlApplicationTable, ({ one }) => ({
