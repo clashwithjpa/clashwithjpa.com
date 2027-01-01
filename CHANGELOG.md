@@ -2,6 +2,17 @@
 
 All notable changes to this project are documented in this file.
 
+## [3.4.0] - 2027-01-01
+
+### Features
+
+- **web:** Add a live CWL page ([d263ea4](https://git.bymini.dev/clashwithjpa/clashwithjpa.com/commit/d263ea47658eaf271f68d0f227c5ad3eae5cdc4b))
+- **admin:** Show CWL progress and DM missing players ([2bfd464](https://git.bymini.dev/clashwithjpa/clashwithjpa.com/commit/2bfd46492d53a4800f5d0cdd8fbb5421e7675424))
+- **server:** Save CWL rosters, war weights and account totals ([a83bb3e](https://git.bymini.dev/clashwithjpa/clashwithjpa.com/commit/a83bb3efa88fa88adf80edf09b17f948f3c29cb2))
+
+### Refactor
+
+- **server:** Group `lib` files into folders ([c317139](https://git.bymini.dev/clashwithjpa/clashwithjpa.com/commit/c3171398944ce308e6ab87daff4405c4fc2e9c34))
 ## [3.3.0] - 2026-12-28
 
 ### Features
