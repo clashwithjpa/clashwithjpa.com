@@ -1,4 +1,4 @@
-import type { WarAttack, WarMember } from "@/lib/war-log";
+import type { WarAttack, WarMember } from "@/lib/coc/war-log";
 
 export const STRIKE_CHECKS = [
     "war_missed_one",

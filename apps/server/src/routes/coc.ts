@@ -1,9 +1,9 @@
 import { isAuthenticated } from "@/lib/auth/functions";
 import { cocClient, cocErrorStatus, reportCocError } from "@/lib/coc";
+import { FwaPointsSchema, getFwaPoints } from "@/lib/coc/fwa-points";
 import { getClans, getClansWithRequirements, getCwlClans } from "@/lib/db/functions";
-import { FwaPointsSchema, getFwaPoints } from "@/lib/fwa-points";
-import { hasAccessAuthMiddleware } from "@/lib/middlewares";
-import { describeRoute } from "@/lib/openapi";
+import { hasAccessAuthMiddleware } from "@/lib/http/middlewares";
+import { describeRoute } from "@/lib/http/openapi";
 import { ErrorResponseSchema, SuccessResponseSchema, type AppEnv } from "@/lib/types";
 import {
     APIBattleLogEntryListSchema,

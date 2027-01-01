@@ -1,6 +1,7 @@
 import { diffFields, entity, logAction, userEntity } from "@/lib/audit";
 import { isAuthenticated, isVerified } from "@/lib/auth/functions";
 import { cocClient, reportCocError } from "@/lib/coc";
+import { findAccount } from "@/lib/coc/players";
 import { config } from "@/lib/config";
 import { getDbErrorMessage } from "@/lib/db/error";
 import {
@@ -15,9 +16,8 @@ import {
     setUserCocAccountExternal,
     withdrawCwlApplication,
 } from "@/lib/db/functions";
-import { hasAccessAuthMiddleware } from "@/lib/middlewares";
-import { describeRoute } from "@/lib/openapi";
-import { findAccount } from "@/lib/players";
+import { hasAccessAuthMiddleware } from "@/lib/http/middlewares";
+import { describeRoute } from "@/lib/http/openapi";
 import { getCachedSettings } from "@/lib/settings-cache";
 import { ErrorResponseSchema, rowId, SessionSchema, SuccessResponseSchema, UserSchema, type AppEnv } from "@/lib/types";
 import { verifyTurnstileToken } from "@/lib/utils/cf";

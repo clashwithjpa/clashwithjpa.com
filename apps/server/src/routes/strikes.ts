@@ -1,4 +1,4 @@
-import { describeRoute } from "@/lib/openapi";
+import { describeRoute } from "@/lib/http/openapi";
 import { findStrikeClan, getPublicStrikes, getStrikeClans } from "@/lib/strikes/board";
 import { ErrorResponseSchema, SuccessResponseSchema, type AppEnv } from "@/lib/types";
 import * as Sentry from "@sentry/node";

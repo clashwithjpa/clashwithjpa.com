@@ -1,8 +1,8 @@
 import { diffFields, entity, logAction, userEntity } from "@/lib/audit";
 import { isManager } from "@/lib/auth/functions";
 import { validNotes } from "@/lib/community/links";
-import { hasAccessAuthMiddleware } from "@/lib/middlewares";
-import { describeRoute } from "@/lib/openapi";
+import { hasAccessAuthMiddleware } from "@/lib/http/middlewares";
+import { describeRoute } from "@/lib/http/openapi";
 import { findStrikeClan, getBoard, ownersOf } from "@/lib/strikes/board";
 import { getConfig } from "@/lib/strikes/ledger";
 import { clearStrikes, NothingToPostError, postNotice, postStrikes, removeStrike, saveConfig, sendPost, skipSuggestions } from "@/lib/strikes/post";

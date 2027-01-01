@@ -1,7 +1,7 @@
 import type { MetaCard } from "@/lib/card/page";
+import { getFwaPoints } from "@/lib/coc/fwa-points";
+import { getLatestWarDetail, getWarDetail, listClanWars, normalizeTag, type WarDetail } from "@/lib/coc/war-log";
 import { config } from "@/lib/config";
-import { getFwaPoints } from "@/lib/fwa-points";
-import { getLatestWarDetail, getWarDetail, listClanWars, normalizeTag, type WarDetail } from "@/lib/war-log";
 import {
     ActionRowBuilder,
     ButtonBuilder,

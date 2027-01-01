@@ -19,7 +19,7 @@ import {
 import { validNotes } from "@/lib/community/links";
 import { db } from "@/lib/db";
 import { communityComment as comments, communityPost as posts, communityCommentReport as reports, user } from "@/lib/db/schema";
-import { rateLimitStore } from "@/lib/rate-limit";
+import { rateLimitStore } from "@/lib/http/rate-limit";
 import type { AppEnv } from "@/lib/types";
 import { and, desc, eq, exists, isNull, lt, or, sql } from "drizzle-orm";
 import { Hono, type Context } from "hono";

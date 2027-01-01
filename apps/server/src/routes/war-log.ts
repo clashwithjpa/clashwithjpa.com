@@ -1,5 +1,3 @@
-import { describeRoute } from "@/lib/openapi";
-import { ErrorResponseSchema, rowId, SuccessResponseSchema, type AppEnv } from "@/lib/types";
 import {
     ensureBackfill,
     getLastChecked,
@@ -11,7 +9,9 @@ import {
     listClanWars,
     normalizeTag,
     warEvents,
-} from "@/lib/war-log";
+} from "@/lib/coc/war-log";
+import { describeRoute } from "@/lib/http/openapi";
+import { ErrorResponseSchema, rowId, SuccessResponseSchema, type AppEnv } from "@/lib/types";
 import * as Sentry from "@sentry/node";
 import { Hono } from "hono";
 import { resolver, validator as zValidator } from "hono-openapi";

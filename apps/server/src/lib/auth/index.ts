@@ -3,7 +3,7 @@ import { verifiedDiscordEmail } from "@/lib/auth/discord-identity";
 import { config } from "@/lib/config";
 import { countApiKeysForUser, deleteUserRecords } from "@/lib/db/functions";
 import { apikey } from "@/lib/db/schema";
-import { API_KEY_HOURLY_LIMIT, API_KEY_WINDOW_MS } from "@/lib/rate-limit";
+import { API_KEY_HOURLY_LIMIT, API_KEY_WINDOW_MS } from "@/lib/http/rate-limit";
 import type { AppEnv } from "@/lib/types";
 import { visitorLocation } from "@/lib/utils/location";
 import { apiKey as apiKeyPlugin } from "@better-auth/api-key";

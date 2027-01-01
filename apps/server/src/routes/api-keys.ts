@@ -9,9 +9,9 @@ import {
     getApiKeyUsageSummary,
     getOwnedApiKey,
 } from "@/lib/db/functions";
-import { hasAccessAuthMiddleware } from "@/lib/middlewares";
-import { describeRoute } from "@/lib/openapi";
-import { API_KEY_HOURLY_LIMIT, API_KEY_WINDOW_MS, apiKeyHour } from "@/lib/rate-limit";
+import { hasAccessAuthMiddleware } from "@/lib/http/middlewares";
+import { describeRoute } from "@/lib/http/openapi";
+import { API_KEY_HOURLY_LIMIT, API_KEY_WINDOW_MS, apiKeyHour } from "@/lib/http/rate-limit";
 import { ErrorResponseSchema, SuccessResponseSchema, type AppEnv } from "@/lib/types";
 import { jpaPermsForRole, jpaPermsUpTo, statement } from "@repo/auth-shared";
 import * as Sentry from "@sentry/node";

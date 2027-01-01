@@ -1,8 +1,8 @@
 import { setTimeout } from "node:timers/promises";
+import { refreshPlayers } from "@/lib/coc/players";
 import { db } from "@/lib/db";
 import { getDiscordAccountId, resolveSeason } from "@/lib/db/functions";
 import { clanGamesStatTable, cocAccountTable, cwlApplicationTable } from "@/lib/db/schema";
-import { refreshPlayers } from "@/lib/players";
 import { addStrikes, strikesOf } from "@/lib/strikes/ledger";
 import { gamesMonth } from "@/lib/strikes/tracker";
 import { gameTag } from "@repo/clashofclans-api";

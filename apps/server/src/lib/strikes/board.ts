@@ -1,4 +1,5 @@
 import { cocClient, reportCocError } from "@/lib/coc";
+import { deriveWar, normalizeTag, parseCocTime } from "@/lib/coc/war-log";
 import { db } from "@/lib/db";
 import {
     account,
@@ -27,7 +28,6 @@ import {
 } from "@/lib/strikes/rules";
 import { gamesMonth } from "@/lib/strikes/tracker";
 import { savedGameTag } from "@/lib/sync/store";
-import { deriveWar, normalizeTag, parseCocTime } from "@/lib/war-log";
 import { gameTag, type APIClanWar } from "@repo/clashofclans-api";
 import { Util } from "clashofclans.js";
 import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, lt, or } from "drizzle-orm";

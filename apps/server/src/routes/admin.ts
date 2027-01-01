@@ -13,7 +13,8 @@ import {
 } from "@/lib/audit";
 import { isAdmin, isReviewer, isSuperadmin } from "@/lib/auth/functions";
 import { cocClient, reportCocError } from "@/lib/coc";
-import { runCwlPingCheck, sendTestPing } from "@/lib/cwl-ping";
+import { cwlClanValues, findAccount } from "@/lib/coc/players";
+import { runCwlPingCheck, sendTestPing } from "@/lib/cwl/ping";
 import { getDbErrorMessage } from "@/lib/db/error";
 import {
     addCocAccount,
@@ -90,9 +91,8 @@ import {
     searchGuildMembers,
     verifyClanDiscordIds,
 } from "@/lib/discord";
-import { hasAccessAuthMiddleware } from "@/lib/middlewares";
-import { describeRoute } from "@/lib/openapi";
-import { cwlClanValues, findAccount } from "@/lib/players";
+import { hasAccessAuthMiddleware } from "@/lib/http/middlewares";
+import { describeRoute } from "@/lib/http/openapi";
 import { invalidateSettingsCache } from "@/lib/settings-cache";
 import { ErrorResponseSchema, rowId, SuccessResponseSchema, type AppEnv } from "@/lib/types";
 import { getUserOverview } from "@/lib/user-overview";

@@ -1,4 +1,5 @@
 import { cocClient } from "@/lib/coc";
+import { fetchEach } from "@/lib/coc/players";
 import { db } from "@/lib/db";
 import {
     account,
@@ -17,7 +18,6 @@ import {
     settingsTable,
     user,
 } from "@/lib/db/schema";
-import { fetchEach } from "@/lib/players";
 import { strikesByUser } from "@/lib/strikes/ledger";
 import { playerValues, savedGameTag } from "@/lib/sync/store";
 import { gameTag, type APIPlayer } from "@repo/clashofclans-api";

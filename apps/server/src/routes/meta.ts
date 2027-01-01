@@ -1,10 +1,10 @@
 import { buildPostCard } from "@/lib/card/community";
 import { metaPageHtml, type MetaCard } from "@/lib/card/page";
 import { buildWarCard } from "@/lib/card/war";
+import { isFamilyClan, normalizeTag } from "@/lib/coc/war-log";
 import { id } from "@/lib/community/http";
-import { describeRoute } from "@/lib/openapi";
+import { describeRoute } from "@/lib/http/openapi";
 import type { AppEnv } from "@/lib/types";
-import { isFamilyClan, normalizeTag } from "@/lib/war-log";
 import * as Sentry from "@sentry/node";
 import { Hono, type Context } from "hono";
 import { validator as zValidator } from "hono-openapi";

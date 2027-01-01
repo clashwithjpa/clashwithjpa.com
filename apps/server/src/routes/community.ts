@@ -40,7 +40,7 @@ import {
     communityReport as reports,
     user,
 } from "@/lib/db/schema";
-import { describeRoute } from "@/lib/openapi";
+import { describeRoute } from "@/lib/http/openapi";
 import type { AppEnv } from "@/lib/types";
 import { and, asc, count, desc, eq, exists, getTableColumns, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { Hono, type Context } from "hono";

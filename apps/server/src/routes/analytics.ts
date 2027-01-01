@@ -10,8 +10,8 @@ import {
     getTopAdminActivity,
     getUserJoinTrend,
 } from "@/lib/db/functions";
-import { hasAccessAuthMiddleware } from "@/lib/middlewares";
-import { describeRoute } from "@/lib/openapi";
+import { hasAccessAuthMiddleware } from "@/lib/http/middlewares";
+import { describeRoute } from "@/lib/http/openapi";
 import { ErrorResponseSchema, rowId, SuccessResponseSchema, type AppEnv } from "@/lib/types";
 import * as Sentry from "@sentry/node";
 import { Hono } from "hono";

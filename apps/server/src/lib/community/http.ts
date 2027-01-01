@@ -1,8 +1,8 @@
 import { isReviewer, isVerified } from "@/lib/auth/functions";
 import { db } from "@/lib/db";
 import { communityPost as posts } from "@/lib/db/schema";
-import { hasAccessAuthMiddleware } from "@/lib/middlewares";
-import { describeRoute } from "@/lib/openapi";
+import { hasAccessAuthMiddleware } from "@/lib/http/middlewares";
+import { describeRoute } from "@/lib/http/openapi";
 import { ErrorResponseSchema, rowId, SuccessResponseSchema, type AppEnv } from "@/lib/types";
 import { and, eq } from "drizzle-orm";
 import type { Context } from "hono";
