@@ -1,21 +1,22 @@
 <script lang="ts">
     import { authClient } from "#lib/auth.js";
-    import ClanBadge from "#lib/components/ClanBadge.svelte";
     import Avatar from "#lib/components/ui/Avatar.svelte";
     import Badge from "#lib/components/ui/Badge.svelte";
     import Button from "#lib/components/ui/Button.svelte";
     import EmptyState from "#lib/components/ui/EmptyState.svelte";
+    import FillGrid from "#lib/components/ui/FillGrid.svelte";
     import PageHeader from "#lib/components/ui/PageHeader.svelte";
     import Panel from "#lib/components/ui/Panel.svelte";
     import Select, { type Option } from "#lib/components/ui/Select.svelte";
     import Seo from "#lib/components/ui/Seo.svelte";
+    import TownHall from "#lib/components/ui/TownHall.svelte";
     import { VARIANT_TEXT, actionConfig, actorOf, createResolver, describeText, type AuditEntry, type AuditResolver } from "#lib/config/auditLog.js";
     import type { Role } from "#lib/config/roles.js";
     import { cn, formatDateTime, formatRelativeTime } from "#lib/utils.js";
-    import { CWL_CLAN_SIZE } from "#lib/utils/game.js";
     import {
         getAnalyticsAdminActivity,
         getAnalyticsAuditTrend,
+        getAnalyticsCwlProgress,
         getAnalyticsCwlSeasonOverview,
         getAnalyticsCwlSeasons,
         getAnalyticsOverview,
@@ -23,6 +24,7 @@
         getAuditLog,
         getCommunityStorage,
         type GetAnalyticsAdminActivityResponse,
+        type GetAnalyticsCwlProgressResponse,
         type GetAnalyticsCwlSeasonOverviewResponse,
         type GetAnalyticsOverviewResponse,
         type GetCommunityStorageResponse,
@@ -40,9 +42,11 @@
     import SolarUsersGroupTwoRounded from "~icons/solar/users-group-two-rounded-bold-duotone";
     import SolarWrench from "~icons/solar/wrench-bold-duotone";
     import type { PageProps } from "./$types";
+    import CwlClanList from "./CwlClanList.svelte";
 
     type Overview = GetAnalyticsOverviewResponse["data"];
     type CwlSeason = GetAnalyticsCwlSeasonOverviewResponse["data"];
+    type CwlProgress = GetAnalyticsCwlProgressResponse["data"];
     type Actor = GetAnalyticsAdminActivityResponse["data"]["data"][number];
     type DailyPoint = { date: Date; count: number };
 
@@ -65,6 +69,8 @@
     let seasonOptions = $state<Option[]>([]);
     let seasonValue = $state("");
     let seasonLoading = $state(false);
+    /** Undefined while loading, null when it failed. */
+    let progress = $state.raw<CwlProgress | null>();
     let joins = $state<DailyPoint[] | null>(null);
     let auditTrend = $state<DailyPoint[] | null>(null);
     let actors = $state<Actor[] | null>(null);
@@ -86,6 +92,15 @@
             storage = response.data?.data ?? null;
         } catch {
             storage = null;
+        }
+    });
+
+    onMount(async () => {
+        try {
+            const response = await getAnalyticsCwlProgress();
+            progress = response.data?.data ?? null;
+        } catch {
+            progress = null;
         }
     });
 
@@ -132,18 +147,7 @@
     const seasonUnassigned = $derived(season ? season.applications - season.assigned : 0);
     const placedClans = $derived(season?.byClan.filter((c) => c.count > 0) ?? []);
     const emptyClans = $derived((season?.byClan.length ?? 0) - placedClans.length);
-    const PLACEMENT_ROW = "grid h-6 grid-cols-[1.5rem_minmax(0,8rem)_1fr_4rem] items-center gap-x-2.5";
-    const MIN_TOWN_HALLS = 7;
-    const townHalls = $derived.by(() => {
-        const counts = new Map(season?.byTownHall.map((t) => [t.townHall, t.count]));
-        const levels = [...counts.keys()].filter((level) => level > 0);
-        const out = counts.has(0) ? [{ th: "N/A", count: counts.get(0)! }] : [];
-        if (!levels.length) return out;
-        const top = Math.max(...levels);
-        const bottom = Math.max(1, Math.min(...levels, top - MIN_TOWN_HALLS + 1));
-        for (let level = bottom; level <= top; level++) out.push({ th: `TH${level}`, count: counts.get(level) ?? 0 });
-        return out;
-    });
+    const townHalls = $derived((season?.byTownHall ?? []).toSorted((a, b) => b.townHall - a.townHall));
     function countAxis(points: { count: number }[]) {
         const max = Math.max(4, ...points.map((p) => p.count));
         const scale = 10 ** Math.floor(Math.log10(max / 5));
@@ -396,80 +400,70 @@
     </div>
 
     <div class="grid gap-4 xl:grid-cols-3">
-        <Panel
-            title="CWL season"
-            subtitle={season?.applications
-                ? `${fmt(season.applications)} ${season.applications === 1 ? "account" : "accounts"} · ${fmt(season.applicants)} ${season.applicants === 1 ? "user" : "users"}`
-                : null}
-            subtitleLoading={!loaded}
-            class="xl:col-span-2"
-        >
-            {#snippet actions()}
-                {#if !loaded}
-                    <div class="h-10 w-48 skeleton rounded-2xl"></div>
-                {:else if seasonOptions.length}
-                    <Select
-                        class="w-48"
-                        options={seasonOptions}
-                        bind:value={seasonValue}
-                        onValueChange={loadSeason}
-                        placeholder="Season"
-                        disabled={seasonLoading}
-                    />
-                {/if}
-            {/snippet}
-            {#if !loaded}
-                <div class="grid flex-1 gap-6 md:grid-cols-2" aria-busy="true">
-                    <div class="flex flex-col gap-3">
-                        <div class="flex h-4 items-center"><div class="h-3 w-28 skeleton"></div></div>
-                        <ul class="flex flex-col gap-2">
-                            {#each { length: 12 }, i (i)}
-                                <li class={PLACEMENT_ROW}>
-                                    <div class="size-6 skeleton rounded-md"></div>
-                                    <div class="h-3.5 skeleton" style:width="{60 + ((i * 17) % 35)}%"></div>
-                                    <div class="h-1.5 skeleton rounded-full" style:width="{30 + ((i * 29) % 65)}%"></div>
-                                    <div class="ml-auto h-3.5 w-10 skeleton"></div>
-                                </li>
-                            {/each}
-                        </ul>
-                    </div>
-                    <div class="flex flex-col gap-3">
-                        <div class="flex h-4 items-center"><div class="h-3 w-28 skeleton"></div></div>
-                        <div class="max-h-96 min-h-56 flex-1">{@render chartSkeleton(8)}</div>
-                    </div>
-                </div>
-            {:else if !season}
-                {@render empty("Couldn't load the season")}
-            {:else if season.seasonId === null}
-                <EmptyState
-                    class="max-h-96"
-                    icon={SolarCupStar}
-                    tone="amber"
-                    title="No CWL season running"
-                    text="Sign-ups, placements and town halls show up here once a season is set."
-                >
-                    {#if data.permissions?.sudo}<Button size="sm" href="/admin/settings">Set up a season</Button>{/if}
-                </EmptyState>
-            {:else if season.applications === 0}
-                <EmptyState
-                    class={cn("max-h-96", seasonLoading && "opacity-60")}
-                    icon={SolarCupStar}
-                    tone="amber"
-                    title="No sign-ups for {season.seasonName}"
-                    text={season.seasonId !== currentSeason?.seasonId
-                        ? "Nobody signed up for this season."
-                        : overview?.status.cwlEnabled
-                          ? "CWL is open. Accounts show up here as members sign up."
-                          : "CWL is closed, so members can't sign up right now."}
-                >
-                    {#if season.seasonId === currentSeason?.seasonId && !overview?.status.cwlEnabled && data.permissions?.sudo}
-                        <Button size="sm" href="/admin/settings">Open sign-ups</Button>
+        <div class="flex min-w-0 flex-col gap-4 xl:col-span-2">
+            <Panel
+                title="CWL season"
+                subtitle={season?.applications
+                    ? `${fmt(season.applications)} ${season.applications === 1 ? "account" : "accounts"} · ${fmt(season.applicants)} ${season.applicants === 1 ? "user" : "users"}`
+                    : null}
+                subtitleLoading={!loaded}
+            >
+                {#snippet actions()}
+                    {#if !loaded}
+                        <div class="h-10 w-48 skeleton rounded-2xl"></div>
+                    {:else if seasonOptions.length}
+                        <Select
+                            class="w-48"
+                            options={seasonOptions}
+                            bind:value={seasonValue}
+                            onValueChange={loadSeason}
+                            placeholder="Season"
+                            disabled={seasonLoading}
+                        />
                     {/if}
-                </EmptyState>
-            {:else}
-                <div class={cn("grid flex-1 gap-6 md:grid-cols-2", seasonLoading && "opacity-60")}>
-                    <div class="flex min-w-0 flex-col gap-3">
-                        <h3 class="text-xs font-medium text-taupe-400">Placement by clan</h3>
+                {/snippet}
+                {#if !loaded}
+                    <div class="flex flex-col gap-5" aria-busy="true">
+                        <div class="flex flex-col gap-3">
+                            <div class="flex h-7.5 items-end"><div class="h-6 w-56 skeleton"></div></div>
+                            <div class="h-2 skeleton rounded-full"></div>
+                        </div>
+                        <div class="card-grid gap-2 [--card-min:15rem]">
+                            {#each { length: 12 }, i (i)}
+                                <div class="h-24 skeleton rounded-2xl"></div>
+                            {/each}
+                        </div>
+                    </div>
+                {:else if !season}
+                    {@render empty("Couldn't load the season")}
+                {:else if season.seasonId === null}
+                    <EmptyState
+                        class="max-h-96"
+                        icon={SolarCupStar}
+                        tone="amber"
+                        title="No CWL season running"
+                        text="Sign-ups, placements and town halls show up here once a season is set."
+                    >
+                        {#if data.permissions?.sudo}<Button size="sm" href="/admin/settings">Set up a season</Button>{/if}
+                    </EmptyState>
+                {:else if season.applications === 0}
+                    <EmptyState
+                        class={cn("max-h-96", seasonLoading && "opacity-60")}
+                        icon={SolarCupStar}
+                        tone="amber"
+                        title="No sign-ups for {season.seasonName}"
+                        text={season.seasonId !== currentSeason?.seasonId
+                            ? "Nobody signed up for this season."
+                            : overview?.status.cwlEnabled
+                              ? "CWL is open. Accounts show up here as members sign up."
+                              : "CWL is closed, so members can't sign up right now."}
+                    >
+                        {#if season.seasonId === currentSeason?.seasonId && !overview?.status.cwlEnabled && data.permissions?.sudo}
+                            <Button size="sm" href="/admin/settings">Open sign-ups</Button>
+                        {/if}
+                    </EmptyState>
+                {:else}
+                    <div class={cn("flex flex-col gap-4", seasonLoading && "opacity-60")}>
                         {#if !placedClans.length}
                             <EmptyState
                                 class="max-h-96"
@@ -486,190 +480,179 @@
                                 </Button>
                             </EmptyState>
                         {:else}
-                            <ul class="flex flex-col gap-2 text-sm">
-                                {#each placedClans as clan (clan.tag)}
-                                    <li class={PLACEMENT_ROW} data-tip="{clan.name} · {clan.league}">
-                                        <ClanBadge src={clan.badge} class="size-6" />
-                                        <span class="truncate text-taupe-200">{clan.name}</span>
-                                        {@render bar(clan.count, CWL_CLAN_SIZE, clan.count >= CWL_CLAN_SIZE ? "bg-emerald-500" : "bg-sky-500")}
-                                        <span class="text-right font-medium whitespace-nowrap text-taupe-100 tabular-nums">
-                                            {clan.count} <span class="font-normal text-taupe-500">/ {CWL_CLAN_SIZE}</span>
-                                        </span>
-                                    </li>
-                                {/each}
-                                <li class={PLACEMENT_ROW}>
-                                    <SolarHourglass class={cn("size-6", seasonUnassigned ? "text-amber-400" : "text-taupe-600")} />
-                                    <span class="truncate text-taupe-400">Unassigned</span>
-                                    {@render bar(seasonUnassigned, season.applications, "bg-amber-400")}
-                                    <span class={cn("text-right font-medium tabular-nums", seasonUnassigned ? "text-amber-400" : "text-taupe-500")}>
-                                        {seasonUnassigned}
-                                    </span>
-                                </li>
-                            </ul>
+                            <CwlClanList
+                                clans={placedClans}
+                                assigned={season.assigned}
+                                unassigned={seasonUnassigned}
+                                live={season.seasonId === currentSeason?.seasonId}
+                                {progress}
+                            />
                             {#if emptyClans}
                                 <p class="text-xs text-taupe-500">{emptyClans} more {emptyClans === 1 ? "clan has" : "clans have"} nobody placed</p>
                             {/if}
                         {/if}
-                    </div>
-                    <div class="flex min-w-0 flex-col gap-3">
-                        <h3 class="text-xs font-medium text-taupe-400">Town halls applied</h3>
                         {#if townHalls.length}
-                            {const axis = $derived(countAxis(townHalls))}
-                            <div class="max-h-96 min-h-56 flex-1">
-                                <BarChart
-                                    yDomain={axis.yDomain}
-                                    data={townHalls}
-                                    x="th"
-                                    y="count"
-                                    series={[{ key: "count", label: "Accounts", color: "var(--color-sky-500)" }]}
-                                    props={{ bars: { radius: 3, rounded: "top" }, yAxis: { ticks: axis.ticks, format: "integer" } }}
-                                />
-                            </div>
-                        {:else}
-                            {@render empty("No applications")}
+                            <section class="flex flex-col gap-2" aria-label="Town halls applied">
+                                <h3 class="text-xs font-medium text-taupe-400">Town halls applied</h3>
+                                <FillGrid count={townHalls.length} min={96}>
+                                    {#each townHalls as { townHall, count } (townHall)}
+                                        {const share = $derived((count / season.applications) * 100)}
+                                        <li
+                                            class="flex items-center justify-center gap-2 rounded-2xl bg-taupe-800 px-2 py-1.5"
+                                            data-tip="{townHall ? `Town Hall ${townHall}` : 'Unknown Town Hall'}, {share < 1
+                                                ? 'under 1'
+                                                : Math.round(share)}% of accounts"
+                                        >
+                                            <TownHall level={townHall} class="size-8" />
+                                            <span class="font-bold text-taupe-50 tabular-nums">{fmt(count)}</span>
+                                        </li>
+                                    {/each}
+                                </FillGrid>
+                            </section>
                         {/if}
                     </div>
-                </div>
-            {/if}
-        </Panel>
-
-        <Panel title="Admin activity" subtitle="Actions in the last {ACTIVITY_DAYS} days">
-            {#snippet actions()}
-                {#if canSeeAudit}
-                    {@render link("/admin/audit-log", "Audit log")}
                 {/if}
-            {/snippet}
-            {#if !loaded}
-                {@render actorsSkeleton()}
-            {:else if actors === null}
-                {@render empty("")}
-            {:else if actors.length === 0}
-                <EmptyState compact icon={SolarHistory} title="Quiet so far" text="No admin actions in the last {ACTIVITY_DAYS} days." />
-            {:else}
-                <ol class="flex flex-col gap-3">
-                    {#each actors as actor, i (actor.actorId)}
-                        <li class="flex items-center gap-3" data-avatar-host>
-                            <span class="w-4 shrink-0 text-right text-xs text-taupe-500 tabular-nums">{i + 1}</span>
-                            <Avatar src={actor.image} discordId={actor.discordId} role={actor.role as Role | null} size="sm" />
-                            <div class="flex min-w-0 flex-1 flex-col gap-1">
-                                <div class="flex items-baseline justify-between gap-2 text-sm">
-                                    <span class="truncate text-taupe-200">{actor.name}</span>
-                                    <span class="font-medium text-taupe-100 tabular-nums">{actor.count}</span>
-                                </div>
-                                {@render bar(actor.count, actorMax, "bg-taupe-500")}
-                                {#if actor.topActions[0]}
-                                    <span class="truncate text-xs text-taupe-500">{actionConfig(actor.topActions[0].action).label}</span>
-                                {/if}
-                            </div>
-                        </li>
-                    {/each}
-                </ol>
-            {/if}
-        </Panel>
-    </div>
-
-    <div class={cn("grid gap-4", recent || (!loaded && canSeeAudit) ? "xl:grid-cols-3" : "lg:grid-cols-2")}>
-        <Panel title="New users" subtitle={joins ? `${fmt(sum(joins))} in the last ${JOIN_DAYS} days` : null} subtitleLoading={!loaded}>
-            <div class="min-h-48 flex-1">
-                {#if !loaded}
-                    {@render areaSkeleton()}
-                {:else if joins && !sum(joins)}
-                    <EmptyState
-                        compact
-                        class="h-full"
-                        icon={SolarUsersGroupTwoRounded}
-                        title="No new users"
-                        text="Nobody joined in the last {JOIN_DAYS} days."
-                    />
-                {:else if joins}
-                    {const axis = $derived(countAxis(joins))}
-                    <AreaChart
-                        yDomain={axis.yDomain}
-                        data={joins}
-                        x="date"
-                        y="count"
-                        series={[{ key: "count", label: "Users", color: "var(--color-emerald-500)" }]}
-                        props={{
-                            area: { curve: curveMonotoneX, fillOpacity: 0.2, line: { curve: curveMonotoneX, strokeWidth: 2 } },
-                            xAxis: { format: shortDate },
-                            yAxis: { ticks: axis.ticks, format: "integer" },
-                            tooltip: { header: { format: shortDate } },
-                        }}
-                    />
-                {/if}
-            </div>
-        </Panel>
-
-        <Panel
-            title="Admin actions"
-            subtitle={auditTrend ? `${fmt(sum(auditTrend))} in the last ${AUDIT_DAYS} days` : null}
-            subtitleLoading={!loaded}
-        >
-            <div class="min-h-48 flex-1">
-                {#if !loaded}
-                    {@render chartSkeleton(14)}
-                {:else if auditTrend && !sum(auditTrend)}
-                    <EmptyState
-                        compact
-                        class="h-full"
-                        icon={SolarHistory}
-                        title="No admin actions"
-                        text="Nothing was changed in the last {AUDIT_DAYS} days."
-                    />
-                {:else if auditTrend}
-                    {const axis = $derived(countAxis(auditTrend))}
-                    <BarChart
-                        yDomain={axis.yDomain}
-                        data={auditTrend}
-                        x="date"
-                        y="count"
-                        series={[{ key: "count", label: "Actions", color: "var(--color-sky-500)" }]}
-                        props={{
-                            bars: { radius: 3, rounded: "top" },
-                            xAxis: { format: shortDate, ticks: auditTicks },
-                            yAxis: { ticks: axis.ticks, format: "integer" },
-                            tooltip: { header: { format: shortDate } },
-                        }}
-                    />
-                {/if}
-            </div>
-        </Panel>
-
-        {#if !loaded && canSeeAudit}
-            <Panel title="Recent activity">
-                {#snippet actions()}
-                    <div class="h-4 w-14 skeleton"></div>
-                {/snippet}
-                {@render recentSkeleton()}
             </Panel>
-        {:else if recent}
-            <Panel title="Recent activity">
+            <div class="grid flex-1 gap-4 lg:grid-cols-2">
+                <Panel title="New users" subtitle={joins ? `${fmt(sum(joins))} in the last ${JOIN_DAYS} days` : null} subtitleLoading={!loaded}>
+                    <div class="min-h-48 flex-1">
+                        {#if !loaded}
+                            {@render areaSkeleton()}
+                        {:else if joins && !sum(joins)}
+                            <EmptyState
+                                compact
+                                class="h-full"
+                                icon={SolarUsersGroupTwoRounded}
+                                title="No new users"
+                                text="Nobody joined in the last {JOIN_DAYS} days."
+                            />
+                        {:else if joins}
+                            {const axis = $derived(countAxis(joins))}
+                            <AreaChart
+                                yDomain={axis.yDomain}
+                                data={joins}
+                                x="date"
+                                y="count"
+                                series={[{ key: "count", label: "Users", color: "var(--color-emerald-500)" }]}
+                                props={{
+                                    area: { curve: curveMonotoneX, fillOpacity: 0.2, line: { curve: curveMonotoneX, strokeWidth: 2 } },
+                                    xAxis: { format: shortDate },
+                                    yAxis: { ticks: axis.ticks, format: "integer" },
+                                    tooltip: { header: { format: shortDate } },
+                                }}
+                            />
+                        {/if}
+                    </div>
+                </Panel>
+
+                <Panel
+                    title="Admin actions"
+                    subtitle={auditTrend ? `${fmt(sum(auditTrend))} in the last ${AUDIT_DAYS} days` : null}
+                    subtitleLoading={!loaded}
+                >
+                    <div class="min-h-48 flex-1">
+                        {#if !loaded}
+                            {@render chartSkeleton(14)}
+                        {:else if auditTrend && !sum(auditTrend)}
+                            <EmptyState
+                                compact
+                                class="h-full"
+                                icon={SolarHistory}
+                                title="No admin actions"
+                                text="Nothing was changed in the last {AUDIT_DAYS} days."
+                            />
+                        {:else if auditTrend}
+                            {const axis = $derived(countAxis(auditTrend))}
+                            <BarChart
+                                yDomain={axis.yDomain}
+                                data={auditTrend}
+                                x="date"
+                                y="count"
+                                series={[{ key: "count", label: "Actions", color: "var(--color-sky-500)" }]}
+                                props={{
+                                    bars: { radius: 3, rounded: "top" },
+                                    xAxis: { format: shortDate, ticks: auditTicks },
+                                    yAxis: { ticks: axis.ticks, format: "integer" },
+                                    tooltip: { header: { format: shortDate } },
+                                }}
+                            />
+                        {/if}
+                    </div>
+                </Panel>
+            </div>
+        </div>
+        <div class="flex min-w-0 flex-col gap-4">
+            <Panel title="Admin activity" subtitle="Actions in the last {ACTIVITY_DAYS} days">
                 {#snippet actions()}
-                    {@render link("/admin/audit-log", "View all")}
+                    {#if canSeeAudit}
+                        {@render link("/admin/audit-log", "Audit log")}
+                    {/if}
                 {/snippet}
-                {#if recent.length === 0}
-                    <EmptyState compact icon={SolarHistory} title="Nothing logged yet" />
+                {#if !loaded}
+                    {@render actorsSkeleton()}
+                {:else if actors === null}
+                    {@render empty("")}
+                {:else if actors.length === 0}
+                    <EmptyState compact icon={SolarHistory} title="Quiet so far" text="No admin actions in the last {ACTIVITY_DAYS} days." />
                 {:else}
-                    <ul class="flex flex-col gap-1">
-                        {#each recent as entry (entry.id)}
-                            {const cfg = $derived(actionConfig(entry.action))}
-                            {const text = $derived(recentResolver ? describeText(entry, recentResolver) : cfg.label)}
-                            <li class="flex items-start gap-2.5 py-1.5">
-                                <cfg.icon class={cn("mt-0.5 size-4 shrink-0", VARIANT_TEXT[cfg.variant])} />
-                                <div class="flex min-w-0 flex-1 flex-col">
-                                    <span class="truncate text-sm text-taupe-200" data-tip={text}>
-                                        {text.charAt(0).toUpperCase() + text.slice(1)}
-                                    </span>
-                                    <span class="truncate text-xs text-taupe-500" data-tip={formatDateTime(entry.createdAt)}>
-                                        {(recentResolver && actorOf(entry, recentResolver)?.name) ?? "System"} · {formatRelativeTime(entry.createdAt)}
-                                    </span>
+                    <ol class="flex flex-col gap-3">
+                        {#each actors as actor, i (actor.actorId)}
+                            <li class="flex items-center gap-3" data-avatar-host>
+                                <span class="w-4 shrink-0 text-right text-xs text-taupe-500 tabular-nums">{i + 1}</span>
+                                <Avatar src={actor.image} discordId={actor.discordId} role={actor.role as Role | null} size="sm" />
+                                <div class="flex min-w-0 flex-1 flex-col gap-1">
+                                    <div class="flex items-baseline justify-between gap-2 text-sm">
+                                        <span class="truncate text-taupe-200">{actor.name}</span>
+                                        <span class="font-medium text-taupe-100 tabular-nums">{actor.count}</span>
+                                    </div>
+                                    {@render bar(actor.count, actorMax, "bg-taupe-500")}
+                                    {#if actor.topActions[0]}
+                                        <span class="truncate text-xs text-taupe-500">{actionConfig(actor.topActions[0].action).label}</span>
+                                    {/if}
                                 </div>
                             </li>
                         {/each}
-                    </ul>
+                    </ol>
                 {/if}
             </Panel>
-        {/if}
+            {#if !loaded && canSeeAudit}
+                <Panel title="Recent activity" class="flex-1">
+                    {#snippet actions()}
+                        <div class="h-4 w-14 skeleton"></div>
+                    {/snippet}
+                    {@render recentSkeleton()}
+                </Panel>
+            {:else if recent}
+                <Panel title="Recent activity" class="flex-1">
+                    {#snippet actions()}
+                        {@render link("/admin/audit-log", "View all")}
+                    {/snippet}
+                    {#if recent.length === 0}
+                        <EmptyState compact icon={SolarHistory} title="Nothing logged yet" />
+                    {:else}
+                        <ul class="flex flex-col gap-1">
+                            {#each recent as entry (entry.id)}
+                                {const cfg = $derived(actionConfig(entry.action))}
+                                {const text = $derived(recentResolver ? describeText(entry, recentResolver) : cfg.label)}
+                                <li class="flex items-start gap-2.5 py-1.5">
+                                    <cfg.icon class={cn("mt-0.5 size-4 shrink-0", VARIANT_TEXT[cfg.variant])} />
+                                    <div class="flex min-w-0 flex-1 flex-col">
+                                        <span class="truncate text-sm text-taupe-200" data-tip={text}>
+                                            {text.charAt(0).toUpperCase() + text.slice(1)}
+                                        </span>
+                                        <span class="truncate text-xs text-taupe-500" data-tip={formatDateTime(entry.createdAt)}>
+                                            {(recentResolver && actorOf(entry, recentResolver)?.name) ?? "System"} · {formatRelativeTime(
+                                                entry.createdAt,
+                                            )}
+                                        </span>
+                                    </div>
+                                </li>
+                            {/each}
+                        </ul>
+                    {/if}
+                </Panel>
+            {/if}
+        </div>
     </div>
 
     <p class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-taupe-500" data-tip="Includes thumbnails">

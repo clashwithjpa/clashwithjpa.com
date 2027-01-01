@@ -10,6 +10,7 @@ export const accountOf = (app: Application): CocAccount & { name: string } => ({
     discordUserId: app.discordUserId,
     isExternal: app.isExternal,
     warWeight: app.cocAccountWeight,
+    weightEstimated: app.weightEstimated,
     townHall: app.townHall,
     ownerName: app.discordUsername,
     ownerImage: app.image,

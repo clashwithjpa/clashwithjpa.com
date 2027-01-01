@@ -22,7 +22,7 @@
     import { loadGuildNicknames } from "#lib/discordNicknames.js";
     import { toast } from "#lib/toast.js";
     import { errorMessage, formatRelativeTime } from "#lib/utils.js";
-    import { normalizeTag } from "#lib/utils/game.js";
+    import { normalizeTag, TOTALS_NOTE } from "#lib/utils/game.js";
     import {
         assignCwlApplication,
         getBonusData,
@@ -31,7 +31,6 @@
         getCwlStats,
         getJpaCwlClans,
         setUserSeasonBonus,
-        updateCocAccountStats,
         type GetBonusDataResponse,
         type GetCwlSeasonsResponse,
         type GetCwlStatsResponse,
@@ -116,11 +115,11 @@
         if (!cwlRecords) return ids;
         const byClan = new Map<string, Row[]>();
         for (const r of rows) {
-            if (!r.assignedTo || !isEligible(r)) continue;
+            if (!r.assignedTo || !r.totalDonated || !isEligible(r)) continue;
             byClan.set(r.assignedTo, [...(byClan.get(r.assignedTo) ?? []), r]);
         }
         for (const [tag, list] of byClan) {
-            list.sort((a, b) => b.totalDonated - a.totalDonated)
+            list.sort((a, b) => (b.totalDonated ?? 0) - (a.totalDonated ?? 0))
                 .slice(0, bonusCount(tag))
                 .forEach((r) => ids.add(r.id));
         }
@@ -366,27 +365,6 @@
         }
     }
 
-    async function saveStat(row: Row, field: StatField, label: string, n: number) {
-        if (!Number.isInteger(n) || n < 0) {
-            toast.error(`${label} has to be a whole number, 0 or more`, { description: `Nothing changed for ${row.cocAccountName}` });
-            return;
-        }
-        const previous = row[field];
-        const sameAccount = (r: Row) => r.cocAccountId === row.cocAccountId;
-        patchRows(sameAccount, () => ({ [field]: n }));
-        try {
-            const resp = await updateCocAccountStats({ path: { id: row.cocAccountId }, body: { [field]: n } });
-            if (!resp.data) throw new Error(errorMessage(resp.error));
-            patchRows(sameAccount, () => ({ [field]: (resp.data.data.account as Record<string, unknown>)[field] as number }));
-            toast.success(`${row.cocAccountName}: ${label.toLowerCase()} set to ${n.toLocaleString()}`, {
-                description: previous != null ? `Was ${previous.toLocaleString()}` : undefined,
-            });
-        } catch (error) {
-            patchRows(sameAccount, () => ({ [field]: previous }));
-            toast.error(`Couldn't change ${label.toLowerCase()} for ${row.cocAccountName}`, { description: errorMessage(error) });
-        }
-    }
-
     function csvCell(value: unknown): string {
         const s = value == null ? "" : String(value);
         return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
@@ -466,11 +444,13 @@
 
     function statColumn(field: StatField, header: string, size: number): TableColumn<Row> {
         return {
-            accessorKey: field,
+            id: field,
+            accessorFn: (r) => r[field] ?? undefined,
             header,
             size,
+            sortUndefined: "last",
             cell: ({ getValue }) => formatNumber(getValue()),
-            meta: { filter: "number", edit: { type: "number", commit: (row: Row, n: number) => saveStat(row, field, header, n) } },
+            meta: { filter: "number", note: TOTALS_NOTE },
         };
     }
 

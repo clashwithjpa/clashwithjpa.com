@@ -4,27 +4,19 @@
     import { spaForm } from "#lib/components/form/spaForm.js";
     import SubmitButton from "#lib/components/form/SubmitButton.svelte";
     import Button from "#lib/components/ui/Button.svelte";
-    import Input from "#lib/components/ui/Input.svelte";
     import type { Option } from "#lib/components/ui/Select.svelte";
     import Select from "#lib/components/ui/Select.svelte";
     import Spinner from "#lib/components/ui/Spinner.svelte";
+    import TimeDial from "#lib/components/ui/TimeDial.svelte";
     import { TONE_TEXT } from "#lib/components/ui/tones.js";
     import Tooltip from "#lib/components/ui/Tooltip.svelte";
     import { channelOptions } from "#lib/discord/options.js";
     import { jobs } from "#lib/jobs.svelte.js";
     import { toast } from "#lib/toast.js";
     import { errorMessage, formatDateTime, formatRelativeTime } from "#lib/utils.js";
-    import {
-        getCwlPingChannels,
-        previewCwlPing,
-        runCwlPingNow,
-        testCwlPing,
-        updateCwlPingSettings,
-        type PreviewCwlPingResponse,
-    } from "@repo/clashofclans-client";
+    import { getCwlPingChannels, runCwlPingNow, testCwlPing, updateCwlPingSettings } from "@repo/clashofclans-client";
     import { untrack, type Component } from "svelte";
     import { z } from "zod";
-    import SolarEye from "~icons/solar/eye-bold-duotone";
     import SolarPlain from "~icons/solar/plain-bold-duotone";
     import SolarPlay from "~icons/solar/play-bold-duotone";
     import SolarSquareArrowRightUp from "~icons/solar/square-arrow-right-up-linear";
@@ -42,12 +34,9 @@
         onRan: () => void;
     } = $props();
 
-    type Preview = PreviewCwlPingResponse["data"];
-
     let channels = $state<Option[]>([]);
     let channelsGuildId = $state("");
     let channelsError = $state<string | null>(null);
-    let preview = $state<Preview | null>(null);
 
     async function loadChannels() {
         try {
@@ -71,20 +60,13 @@
     const form = spaForm(
         z.object({
             channelId: z.string().default(""),
-            intervalMinutes: z
-                .number()
-                .int("Use whole minutes")
-                .min(1, "Use 1 to 240 minutes")
-                .max(240, "Use 1 to 240 minutes")
-                .nullable()
-                .refine((minutes) => minutes !== null, "Enter how many minutes to wait")
-                .default(5),
+            intervalMinutes: z.number().default(30),
         }),
         {
-            initial: untrack(() => ({ channelId: ping.channelId ?? "", intervalMinutes: ping.intervalMinutes ?? 5 })),
+            initial: untrack(() => ({ channelId: ping.channelId ?? "", intervalMinutes: ping.intervalMinutes ?? 30 })),
             guard: true,
             onSubmit: async (values, { fieldErrors }) => {
-                const body = { channelId: values.channelId || null, intervalMinutes: values.intervalMinutes! };
+                const body = { channelId: values.channelId || null, intervalMinutes: values.intervalMinutes };
                 try {
                     const resp = await updateCwlPingSettings({ body });
                     if (resp.data) {
@@ -102,6 +84,13 @@
     );
     const { form: values, attach, submitting } = form;
 
+    const DAY_MINUTES = 24 * 60;
+    const plural = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`;
+    function duration(minutes: number) {
+        if (minutes % 60) return minutes < 60 ? plural(minutes, "minute") : `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
+        return plural(minutes / 60, "hour");
+    }
+
     function testPing() {
         const channelId = $values.channelId || undefined;
         jobs.start("cwl-ping:test", "Sending test ping", async () => {
@@ -115,26 +104,8 @@
         });
     }
 
-    jobs.onResult<Preview | undefined>("cwl-ping:preview", (result) => {
-        if (result) preview = result;
-    });
-
-    function previewPing() {
-        jobs.start<Preview | undefined>("cwl-ping:preview", "Checking who'd be pinged", async () => {
-            try {
-                const resp = await previewCwlPing({});
-                if (resp.data) return resp.data.data;
-                toast.error("Failed to load the preview", { description: errorMessage(resp.error) });
-            } catch (e) {
-                toast.error("Failed to load the preview", { description: errorMessage(e) });
-            }
-        });
-    }
-
     jobs.onResult<boolean>("cwl-ping:run", (ran) => {
-        if (!ran) return;
-        preview = null;
-        onRan();
+        if (ran) onRan();
     });
 
     function runPingNow() {
@@ -209,9 +180,18 @@
                 {/if}
             {/snippet}
         </Field>
-        <Field {form} name="intervalMinutes" label="Minutes between checks" help="Between 1 and 240.">
-            {#snippet children(props)}
-                <Input {...props} type="number" bind:value={$values.intervalMinutes} min={1} max={240} disabled={$submitting} />
+        <Field {form} name="intervalMinutes" label="Remind every" class="@container">
+            {#snippet children({ id })}
+                {const every = $derived(duration($values.intervalMinutes))}
+                <div class="flex flex-col items-center gap-3 text-center @sm:flex-row @sm:gap-6 @sm:text-left">
+                    <TimeDial {id} label="Remind every" valueText={every} bind:value={$values.intervalMinutes} disabled={$submitting} />
+                    <div class="flex min-w-0 flex-col gap-1">
+                        <p class="text-2xl font-semibold text-taupe-50 tabular-nums">{every}</p>
+                        <p class="text-xs text-taupe-400">
+                            Up to {plural(Math.floor(DAY_MINUTES / $values.intervalMinutes), "ping")} a day for someone who hasn't joined.
+                        </p>
+                    </div>
+                </div>
             {/snippet}
         </Field>
         <FormError {form} />
@@ -229,29 +209,7 @@
         </p>
         <div class="flex flex-wrap gap-2">
             {@render job("cwl-ping:test", "Send a test", SolarPlain, testPing, !$values.channelId)}
-            {@render job("cwl-ping:preview", "Preview", SolarEye, previewPing)}
             {@render job("cwl-ping:run", "Run now", SolarPlay, runPingNow)}
         </div>
-        {#if preview}
-            <div class="flex flex-col gap-2 rounded-2xl bg-taupe-800 p-4 text-sm" aria-live="polite">
-                {#if preview.skippedReason}
-                    <p class="text-taupe-300">{preview.skippedReason}</p>
-                {:else if preview.clans.length === 0}
-                    <p class="text-taupe-300">Everyone has joined. Nobody would be pinged in the {preview.clansChecked} clans checked.</p>
-                {:else}
-                    <p class="text-taupe-300">
-                        A run now would ping {preview.usersPinged} people across {preview.clans.length} of {preview.clansChecked} clans.
-                    </p>
-                    <ul class="flex flex-col gap-1">
-                        {#each preview.clans as clan (clan.tag)}
-                            <li class="flex items-center justify-between gap-3">
-                                <span class="truncate text-taupe-100">{clan.name} <span class="text-xs text-taupe-400">{clan.tag}</span></span>
-                                <span class="shrink-0 text-taupe-400 tabular-nums">{clan.pending} missing</span>
-                            </li>
-                        {/each}
-                    </ul>
-                {/if}
-            </div>
-        {/if}
     </div>
 </div>

@@ -10,6 +10,7 @@
     import AccessPanel from "./AccessPanel.svelte";
     import CwlPingPanel from "./CwlPingPanel.svelte";
     import DiscordPanel from "./DiscordPanel.svelte";
+    import JobsPanel from "./JobsPanel.svelte";
     import SeasonsPanel from "./SeasonsPanel.svelte";
     import type { SaveSettings, Season, Settings } from "./settings.js";
 
@@ -19,6 +20,7 @@
     let failed = $state(false);
     let seasons = $state<Season[] | null>(null);
     let seasonsFailed = $state(false);
+    let jobsPanel = $state<JobsPanel>();
 
     async function loadSettings() {
         failed = false;
@@ -83,9 +85,9 @@
         <div class="grid grid-cols-1 items-start gap-4 xl:grid-cols-2">
             <div class="flex min-w-0 flex-col gap-4">
                 <AccessPanel {settings} {save} />
-                <DiscordPanel {settings} {save} isSuperadmin={data.isSuperadmin} />
+                <DiscordPanel {settings} {save} />
                 {#if data.isSuperadmin}
-                    <CwlPingPanel guildId={settings?.guildId ?? null} />
+                    <CwlPingPanel guildId={settings?.guildId ?? null} onChange={() => void jobsPanel?.load()} />
                 {/if}
             </div>
             <SeasonsPanel
@@ -99,5 +101,6 @@
                 }}
             />
         </div>
+        <JobsPanel bind:this={jobsPanel} />
     {/if}
 </div>

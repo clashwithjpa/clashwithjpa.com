@@ -73,14 +73,14 @@
     positioning={{ placement: "bottom-start", gutter: 8, sameWidth: true }}
     class="w-full min-w-0"
 >
-    <Select.Control class={cn("rounded-2xl", FIELD_WITHIN)}>
+    <Select.Control class={cn("rounded-3xl", FIELD_WITHIN)}>
         <Select.Trigger
             aria-invalid={rest["aria-invalid"]}
             aria-describedby={rest["aria-describedby"]}
-            class="group relative isolate grid h-18 w-full cursor-pointer overflow-hidden rounded-2xl bg-taupe-800 text-left transition-colors duration-200 outline-none hover:bg-taupe-700/70 disabled:cursor-not-allowed"
+            class="group relative isolate grid h-24 w-full cursor-pointer overflow-hidden rounded-3xl bg-taupe-900 text-left transition-colors duration-200 outline-none hover:bg-taupe-800 disabled:cursor-not-allowed"
         >
             {#key selected?.id ?? value}
-                <span class="col-start-1 row-start-1 flex min-w-0 items-center gap-3 pr-12 pl-3" in:fade={{ duration: 200 }}>
+                <span class="col-start-1 row-start-1 flex min-w-0 items-center gap-4 pr-14 pl-5" in:fade={{ duration: 200 }}>
                     {#if selected}
                         {#if selected.bannerUrl}
                             <img
@@ -94,25 +94,26 @@
                                 onload={() => (shownBanner = selected.bannerUrl)}
                             />
                         {/if}
-                        <Avatar src={selected.iconUrl} initials={initials(selected.name)} square />
+                        <Avatar src={selected.iconUrl} initials={initials(selected.name)} square class="size-14" />
                         <span class="flex min-w-0 flex-col gap-0.5">
-                            <span class="truncate text-sm font-semibold text-taupe-50">{selected.name}</span>
+                            <span class="text-xs font-medium text-taupe-400">Discord server</span>
+                            <span class="truncate text-base/5 font-semibold text-taupe-50">{selected.name}</span>
                             {@render counts(selected)}
                         </span>
                     {:else if value}
-                        <Avatar initials="?" square />
+                        <Avatar initials="?" square class="size-14" />
                         <span class="flex min-w-0 flex-col gap-0.5">
                             <span class="truncate text-sm font-semibold text-taupe-50">Unknown server</span>
                             <span class="truncate text-xs {TONE_TEXT.red}">The bot isn't in it. ID {value}</span>
                         </span>
                     {:else}
-                        <Avatar initials="?" square />
+                        <Avatar initials="?" square class="size-14" />
                         <span class="truncate text-sm text-taupe-400">{servers.length ? "Pick a server" : "No server"}</span>
                     {/if}
                 </span>
             {/key}
             <SolarAltArrowDown
-                class="absolute top-1/2 right-4 size-4 -translate-y-1/2 text-taupe-300 transition-transform duration-250 ease-smooth group-data-[state=open]:rotate-180"
+                class="absolute top-1/2 right-5 size-4 -translate-y-1/2 text-taupe-300 transition-transform duration-250 ease-smooth group-data-[state=open]:rotate-180"
             />
         </Select.Trigger>
     </Select.Control>

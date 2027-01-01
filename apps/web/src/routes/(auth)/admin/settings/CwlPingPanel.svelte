@@ -10,7 +10,7 @@
     import CwlPingControls from "./CwlPingControls.svelte";
     import type { CwlPing } from "./settings.js";
 
-    let { guildId }: { guildId: string | null } = $props();
+    let { guildId, onChange }: { guildId: string | null; onChange: () => void } = $props();
 
     let ping = $state<Partial<CwlPing> | null>(null);
     let failed = $state(false);
@@ -39,7 +39,7 @@
             failure = errorMessage(e) ?? "The server can't be reached";
         }
         saving = false;
-        if (!failure) return;
+        if (!failure) return onChange();
         ping = { ...ping, enabled: !enabled };
         toast.error(`Couldn't turn ${enabled ? "on" : "off"} CWL reminders`, { description: failure });
     }
@@ -55,7 +55,18 @@
     {/snippet}
 
     {#if ping}
-        <CwlPingControls {ping} {guildId} onSaved={(saved) => (ping = { ...ping, ...saved })} onRan={load} />
+        <CwlPingControls
+            {ping}
+            {guildId}
+            onSaved={(saved) => {
+                ping = { ...ping, ...saved };
+                onChange();
+            }}
+            onRan={() => {
+                void load();
+                onChange();
+            }}
+        />
     {:else if failed}
         <div class="flex flex-col items-center gap-3 py-6 text-center" role="alert">
             <p class="text-sm text-taupe-400">Couldn't load the reminder settings.</p>

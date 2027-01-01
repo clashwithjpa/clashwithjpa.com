@@ -1,7 +1,8 @@
 <script lang="ts" generics="T extends RowData">
     import { sidePanel } from "#lib/components/shell/sidePanel.svelte.js";
-    /* oxlint-disable typescript/no-explicit-any */
     import EmptyState from "#lib/components/ui/EmptyState.svelte";
+    /* oxlint-disable typescript/no-explicit-any */
+    import InfoTip from "#lib/components/ui/InfoTip.svelte";
     import Input from "#lib/components/ui/Input.svelte";
     import Select from "#lib/components/ui/Select.svelte";
     import { cn } from "#lib/utils.js";
@@ -28,7 +29,6 @@
     import SolarArrowDown from "~icons/solar/arrow-down-linear";
     import SolarArrowUp from "~icons/solar/arrow-up-linear";
     import SolarInboxLine from "~icons/solar/inbox-line-bold-duotone";
-    import SolarInfoCircle from "~icons/solar/info-circle-bold-duotone";
     import SolarPen from "~icons/solar/pen-bold-duotone";
     import { setPopupHost } from "../popupHost";
     import DateFilter from "./DateFilter.svelte";
@@ -471,15 +471,7 @@
                                                 <div class={cn("flex min-w-0 items-center truncate", !note && "flex-1")}><FlexRender {header} /></div>
                                             {/if}
                                             {#if note}
-                                                <button
-                                                    type="button"
-                                                    class="relative z-1 shrink-0 rounded-full p-1 text-taupe-400 transition-colors duration-200 outline-none hover:text-taupe-50 focus-visible:ring-2 focus-visible:ring-taupe-400/70"
-                                                    aria-label="About this column"
-                                                    data-tip={note}
-                                                    data-tip-tap
-                                                >
-                                                    <SolarInfoCircle class="size-4" />
-                                                </button>
+                                                <InfoTip {note} label="About this column" />
                                             {/if}
                                         </div>
                                         {#if column.columnDef.meta?.filter === "number"}
@@ -533,7 +525,7 @@
                                     class={cn(
                                         "group/cell relative scroll-mt-12 truncate border-b border-taupe-900 px-3",
                                         editable && "pr-7",
-                                        editable && meta?.edit?.type === "select" && "cursor-pointer",
+                                        editable && (meta?.edit?.type === "select" ? "cursor-pointer" : "cursor-text"),
                                         cellEditing && "p-0",
                                         isFocused(cell) && "outline-1 -outline-offset-1 outline-taupe-500",
                                         meta?.cellClass,

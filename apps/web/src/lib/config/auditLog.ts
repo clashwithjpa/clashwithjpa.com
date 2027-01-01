@@ -220,6 +220,7 @@ export const FIELDS: Record<string, { label: string; kind?: FieldKind; suffix?: 
     warWeight: { label: "War weight", kind: "number" },
     isExternal: { label: "Account type", kind: "accountType" },
     currentClan: { label: "Current clan" },
+    clanName: { label: "Clan" },
     townHall: { label: "Town hall", kind: "number" },
     totalDonated: { label: "Donated", kind: "number" },
     totalReceived: { label: "Received", kind: "number" },
@@ -632,6 +633,12 @@ export const AUDIT_ACTION_CONFIG: Record<AuditAction, AuditActionConfig> = {
         icon: SolarTrashBinTrash,
         variant: "red",
         describe: (e) => ["removed CWL clan ", ...ent(e, "target")],
+    },
+    "cwl_clan.dm": {
+        label: "CWL clan · DMs sent",
+        icon: SolarBellBing,
+        variant: "amber",
+        describe: (e) => [`sent a DM to ${plural(metaNum(e, "count"), "member")} who hadn't joined `, ...ent(e, "target")],
     },
     "cwl_clan.sync_leagues": {
         label: "CWL clan · leagues synced",

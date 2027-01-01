@@ -16,7 +16,7 @@
         aria-label={unit.name}
         data-tip={unit.name}
         data-tip-tap
-        class="relative grid place-items-center outline-none focus-visible:ring-2 focus-visible:ring-taupe-400/70 {surface} {small
+        class="relative outline-none focus-visible:ring-2 focus-visible:ring-taupe-400/70 {surface} {small
             ? 'aspect-square max-w-8 min-w-0 flex-1 rounded-lg'
             : 'size-10 shrink-0 rounded-xl @[420px]:size-11'}"
     >
@@ -32,7 +32,7 @@
             <img
                 src="https://assets.clashk.ing/{unit.icon}"
                 alt={unit.name}
-                class="size-full rounded-[inherit] object-contain"
+                class="absolute inset-0 size-full rounded-[inherit] object-contain"
                 loading="lazy"
                 onerror={(e) => {
                     e.currentTarget.setAttribute("hidden", "");

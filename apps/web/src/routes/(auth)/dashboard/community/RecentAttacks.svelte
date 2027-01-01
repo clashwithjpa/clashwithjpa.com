@@ -1,6 +1,10 @@
 <script lang="ts">
     import Select from "#lib/components/ui/Select.svelte";
     import { TONE_TEXT } from "#lib/components/ui/tones.js";
+    import TownHall from "#lib/components/ui/TownHall.svelte";
+    import { formatRelativeTime } from "#lib/utils.js";
+    import { parseGameTime } from "#lib/utils/game.js";
+    import { details } from "#lib/utils/names.js";
     import { overlayScrollbar } from "#lib/utils/overlayScrollbar.js";
     import { getCOCPlayerBattleLog, getUserAccounts } from "@repo/clashofclans-client";
     import { onMount } from "svelte";
@@ -9,7 +13,7 @@
     let { onChoose }: { onChoose: (link: string) => void } = $props();
     let accounts = $state<{ label: string; value: string }[]>([]);
     let tag = $state("");
-    let attacks = $state<{ link: string; stars: number; destruction: number; mode: string }[]>([]);
+    let attacks = $state<{ link: string; stars: number; destruction: number; opponent: string; townHall: number | null; about?: string }[]>([]);
     let loading = $state(true);
     let issue = $state("");
     const modes = { legend: "Legend", homeVillage: "Multiplayer", ranked: "Ranked" };
@@ -28,7 +32,19 @@
                 const link = code.startsWith("https://link.clashofclans.com/")
                     ? code
                     : `https://link.clashofclans.com/en?action=CopyArmy&army=${encodeURIComponent(code)}`;
-                return [{ link, stars: entry.stars, destruction: entry.destructionPercentage, mode: modes[entry.battleType] ?? "Attack" }];
+                return [
+                    {
+                        link,
+                        stars: entry.stars,
+                        destruction: entry.destructionPercentage,
+                        opponent: entry.opponentName || "Unknown player",
+                        townHall: entry.opponentTownHallLevel ?? null,
+                        about: details(
+                            modes[entry.battleType] ?? "Attack",
+                            entry.battleTimestamp && formatRelativeTime(parseGameTime(entry.battleTimestamp)),
+                        ),
+                    },
+                ];
             });
             if (!attacks.length) issue = "No recent attacks with an army link for this account.";
         } catch {
@@ -67,11 +83,16 @@
             {#each attacks as attack, i (i)}
                 <button
                     type="button"
-                    class="tap flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-sm outline-none hover:bg-taupe-700 focus-visible:ring-2 focus-visible:ring-taupe-400/70"
+                    class="tap flex w-full items-center gap-3 rounded-xl px-2.5 py-1.5 text-left text-sm outline-none hover:bg-taupe-700 focus-visible:ring-2 focus-visible:ring-taupe-400/70"
                     onclick={() => onChoose(attack.link)}
                 >
-                    <span>{attack.mode} · {attack.destruction}%</span>
-                    <span class="flex items-center gap-1">{attack.stars}<SolarStarFilled class="size-4 {TONE_TEXT.amber}" /></span>
+                    <TownHall level={attack.townHall} class="size-8" />
+                    <span class="flex min-w-0 flex-1 flex-col">
+                        <span class="truncate font-medium text-taupe-100">{attack.opponent}</span>
+                        <span class="truncate text-xs text-taupe-400">{attack.about}</span>
+                    </span>
+                    <span class="text-taupe-300 tabular-nums">{attack.destruction}%</span>
+                    <span class="flex items-center gap-1 tabular-nums">{attack.stars}<SolarStarFilled class="size-4 {TONE_TEXT.amber}" /></span>
                 </button>
             {/each}
         </div>

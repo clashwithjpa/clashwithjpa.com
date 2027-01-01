@@ -1,6 +1,7 @@
 <script lang="ts">
     import ClanBadge from "#lib/components/ClanBadge.svelte";
     import CocAccountPanel from "#lib/components/CocAccountPanel.svelte";
+    import { WAR_DAYS_NOTE } from "#lib/components/cwl/WarDays.svelte";
     import FrameBar from "#lib/components/dock/FrameBar.svelte";
     import Field from "#lib/components/form/Field.svelte";
     import FormError from "#lib/components/form/FormError.svelte";
@@ -31,8 +32,9 @@
     import { loadGuildNicknames } from "#lib/discordNicknames.js";
     import { toast } from "#lib/toast.js";
     import { errorMessage, formatDate, formatDateTime } from "#lib/utils.js";
-    import { CWL_CLAN_SIZE, normalizeTag } from "#lib/utils/game.js";
+    import { CWL_CLAN_SIZE, formatWeight, normalizeTag, WEIGHT_NOTE } from "#lib/utils/game.js";
     import { details, listNames } from "#lib/utils/names.js";
+    import { fetchRoster, warsOf, type MemberWars, type Roster } from "#lib/utils/roster.js";
     import { submitForm } from "#lib/utils/submitForm.js";
     import {
         assignCwlApplication,
@@ -40,12 +42,10 @@
         createCwlApplication,
         deleteCwlApplicationsBulk,
         getAdminUsers,
-        getCocClanMembers,
         getCwlApplications,
         getCwlSeasons,
         getJpaCwlClans,
         getUserCocAccountsByUserId,
-        updateCocAccountWarWeight,
     } from "@repo/clashofclans-client";
     import { renderComponent, renderSnippet, type RowSelectionState } from "@tanstack/svelte-table";
     import { untrack } from "svelte";
@@ -64,7 +64,7 @@
     import { accountOf, type Application } from "./applications";
     import ExtraMembers, { type ExtraMember, type LinkedAccount } from "./ExtraMembers.svelte";
 
-    type TableRow = Application & { joinedStatus: JoinStatus; wrongClan: string };
+    type TableRow = Application & { joinedStatus: JoinStatus; wrongClan: string; wars?: MemberWars };
 
     let applications = $state<Application[]>([]);
     let loading = $state(true);
@@ -84,8 +84,7 @@
     let seasonOptions = $derived<Option[]>(seasons.map((s) => ({ label: s.name, value: String(s.id) })));
 
     // Missing key = not yet fetched; `{ ok: false }` = fetch failed.
-    type RosterEntry = { ok: true; members: Map<string, Pick<ExtraMember, "name" | "townHall">> } | { ok: false };
-    let clanRosters = $state<Record<string, RosterEntry>>({});
+    let clanRosters = $state<Record<string, Roster>>({});
     let rostersLoading = $state(false);
 
     let dataTable = $state<ReturnType<typeof DataTable<TableRow>> | null>(null);
@@ -476,27 +475,25 @@
 
     let assignedClanTags = $derived([...new Set(applications.filter((a) => a.assignedTo).map((a) => normalizeTag(a.assignedTo)))]);
 
+    let rosterSeason: number | null = null;
+    const requested = new Set<string>();
     async function loadClanRosters(tags: string[]) {
-        const missing = tags.filter((t) => t && !(t in clanRosters));
+        const season = loadedSeasonId;
+        if (season !== rosterSeason) {
+            rosterSeason = season;
+            requested.clear();
+            clanRosters = {};
+        }
+        const missing = tags.filter((t) => t && !requested.has(t));
         if (missing.length === 0) return;
+        for (const tag of missing) requested.add(tag);
         rostersLoading = true;
         try {
-            const results = await Promise.all(
-                missing.map(async (tag): Promise<readonly [string, RosterEntry]> => {
-                    try {
-                        const resp = await getCocClanMembers({ path: { tag } });
-                        if (resp.data) {
-                            const { items } = resp.data.data.clanMembers;
-                            const members = new Map(items.map((m) => [normalizeTag(m.tag), { name: m.name, townHall: m.townHallLevel }]));
-                            return [tag, { ok: true, members }];
-                        }
-                    } catch {}
-                    return [tag, { ok: false }];
-                }),
-            );
+            const results = await Promise.all(missing.map(async (tag) => [tag, await fetchRoster(tag, season ?? undefined)] as const));
+            if (season !== rosterSeason) return;
             clanRosters = { ...clanRosters, ...Object.fromEntries(results) };
         } finally {
-            rostersLoading = false;
+            if (season === rosterSeason) rostersLoading = false;
         }
     }
 
@@ -504,19 +501,20 @@
         const tag = normalizeTag(clanTag);
         const { [tag]: _removed, ...rest } = clanRosters;
         clanRosters = rest;
+        requested.delete(tag);
         loadClanRosters([tag]);
     }
 
     type JoinStatus = "joined" | "wrong-clan" | "missing" | "error" | "unknown" | "";
-    function joinedInfo(app: Application | undefined): { status: JoinStatus; wrongClan: string } {
+    function joinedInfo(app: Application | undefined): { status: JoinStatus; wrongClan: string; wars?: MemberWars } {
         if (!app?.assignedTo) return { status: "", wrongClan: "" };
         const assignedTag = normalizeTag(app.assignedTo);
         const accountTag = normalizeTag(app.cocAccountTag);
         const assigned = clanRosters[assignedTag];
-        if (assigned?.ok && assigned.members.has(accountTag)) return { status: "joined", wrongClan: "" };
+        if (assigned?.ok && assigned.members.has(accountTag)) return { status: "joined", wrongClan: "", wars: warsOf(assigned, accountTag) };
         for (const [tag, entry] of Object.entries(clanRosters)) {
             if (tag === assignedTag || !entry.ok) continue;
-            if (entry.members.has(accountTag)) return { status: "wrong-clan", wrongClan: clanNameByTag[tag] ?? tag };
+            if (entry.members.has(accountTag)) return { status: "wrong-clan", wrongClan: clanNameByTag[tag] ?? tag, wars: warsOf(entry, accountTag) };
         }
         if (!assigned) return { status: "unknown", wrongClan: "" };
         if (!assigned.ok) return { status: "error", wrongClan: "" };
@@ -556,7 +554,14 @@
                 const application = byTag.get(tag);
                 const assigned = normalizeTag(application?.assignedTo);
                 if (assigned === normalizeTag(clanTag)) continue;
-                members.push({ ...member, tag, application, otherClan: assigned ? clanName(assigned) : undefined });
+                members.push({
+                    tag,
+                    name: member.name,
+                    townHall: member.townHall,
+                    application,
+                    otherClan: assigned ? clanName(assigned) : undefined,
+                    wars: warsOf(roster, tag),
+                });
             }
             extras.set(
                 clanTag,
@@ -569,14 +574,14 @@
     let totalJoined = $derived(clanStats.reduce((n, s) => n + s.joined, 0));
     let summary = $derived(
         `${displayedCount !== total ? `${displayedCount} of ` : ""}${total} application${total === 1 ? "" : "s"}` +
-            (totalAssigned ? `, ${totalJoined} of ${totalAssigned} in their CWL clan` : ""),
+            (totalAssigned ? `, ${totalJoined} of ${totalAssigned} joined` : ""),
     );
     let wrongClanCount = $derived(applications.filter((a) => joinedInfo(a).status === "wrong-clan").length);
 
     let tableRows = $derived<TableRow[]>(
         displayedApplications.map((a) => {
             const info = joinedInfo(a);
-            return { ...a, joinedStatus: info.status, wrongClan: info.wrongClan };
+            return { ...a, joinedStatus: info.status, wrongClan: info.wrongClan, wars: info.wars };
         }),
     );
 
@@ -584,28 +589,6 @@
         const result = await assign(app, clanTag);
         if (result === null) return;
         applications = applications.map((a) => (a.id === app.id ? { ...a, assignedTo: result || null } : a));
-    }
-
-    async function saveWeight(app: Application, warWeight: number) {
-        if (!Number.isInteger(warWeight) || warWeight < 0) {
-            toast.error("War weight has to be a whole number, 0 or more", { description: `Nothing changed for ${app.cocAccountName}` });
-            return;
-        }
-        const previous = app.cocAccountWeight;
-        const setWeight = (w: number) =>
-            (applications = applications.map((a) => (a.cocAccountId === app.cocAccountId ? { ...a, cocAccountWeight: w } : a)));
-        setWeight(warWeight);
-        try {
-            const resp = await updateCocAccountWarWeight({ path: { id: app.cocAccountId }, body: { warWeight } });
-            if (!resp.data) throw new Error(errorMessage(resp.error));
-            setWeight(resp.data.data.account.warWeight);
-            toast.success(`${app.cocAccountName}: war weight set to ${resp.data.data.account.warWeight.toLocaleString()}`, {
-                description: previous != null ? `Was ${previous.toLocaleString()}` : undefined,
-            });
-        } catch (e) {
-            setWeight(previous);
-            toast.error(`Couldn't change the war weight of ${app.cocAccountName}`, { description: errorMessage(e) });
-        }
     }
 
     function searchTextFor(a: TableRow): string {
@@ -630,9 +613,9 @@
 
     const STATUS_LABELS: Record<JoinStatus, string> = {
         "": "Unassigned",
-        joined: "In clan",
+        joined: "Joined",
         "wrong-clan": "Wrong clan",
-        missing: "Not in clan",
+        missing: "Not joined",
         error: "Check failed",
         unknown: "Checking",
     };
@@ -683,8 +666,8 @@
             accessorKey: "cocAccountWeight",
             header: "Weight",
             size: 120,
-            cell: ({ getValue }) => (getValue() != null ? Number(getValue()).toLocaleString() : ""),
-            meta: { filter: "number", edit: { type: "number", commit: saveWeight } },
+            cell: ({ row }) => formatWeight(row.original.cocAccountWeight, row.original.weightEstimated),
+            meta: { filter: "number", note: WEIGHT_NOTE },
         },
         {
             accessorKey: "appliedAt",
@@ -710,9 +693,14 @@
         {
             accessorKey: "joinedStatus",
             header: "Status",
-            size: 150,
-            cell: ({ row }) => renderComponent(CwlStatusCell, { status: row.original.joinedStatus, wrongClan: row.original.wrongClan }),
-            meta: { filter: "set", filterLabel: (status) => STATUS_LABELS[status as JoinStatus] ?? status },
+            size: 220,
+            cell: ({ row }) =>
+                renderComponent(CwlStatusCell, { status: row.original.joinedStatus, wrongClan: row.original.wrongClan, wars: row.original.wars }),
+            meta: {
+                note: `Once CWL starts, their war days show up here. ${WAR_DAYS_NOTE}`,
+                filter: "set",
+                filterLabel: (status) => STATUS_LABELS[status as JoinStatus] ?? status,
+            },
         },
     ];
 
@@ -744,8 +732,10 @@
 {/snippet}
 
 {#snippet extraMembers()}
+    {const extrasRoster = $derived(clanRosters[normalizeTag(clanFilter)])}
     <ExtraMembers
         members={extrasByClan.get(clanFilter) ?? []}
+        started={extrasRoster?.ok && extrasRoster.started}
         search={searchText}
         onOpen={(account) => accountPanel?.open(account)}
         onRegister={registerExtra}

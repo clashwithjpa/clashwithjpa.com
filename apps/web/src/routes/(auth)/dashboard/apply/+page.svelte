@@ -45,19 +45,16 @@
     type Known = "linked" | "pending" | "accepted" | "rejected";
     type Lookup = { tag: string; state: "loading" | "found" | "failed"; player?: Player; missing?: boolean };
 
-    const schema = z
-        .object({
-            cocAccountTag: z
-                .string()
-                .min(1, { error: "Enter your player tag", abort: true })
-                .refine((tag) => isTag(cleanTag(tag)), NOT_A_TAG)
-                .default(""),
-            apiToken: z.string().trim().min(1, "Paste your API token").max(500).default(""),
-            captchaToken: z.string().min(1, "Let the check above finish first").max(2048).default(""),
-            isExternal: z.boolean().default(false),
-            warWeight: z.number().int().min(1, "Enter a war weight").max(9999999).nullable().default(null),
-        })
-        .refine((values) => !values.isExternal || values.warWeight !== null, { message: "Enter a war weight", path: ["warWeight"] });
+    const schema = z.object({
+        cocAccountTag: z
+            .string()
+            .min(1, { error: "Enter your player tag", abort: true })
+            .refine((tag) => isTag(cleanTag(tag)), NOT_A_TAG)
+            .default(""),
+        apiToken: z.string().trim().min(1, "Paste your API token").max(500).default(""),
+        captchaToken: z.string().min(1, "Let the check above finish first").max(2048).default(""),
+        isExternal: z.boolean().default(false),
+    });
 
     let turnstile = $state<Turnstile>();
     let lookup = $state.raw<Lookup | null>(null);
@@ -66,7 +63,7 @@
 
     const form = spaForm(schema, {
         onSubmit: async (values, { fieldErrors }) => {
-            const { warWeight, isExternal, apiToken } = values;
+            const { isExternal, apiToken } = values;
             const cocAccountTag = cleanTag(values.cocAccountTag);
             try {
                 const resp = await applyUserAccount({
@@ -75,7 +72,6 @@
                         apiToken,
                         captchaToken: values.captchaToken,
                         isExternal,
-                        ...(isExternal ? { warWeight: warWeight! } : {}),
                     },
                 });
                 if (resp.data) {
@@ -111,7 +107,7 @@
         if (status === "pending") return "You already applied with this account. Staff will get to it soon.";
         return "There's already an application for this account. Ask staff on Discord if you want to try again.";
     });
-    const done = $derived([!!player && !problem && (!$values.isExternal || !!$values.warWeight), !!$values.apiToken.trim(), !!$values.captchaToken]);
+    const done = $derived([!!player && !problem, !!$values.apiToken.trim(), !!$values.captchaToken]);
 
     $effect(() => {
         const wanted = tag;
@@ -210,13 +206,7 @@
                     { key: "clan", label: "Join a clan", icon: SolarUsersGroup },
                     { key: "cwl", label: "CWL only", icon: SolarGlobal },
                 ]}
-                bind:value={
-                    () => ($values.isExternal ? "cwl" : "clan"),
-                    (kind) => {
-                        $values.isExternal = kind === "cwl";
-                        if (kind === "clan") $values.warWeight = null;
-                    }
-                }
+                bind:value={() => ($values.isExternal ? "cwl" : "clan"), (kind) => ($values.isExternal = kind === "cwl")}
             />
             <p class="text-xs text-taupe-400">
                 {$values.isExternal ? "An external account. Added right away, and only used for CWL." : "Staff review it and find you a clan."}
@@ -263,24 +253,6 @@
                         : "The game isn't answering right now. Try again in a minute."}
                 </p>
             {/if}
-        </div>
-    {/if}
-
-    {#if $values.isExternal}
-        <div transition:slide={{ duration: 160 }}>
-            <Field {form} name="warWeight" label="War weight" help="Not sure? Ask staff on Discord.">
-                {#snippet children(props)}
-                    <Input
-                        {...props}
-                        type="number"
-                        bind:value={$values.warWeight}
-                        placeholder="100000"
-                        min={1}
-                        max={9999999}
-                        disabled={$submitting}
-                    />
-                {/snippet}
-            </Field>
         </div>
     {/if}
 {/snippet}

@@ -1,10 +1,13 @@
 <script lang="ts" module>
+    import type { MemberWars } from "#lib/utils/roster.js";
+
     export type ExtraMember = {
         tag: string;
         name: string;
         townHall: number;
         application?: Application;
         otherClan?: string;
+        wars?: MemberWars;
     };
 
     export type LinkedAccount = CocAccount & { name: string; ownerUserId?: string | null };
@@ -12,10 +15,12 @@
 
 <script lang="ts">
     import type { CocAccount } from "#lib/components/CocAccountSidebar.svelte";
+    import WarDays, { WAR_DAYS_NOTE } from "#lib/components/cwl/WarDays.svelte";
     import CopyTag from "#lib/components/grid/CopyTag.svelte";
     import OpenDetails from "#lib/components/grid/OpenDetails.svelte";
     import Avatar from "#lib/components/ui/Avatar.svelte";
     import Button from "#lib/components/ui/Button.svelte";
+    import InfoTip from "#lib/components/ui/InfoTip.svelte";
     import Spinner from "#lib/components/ui/Spinner.svelte";
     import { TONE_TEXT } from "#lib/components/ui/tones.js";
     import TownHall from "#lib/components/ui/TownHall.svelte";
@@ -30,12 +35,14 @@
 
     let {
         members,
+        started = false,
         search = "",
         onOpen,
         onRegister,
         onAssign,
     }: {
         members: ExtraMember[];
+        started?: boolean;
         search?: string;
         onOpen: (account: LinkedAccount) => void;
         onRegister: (account: LinkedAccount) => void;
@@ -47,6 +54,7 @@
     let failed = $state(false);
     let assigning = $state<string | null>(null);
 
+    const title = $derived(started ? "Also in this CWL" : "Also in this clan");
     const unknown = $derived(members.filter((m) => !m.application && !(m.tag in linked)).map((m) => m.tag));
     const rows = $derived.by(() => {
         const wanted = search.trim().toLowerCase();
@@ -87,18 +95,23 @@
 </script>
 
 {#if rows.length > 0}
-    <section aria-label="Also in this clan" class="flex flex-col gap-3 p-4 pt-6 lg:px-6">
+    <section aria-label={title} class="flex flex-col gap-3 p-4 pt-6 lg:px-6">
         <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
             <div>
-                <h2 class="font-semibold text-taupe-50">Also in this clan <span class="font-normal text-taupe-400">{rows.length}</span></h2>
-                <p class="text-xs text-taupe-400">In this clan in the game, but not assigned to it here.</p>
+                <h2 class="flex items-center gap-1.5 font-semibold text-taupe-50">
+                    {title} <span class="font-normal text-taupe-400">{rows.length}</span>
+                    {#if started}<InfoTip note={WAR_DAYS_NOTE} label="About the boxes" class="-my-1" />{/if}
+                </h2>
+                <p class="text-xs text-taupe-400">
+                    {started ? "Signed up for this clan's CWL in the game" : "In this clan in the game"}, but not assigned to it here.
+                </p>
             </div>
             {#if failed}
                 <Button size="sm" class="ml-auto" onclick={() => lookUp(unknown)}><SolarRefresh class="size-4" />Load linked members</Button>
             {/if}
         </div>
         <ul class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,19rem),1fr))] gap-2">
-            {#each rows as { tag, name, townHall, application, otherClan, account } (tag)}
+            {#each rows as { tag, name, townHall, application, otherClan, account, wars } (tag)}
                 <li class="flex min-w-0 flex-col gap-2.5 rounded-2xl bg-taupe-900 p-3" data-avatar-host>
                     <div class="flex min-w-0 items-center gap-3">
                         <div class="shrink-0" data-tip="Town Hall {townHall}"><TownHall level={townHall} class="size-9" /></div>
@@ -150,6 +163,7 @@
                             </Button>
                         {/if}
                     </div>
+                    {#if wars}<WarDays {...wars} />{/if}
                 </li>
             {/each}
         </ul>

@@ -15,7 +15,6 @@
     import ConfirmationDialog from "#lib/components/ui/ConfirmationDialog.svelte";
     import Dialog from "#lib/components/ui/Dialog.svelte";
     import Input from "#lib/components/ui/Input.svelte";
-    import { FIELD } from "#lib/components/ui/input/field.js";
     import PageHeader from "#lib/components/ui/PageHeader.svelte";
     import Seo from "#lib/components/ui/Seo.svelte";
     import Spinner from "#lib/components/ui/Spinner.svelte";
@@ -29,22 +28,20 @@
     import { jobs } from "#lib/jobs.svelte.js";
     import { toast } from "#lib/toast.js";
     import { cn, errorMessage } from "#lib/utils.js";
+    import { formatWeight, TOTALS_NOTE, WEIGHT_NOTE } from "#lib/utils/game.js";
     import { details, listNames, lookupName } from "#lib/utils/names.js";
-    import { overlayScrollbar } from "#lib/utils/overlayScrollbar.js";
     import { submitForm } from "#lib/utils/submitForm.js";
     import { Clipboard } from "@ark-ui/svelte/clipboard";
     import {
         createCocAccount,
         deleteCocAccountsBulk,
+        getAdminClans,
         getAdminCocAccounts,
         getAdminUsers,
-        syncCocAccounts,
         syncCocAccountWarWeights,
         updateCocAccountExternal,
-        updateCocAccountStats,
-        updateCocAccountWarWeight,
+        type GetAdminClansResponse,
         type GetAdminCocAccountsResponse,
-        type SyncCocAccountsResponse,
         type SyncCocAccountWarWeightsResponse,
     } from "@repo/clashofclans-client";
     import { renderComponent, renderSnippet, type RowSelectionState, type SortingState } from "@tanstack/svelte-table";
@@ -60,7 +57,6 @@
     import SolarTrashBinTrash from "~icons/solar/trash-bin-trash-bold-duotone";
     import SolarWidget4 from "~icons/solar/widget-4-bold-duotone";
 
-    type SyncResult = SyncCocAccountsResponse["data"];
     type WarWeightSyncResult = SyncCocAccountWarWeightsResponse["data"];
     type Account = GetAdminCocAccountsResponse["data"]["accounts"][number] & { discordNickname?: string };
 
@@ -82,15 +78,12 @@
 
     let accountPanel = $state<CocAccountPanel>();
 
-    let sheetDialogOpen = $state(false);
-    let sheetPanel: SidePanel | null = $state(null);
-    let sheetResult = $state.raw<SyncResult | null>(null);
-
     const WEIGHT_JOB = "coc-accounts:war-weights";
-    let weightDialogOpen = $state(false);
     let weightSyncing = $derived(jobs.running(WEIGHT_JOB));
     let weightPanel: SidePanel | null = $state(null);
     let weightResult = $state.raw<WarWeightSyncResult | null>(null);
+    let weightClans = $state.raw<GetAdminClansResponse["data"]["clans"]>([]);
+    const unreachable = $derived(new Set(weightResult?.failedClans.map((clan) => clan.tag)));
 
     let addOpen = $state(false);
     let addMember = $state.raw<ComboboxUser | null>(null);
@@ -108,13 +101,6 @@
                 .transform((tag) => (tag.startsWith("#") ? tag : `#${tag}`))
                 .pipe(z.string().max(20, "That's too long for a tag"))
                 .default(""),
-            warWeight: z
-                .number()
-                .int("Use a whole number")
-                .min(0, "Can't be negative")
-                .nullable()
-                .transform((weight) => weight ?? 0)
-                .default(0),
             isExternal: z.boolean().default(false),
         }),
         {
@@ -198,32 +184,14 @@
         }
     }
 
-    const sheetForm = spaForm(
-        z.object({ sheetUrl: z.string().trim().min(1, "Paste a Google Sheet link").pipe(z.url("That isn't a link")).default("") }),
-        {
-            onSubmit: async ({ sheetUrl }) => {
-                try {
-                    const resp = await syncCocAccounts({ body: { sheetUrl } });
-                    if (!resp.data) return errorMessage(resp.error) ?? "Sheet could not be read";
-                    sheetResult = resp.data.data;
-                    sheetDialogOpen = false;
-                    sheetPanel?.open("sheet-sync");
-                    toast.success(`Synced ${plural(sheetResult.updated, "account")}`);
-                    list.reset();
-                } catch (error) {
-                    return errorMessage(error) ?? "Sync failed. Make sure anyone with the link can view the sheet.";
-                }
-            },
-        },
-    );
-    const { form: sheetValues, attach: sheetAttach, submitting: sheetSyncing } = sheetForm;
-
-    function openSheetSync() {
-        if (!$sheetSyncing) sheetForm.reset();
-        sheetDialogOpen = true;
-    }
-
     const fwaMembersUrl = (clanTag: string) => `https://fwastats.com/Clan/${encodeURIComponent(clanTag.replace(/^#/, ""))}/Members.json`;
+
+    async function openWeights() {
+        weightResult = null;
+        weightPanel?.open("war-weights");
+        const resp = await getAdminClans({}).catch(() => null);
+        if (resp?.data) weightClans = resp.data.data.clans;
+    }
 
     function syncWarWeights() {
         jobs.start(WEIGHT_JOB, "Syncing war weights from FWA", async () => {
@@ -232,7 +200,8 @@
                 if (!resp.data) throw new Error(errorMessage(resp.error) ?? "Failed to sync war weights");
                 const { updated, failedClans } = resp.data.data;
                 const message = `Updated ${plural(updated, "war weight")}`;
-                if (failedClans.length) toast.warning(message, { description: `${plural(failedClans.length, "clan")} couldn't be reached` });
+                if (failedClans.length)
+                    toast.warning(message, { description: `${plural(failedClans.length, "clan")} couldn't be reached, so paste those in` });
                 else toast.success(message);
                 return resp.data.data;
             } catch (error) {
@@ -243,8 +212,6 @@
     jobs.onResult<WarWeightSyncResult | undefined>(WEIGHT_JOB, (result) => {
         if (!result) return;
         weightResult = result;
-        pasteForm.reset();
-        weightPanel?.open("war-weights");
         list.reset();
     });
 
@@ -281,7 +248,9 @@
                 try {
                     const resp = await syncCocAccountWarWeights({ body: { members: parseFwaMembers(json) ?? [] } });
                     if (!resp.data) return errorMessage(resp.error) ?? "Failed to apply weights";
-                    toast.success(`Updated ${plural(resp.data.data.updated, "war weight")} from the pasted roster`);
+                    const { updated } = resp.data.data;
+                    if (!updated) return "None of these belong to a linked account, or the weights can't be right";
+                    toast.success(`Updated ${plural(updated, "war weight")} from the pasted roster`);
                     list.reset();
                 } catch (error) {
                     return errorMessage(error) ?? "Failed to apply weights";
@@ -290,6 +259,7 @@
         },
     );
     const { form: pasteValues, attach: pasteAttach, submitting: pasting } = pasteForm;
+    const pasted = $derived(parseFwaMembers($pasteValues.json ?? ""));
 
     function clearSelection() {
         rowSelection = {};
@@ -333,18 +303,16 @@
         return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
     }
 
-    // Columns mirror the Google Sheet import shape (see syncCocAccounts), so an exported file can be edited and synced straight back in.
     const CSV_COLUMNS: { header: string; field: string }[] = [
         { header: "Tag", field: "cocAccountTag" },
         { header: "Discord ID", field: "discordUserId" },
-        { header: "Current Clan", field: "currentClan" },
+        { header: "Clan", field: "clanName" },
         { header: "Town Hall", field: "townHall" },
         { header: "Total Donated", field: "totalDonated" },
         { header: "Total Received", field: "totalReceived" },
         { header: "Clan Games", field: "clanGames" },
         { header: "Capital Gold Looted", field: "capitalGoldLooted" },
         { header: "Capital Gold Contributed", field: "capitalGoldContributed" },
-        { header: "Activity Score", field: "activityScore" },
         { header: "Nickname", field: "discordNickname" },
     ];
 
@@ -384,36 +352,7 @@
 
     const formatNumber = (value: unknown) => (value != null ? Number(value).toLocaleString() : "");
 
-    type StatField =
-        | "currentClan"
-        | "totalDonated"
-        | "totalReceived"
-        | "clanGames"
-        | "capitalGoldLooted"
-        | "capitalGoldContributed"
-        | "activityScore";
-
-    async function saveWarWeight(account: Account, warWeight: number) {
-        if (!Number.isInteger(warWeight) || warWeight < 0) {
-            toast.error("War weight has to be a whole number, 0 or more", { description: `Nothing changed for ${account.cocAccountTag}` });
-            return;
-        }
-        const previous = account.warWeight;
-        const naming = nameOf(account);
-        const same = (a: Account) => a.id === account.id;
-        list.update(same, () => ({ warWeight }));
-        try {
-            const resp = await updateCocAccountWarWeight({ path: { id: account.id }, body: { warWeight } });
-            if (!resp.data) throw new Error(errorMessage(resp.error));
-            list.update(same, () => ({ warWeight: resp.data.data.account.warWeight }));
-            toast.success(`${await naming}: war weight set to ${resp.data.data.account.warWeight.toLocaleString()}`, {
-                description: details(`Was ${(previous ?? 0).toLocaleString()}`, `Owned by ${account.ownerName}`),
-            });
-        } catch (error) {
-            list.update(same, () => ({ warWeight: previous }));
-            toast.error(`Couldn't change the war weight of ${await naming}`, { description: errorMessage(error) });
-        }
-    }
+    type StatField = "totalDonated" | "totalReceived" | "clanGames" | "capitalGoldLooted" | "capitalGoldContributed";
 
     async function saveExternal(account: Account, isExternal: boolean) {
         const previous = account.isExternal;
@@ -433,46 +372,10 @@
         }
     }
 
-    async function saveStat(account: Account, field: StatField, label: string, input: string | number) {
-        let value: string | number | null;
-        if (field === "currentClan") {
-            const text = String(input ?? "").trim();
-            value = text === "" ? null : text;
-        } else {
-            const n = Number(input);
-            if (!Number.isInteger(n) || n < 0) {
-                toast.error(`${label} has to be a whole number, 0 or more`, { description: `Nothing changed for ${account.cocAccountTag}` });
-                return;
-            }
-            value = n;
-        }
-        const previous = account[field];
-        const naming = nameOf(account);
-        const same = (a: Account) => a.id === account.id;
-        list.update(same, () => ({ [field]: value, ...(field === "currentClan" && { currentClanBadge: null }) }));
-        try {
-            const resp = await updateCocAccountStats({ path: { id: account.id }, body: { [field]: value } });
-            if (!resp.data) throw new Error(errorMessage(resp.error));
-            list.update(same, () => ({ [field]: (resp.data.data.account as Record<string, unknown>)[field] }));
-            const shown = (v: unknown) => (typeof v === "number" ? v.toLocaleString() : v || "empty");
-            toast.success(`${await naming}: ${label.toLowerCase()} ${value === null ? "cleared" : `set to ${shown(value)}`}`, {
-                description: details(`Was ${shown(previous)}`, `Owned by ${account.ownerName}`),
-            });
-            if (field === "currentClan") void list.refresh();
-        } catch (error) {
-            list.update(same, () => ({ [field]: previous, currentClanBadge: account.currentClanBadge }));
-            toast.error(`Couldn't change ${label.toLowerCase()} for ${await naming}`, { description: errorMessage(error) });
-        }
-    }
+    const CAPITAL_NOTE = "All time, straight from the game. It updates about once a day.";
 
-    function statColumn(field: Exclude<StatField, "currentClan">, header: string, size: number): TableColumn<Account> {
-        return {
-            accessorKey: field,
-            header,
-            size,
-            cell: ({ getValue }) => formatNumber(getValue()),
-            meta: { edit: { type: "number", commit: (a: Account, n: number) => saveStat(a, field, header, n) } },
-        };
+    function statColumn(field: StatField, header: string, size: number, note: string): TableColumn<Account> {
+        return { accessorKey: field, header, size, cell: ({ getValue }) => formatNumber(getValue()), meta: { note } };
     }
 
     const columns: TableColumn<Account>[] = [
@@ -501,21 +404,17 @@
                 }),
         },
         {
-            accessorKey: "currentClan",
+            accessorKey: "clanName",
             header: "Clan",
             size: 180,
             cell: ({ row }) => renderSnippet(clanCell, row.original),
-            meta: {
-                note: "Entered by hand or from the sheet, so it may not be the clan they're in now. Open the account to see their real clan.",
-                edit: { type: "text", commit: (a: Account, v: string) => saveStat(a, "currentClan", "Clan", v) },
-            },
         },
         {
             accessorKey: "warWeight",
             header: "War weight",
             size: 130,
-            cell: ({ getValue }) => formatNumber(getValue()),
-            meta: { edit: { type: "number", commit: saveWarWeight } },
+            cell: ({ row }) => formatWeight(row.original.warWeight, row.original.weightEstimated),
+            meta: { note: WEIGHT_NOTE },
         },
         {
             accessorKey: "isExternal",
@@ -523,12 +422,18 @@
             size: 110,
             cell: ({ row }) => renderSnippet(externalCell, row.original),
         },
-        statColumn("totalDonated", "Donated", 140),
-        statColumn("totalReceived", "Received", 140),
-        statColumn("clanGames", "Clan games", 130),
-        statColumn("capitalGoldLooted", "Capital looted", 140),
-        statColumn("capitalGoldContributed", "Capital contributed", 170),
-        statColumn("activityScore", "Activity score", 140),
+        {
+            accessorKey: "warPreference",
+            header: "War",
+            size: 100,
+            cell: ({ row }) => renderSnippet(warCell, row.original),
+            meta: { note: "The in or out for war setting they chose in the game. It can be up to a day old. Open the account to check it again." },
+        },
+        statColumn("totalDonated", "Donated", 140, TOTALS_NOTE),
+        statColumn("totalReceived", "Received", 140, TOTALS_NOTE),
+        statColumn("clanGames", "Clan games", 130, TOTALS_NOTE),
+        statColumn("capitalGoldLooted", "Capital looted", 160, CAPITAL_NOTE),
+        statColumn("capitalGoldContributed", "Capital contributed", 190, CAPITAL_NOTE),
     ];
 
     $effect(() => {
@@ -539,10 +444,16 @@
 </script>
 
 {#snippet clanCell(account: Account)}
-    {#if account.currentClan}
+    {#if account.clanName}
         <span class="flex min-w-0 items-center gap-2.5">
-            <ClanBadge src={account.currentClanBadge} /><span class="truncate">{account.currentClan}</span>
+            <ClanBadge src={account.clanBadge} /><span class="truncate">{account.clanName}</span>
         </span>
+    {/if}
+{/snippet}
+
+{#snippet warCell({ warPreference }: Account)}
+    {#if warPreference}
+        <span class={warPreference === "out" ? "font-medium text-taupe-100" : "text-taupe-500"}>{warPreference === "out" ? "Out" : "In"}</span>
     {/if}
 {/snippet}
 
@@ -554,46 +465,6 @@
         onchange={(e) => saveExternal(account, e.currentTarget.checked)}
         aria-label="External account"
     />
-{/snippet}
-
-{#snippet copyList(title: string, note: string, rows: { name: string | null; tag: string }[], empty: string)}
-    <section class="flex flex-col gap-2">
-        <div class="flex min-h-9 items-center justify-between gap-2">
-            <div class="flex min-w-0 flex-col">
-                <h3 class="text-sm font-semibold text-taupe-50">
-                    {title} <span class="font-normal text-taupe-500 tabular-nums">{rows.length}</span>
-                </h3>
-                <p class="text-xs text-taupe-400">{rows.length ? note : empty}</p>
-            </div>
-            {#if rows.length}
-                <Clipboard.Root value={rows.map((r) => `${r.name ?? ""} ${r.tag}`.trim()).join("\n")} timeout={1500} class="shrink-0">
-                    <Clipboard.Trigger
-                        class="tap flex h-8 items-center gap-1.5 rounded-xl bg-taupe-800 px-3 text-xs font-medium text-taupe-100 outline-none hover:bg-taupe-700 focus-visible:ring-2 focus-visible:ring-taupe-400/70"
-                    >
-                        <Clipboard.Context>
-                            {#snippet render(clipboard)}
-                                {#if clipboard().copied}
-                                    <SolarCheck class="size-4 {TONE_TEXT.green}" />Copied
-                                {:else}
-                                    <SolarCopy class="size-4" />Copy all
-                                {/if}
-                            {/snippet}
-                        </Clipboard.Context>
-                    </Clipboard.Trigger>
-                </Clipboard.Root>
-            {/if}
-        </div>
-        {#if rows.length}
-            <ul class="flex flex-col text-sm">
-                {#each rows as row, i (i)}
-                    <li class="flex min-h-8 items-center justify-between gap-3">
-                        <span class={row.name ? "truncate text-taupe-200" : "text-taupe-500"}>{row.name || "Unknown"}</span>
-                        <span class="shrink-0 font-mono text-xs text-taupe-400">{row.tag}</span>
-                    </li>
-                {/each}
-            </ul>
-        {/if}
-    </section>
 {/snippet}
 
 <Seo title="COC Accounts" description="View linked Clash of Clans accounts and manage their war weights." />
@@ -620,18 +491,15 @@
                 label="More actions"
                 class="size-10 rounded-2xl bg-taupe-800 hover:bg-taupe-700 data-[state=open]:bg-taupe-700"
                 items={[
-                    { value: "sheet", label: $sheetSyncing ? "Syncing from Google Sheet…" : "Sync from Google Sheet", icon: SolarWidget4 },
                     {
                         value: "weights",
-                        label: weightSyncing ? "Syncing war weights…" : "Sync war weights from FWA",
+                        label: "Get war weights from FWA",
                         icon: SolarScale,
-                        disabled: weightSyncing,
                     },
                     { value: "csv", label: downloading ? "Exporting CSV…" : "Export as CSV", icon: SolarDownloadMinimalistic, disabled: downloading },
                 ]}
                 onSelect={(action) => {
-                    if (action === "sheet") openSheetSync();
-                    else if (action === "weights") weightDialogOpen = true;
+                    if (action === "weights") void openWeights();
                     else downloadCsv();
                 }}
             />
@@ -686,126 +554,76 @@
 <CocAccountPanel
     bind:this={accountPanel}
     onChanged={() => list.refresh()}
-    onPlayer={(id, { townHallLevel: townHall, name }) =>
+    onPlayer={(id, { townHallLevel: townHall, name, clan, warPreference = null }) =>
         list.update(
             (a) => a.id === id,
-            () => ({ townHall, name }),
+            () => ({ townHall, name, warPreference, clanName: clan?.name ?? null, clanBadge: clan?.badgeUrls.small ?? null }),
         )}
 />
 
 <SidePanel
-    bind:this={sheetPanel}
-    title="Google Sheet sync"
-    description={sheetResult
-        ? `Updated ${plural(sheetResult.updated, "account")}.${sheetResult.skipped ? ` Skipped ${plural(sheetResult.skipped, "row")} without a tag.` : ""}`
-        : undefined}
->
-    {#if sheetResult}
-        <div class="flex flex-col gap-6">
-            {@render copyList(
-                "Not in the sheet",
-                "Linked accounts with no matching row.",
-                sheetResult.notInSheet.map((a) => ({ name: a.ownerName, tag: a.cocAccountTag })),
-                "Every linked account was in the sheet.",
-            )}
-            {@render copyList("Not linked", "Rows whose tag isn't linked to anyone.", sheetResult.notLinked, "Every row matched a linked account.")}
-        </div>
-    {/if}
-</SidePanel>
-
-<SidePanel
     bind:this={weightPanel}
-    title="War weight sync"
-    description={weightResult ? `Updated ${plural(weightResult.updated, "account")}.` : undefined}
+    title="War weights"
+    description="Most are worked out from each account's levels. FWA's real numbers keep them accurate, so bring those in about once a month."
 >
-    {#if weightResult}
-        <div class="flex flex-col gap-6">
-            {#if weightResult.failedClans.length}
-                <section class="flex flex-col gap-3">
-                    <div class="flex flex-col">
-                        <h3 class="text-sm font-semibold {TONE_TEXT.amber}">Couldn't reach {plural(weightResult.failedClans.length, "clan")}</h3>
-                        <p class="text-xs text-taupe-400">Open each link, copy all of the JSON and paste it below, one clan at a time.</p>
-                    </div>
-                    <ul class="flex flex-col gap-1">
-                        {#each weightResult.failedClans as clan (clan.tag)}
-                            <li>
-                                <a
-                                    href={fwaMembersUrl(clan.tag)}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    class="tap flex h-10 items-center gap-2 rounded-2xl bg-taupe-800 px-3.5 text-sm text-taupe-100 outline-none hover:bg-taupe-700 focus-visible:ring-2 focus-visible:ring-taupe-400/70"
-                                >
-                                    <span class="min-w-0 flex-1 truncate">{clan.name ?? clan.tag}</span>
-                                    <span class="font-mono text-xs text-taupe-400">{clan.tag}</span>
-                                    <SolarSquareArrowRightUp class="size-4 text-taupe-400" />
-                                </a>
-                            </li>
-                        {/each}
-                    </ul>
-                    <form {@attach pasteAttach} method="POST" class="flex flex-col gap-3">
-                        <Field form={pasteForm} name="json" label="Members.json" class="relative">
-                            {#snippet children(props)}
-                                <textarea
-                                    {...props}
-                                    {@attach overlayScrollbar}
-                                    bind:value={$pasteValues.json}
-                                    rows="4"
-                                    placeholder={'[{ "tag": "#2PP0JCCL", "weight": 145000 }]'}
-                                    disabled={$pasting}
-                                    class={cn(FIELD, "h-auto resize-y px-4 py-2.5 font-mono text-xs")}></textarea>
-                            {/snippet}
-                        </Field>
-                        <FormError form={pasteForm} />
-                        <SubmitButton form={pasteForm} class="self-start">Apply weights</SubmitButton>
-                    </form>
-                </section>
-            {/if}
-            {@render copyList(
-                "Not on FWA",
-                "Linked main accounts with no weight in any JPA clan's roster.",
-                weightResult.notInFwa.map((a) => ({ name: a.ownerName, tag: a.cocAccountTag })),
-                "Every linked main account got a war weight.",
-            )}
-        </div>
-    {/if}
+    <div class="flex flex-col gap-6">
+        <Button variant="success" disabled={weightSyncing} onclick={syncWarWeights}>
+            {#if weightSyncing}<Spinner class="size-4.5" />Getting them{:else}<SolarScale class="size-4.5" />Get them from FWA{/if}
+        </Button>
+        <section class="flex flex-col gap-3">
+            <div class="flex flex-col">
+                <h3 class="text-sm font-semibold text-taupe-50">Or paste them in</h3>
+                <p class="text-xs text-taupe-400">
+                    {unreachable.size
+                        ? "FWA couldn't be reached for the clans in yellow. Open each one, copy the whole page and paste it below."
+                        : "Only needed when FWA can't be reached. Open a clan, copy the whole page and paste it below."}
+                </p>
+            </div>
+            <ul class="flex flex-wrap gap-1.5">
+                {#each weightClans as clan (clan.cocClanTag)}
+                    <li class="min-w-0">
+                        <a
+                            href={fwaMembersUrl(clan.cocClanTag)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class={cn(
+                                "tap flex h-8 items-center gap-1.5 rounded-xl bg-taupe-800 px-3 text-xs font-medium text-taupe-200 outline-none hover:bg-taupe-700 focus-visible:ring-2 focus-visible:ring-taupe-400/70",
+                                unreachable.has(clan.cocClanTag) && TONE_TEXT.amber,
+                            )}
+                        >
+                            <span class="truncate">{clan.cocClanName ?? clan.cocClanTag}</span>
+                            <SolarSquareArrowRightUp class="size-3.5 shrink-0 opacity-60" />
+                        </a>
+                    </li>
+                {/each}
+            </ul>
+            <form {@attach pasteAttach} method="POST" class="flex flex-col gap-3">
+                <Field form={pasteForm} name="json" label="What you copied">
+                    {#snippet children(props)}
+                        {#await import("#lib/components/ui/JsonEditor.svelte")}
+                            <div class="h-36 skeleton rounded-2xl"></div>
+                        {:then { default: JsonEditor }}
+                            <JsonEditor
+                                {...props}
+                                bind:value={$pasteValues.json}
+                                label="What you copied"
+                                placeholder={'[{ "tag": "#2PP0JCCL", "weight": 145000 }]'}
+                                disabled={$pasting}
+                            />
+                        {/await}
+                    {/snippet}
+                </Field>
+                <FormError form={pasteForm} />
+                <div class="flex items-center justify-between gap-3">
+                    <p class="text-xs text-taupe-400" aria-live="polite">
+                        {pasted?.length ? `${plural(pasted.length, "weight")} ready to save` : ""}
+                    </p>
+                    <SubmitButton form={pasteForm} disabled={!$pasteValues.json?.trim()}>Save weights</SubmitButton>
+                </div>
+            </form>
+        </section>
+    </div>
 </SidePanel>
-
-<Dialog
-    bind:open={sheetDialogOpen}
-    title="Sync from Google Sheet"
-    description="Rows are matched to accounts by tag, and their stats are overwritten with what's in the sheet."
-    confirmText="Sync"
-    confirmDisabled={$sheetSyncing}
-    onConfirm={() => submitForm(sheetForm)}
->
-    <form {@attach sheetAttach} method="POST" class="flex flex-col gap-4">
-        <Field form={sheetForm} name="sheetUrl" label="Sheet link" help="Share it so anyone with the link can view it.">
-            {#snippet children(props)}
-                <Input
-                    {...props}
-                    inputmode="url"
-                    autocomplete="off"
-                    placeholder="https://docs.google.com/spreadsheets/d/…"
-                    bind:value={$sheetValues.sheetUrl}
-                    disabled={$sheetSyncing}
-                />
-            {/snippet}
-        </Field>
-        <FormError form={sheetForm} />
-    </form>
-</Dialog>
-
-<Dialog
-    bind:open={weightDialogOpen}
-    title="Sync war weights from FWA?"
-    description="This overwrites the war weight of every linked account found in a JPA clan's roster on fwastats.com."
-    confirmText="Sync war weights"
-    onConfirm={syncWarWeights}
->
-    <p class="text-sm text-taupe-400">
-        Accounts without a weight on FWA stay as they are. If a clan can't be reached, you can paste its roster in afterwards.
-    </p>
-</Dialog>
 
 <Dialog
     bind:open={addOpen}
@@ -827,18 +645,11 @@
                 />
             {/snippet}
         </Field>
-        <div class="grid grid-cols-2 items-start gap-3">
-            <Field form={addForm} name="tag" label="Account tag">
-                {#snippet children(props)}
-                    <Input {...props} placeholder="#2PP0JCCL" autocomplete="off" bind:value={$addValues.tag} disabled={$adding} />
-                {/snippet}
-            </Field>
-            <Field form={addForm} name="warWeight" label="War weight">
-                {#snippet children(props)}
-                    <Input {...props} type="number" min={0} bind:value={$addValues.warWeight} disabled={$adding} />
-                {/snippet}
-            </Field>
-        </div>
+        <Field form={addForm} name="tag" label="Account tag">
+            {#snippet children(props)}
+                <Input {...props} placeholder="#2PP0JCCL" autocomplete="off" bind:value={$addValues.tag} disabled={$adding} />
+            {/snippet}
+        </Field>
         <Field form={addForm} name="isExternal" label="External" help="Only brought in for CWL." inline>
             {#snippet children(props)}
                 <Toggle {...props} bind:checked={$addValues.isExternal} disabled={$adding} />

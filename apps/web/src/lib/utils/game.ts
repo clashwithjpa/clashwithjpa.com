@@ -17,14 +17,17 @@ export function cleanTag(text: string) {
     return letters && `#${letters}`;
 }
 
+/** The game writes times without dashes, like `20261221T013607.000Z`. */
+export const parseGameTime = (value: string) => new Date(value.replace(/^(\d{4})(\d\d)(\d\d)T(\d\d)(\d\d)/, "$1-$2-$3T$4:$5:"));
+
 const slug = (name: string) => name.toLowerCase().replaceAll(" ", "_");
 export const heroUrl = (name: string) => `https://assets.clashk.ing/heroes/${slug(name)}/icon.webp`;
 export const equipmentUrl = (name: string) => `https://assets.clashk.ing/equipment/${slug(name)}.webp`;
 export const builderHallUrl = (level: number) => `https://assets.clashk.ing/buildings/builder-base/builder_hall/level_${level}.webp`;
 
 export function warLeagueUrl(league: string) {
-    const [, tier, division] = /^(\w+) League (I{1,3})$/i.exec(league.trim()) ?? [];
-    const file = tier ? `${tier.toLowerCase()}_league_${division.length}` : /^unranked/i.test(league) && "unranked";
+    const [, tier, division] = /^(\w+) League(?: (I{1,3}))?$/i.exec(league.trim()) ?? [];
+    const file = tier ? `${tier.toLowerCase()}_league${division ? `_${division.length}` : ""}` : /^unranked/i.test(league) && "unranked";
     return file ? `https://assets.clashk.ing/leagues/cwl/${file}.png` : null;
 }
 
@@ -47,3 +50,10 @@ export const strikesText = (total: number) => {
     const rounded = Math.round(total * 10) / 10;
     return `${rounded} strike${rounded === 1 ? "" : "s"}`;
 };
+
+export const formatWeight = (weight: number | null | undefined, estimated?: boolean) =>
+    weight ? `${estimated ? "≈ " : ""}${weight.toLocaleString()}` : "Not known yet";
+
+export const TOTALS_NOTE = "What we counted while they were in our clans, over the last 120 days. Blank if they haven't been in one.";
+export const WEIGHT_NOTE =
+    "A plain number is FWA's own. ≈ means FWA doesn't have the account, or it was upgraded since, so it's worked out from its levels.";

@@ -202,14 +202,14 @@
             {#snippet actions()}
                 <Input
                     type="search"
-                    placeholder="Search users"
+                    placeholder="Name or @handle"
                     aria-label="Search users"
                     bind:value={searchText}
                     oninput={() => search(300)}
                     onchange={() => search(0)}
-                    class="min-w-36 flex-1 @4xl:max-w-80"
+                    class="min-w-full flex-1 @md:min-w-36 @4xl:max-w-80"
                 />
-                <Select aria-label="Sort by" options={SORTS} bind:value={sort} onValueChange={restart} class="w-40 shrink-0" />
+                <Select aria-label="Sort by" options={SORTS} bind:value={sort} onValueChange={restart} class="flex-1 @md:w-40 @md:flex-none" />
             {/snippet}
         </PageHeader>
 

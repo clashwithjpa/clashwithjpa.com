@@ -91,7 +91,7 @@
             {@render rows()}
 
             <div class="absolute inset-y-6 left-3 z-10 w-4 pointer-coarse:inset-y-6.5">
-                <Slider.Control class="size-full">
+                <Slider.Control class="size-full cursor-pointer data-disabled:cursor-not-allowed">
                     <Slider.Track class="mx-auto h-full w-1.5 rounded-full bg-taupe-700">
                         <Slider.Range class="w-full rounded-full bg-taupe-300 transition-[height] duration-250 ease-smooth" />
                     </Slider.Track>

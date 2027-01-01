@@ -19,6 +19,13 @@ export const STATE_LABEL: Record<string, string> = { preparation: "Preparation",
 export const RESULT_LABEL: Record<string, string> = { win: "Victory", lose: "Defeat", tie: "Draw" };
 export const RESULT_TEXT: Record<string, string> = { win: "text-[#b9f07a]", lose: "text-[#ff8a75]", tie: "text-white" };
 
+export const MODIFIER_LABEL: Record<string, string> = {
+    hardMode: "Hard mode",
+    minusOne: "Modifier −1",
+    minusTwo: "Modifier −2",
+    minusThree: "Modifier −3",
+};
+
 export const isActive = (state: string) => state === "inWar" || state === "preparation";
 
 export const missedAttacks = (w: Pick<WarSummary, "teamSize" | "attacksPerMember" | "clanAttacks">) =>

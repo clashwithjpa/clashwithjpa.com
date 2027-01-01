@@ -24,6 +24,25 @@
 }
 
 @layer base {
+    :is(
+        button,
+        summary,
+        select,
+        [role="button"],
+        [role="option"],
+        [role="menuitem"],
+        input:is([type="checkbox"], [type="radio"], [type="file"]),
+        label:has(input:is([type="checkbox"], [type="radio"]))
+    ) {
+        cursor: pointer;
+    }
+    ::file-selector-button {
+        cursor: inherit;
+    }
+    :is(button, select, input, textarea, [role="button"], [role="option"], [role="menuitem"]):is(:disabled, [aria-disabled="true"], [data-disabled]) {
+        cursor: not-allowed;
+    }
+
     html[data-app] * {
         corner-shape: superellipse(1.4);
     }

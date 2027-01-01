@@ -18,14 +18,13 @@
         discordUserId?: string | null;
         isExternal?: boolean;
         warWeight?: number | null;
-        currentClan?: string | null;
+        weightEstimated?: boolean;
+        clanName?: string | null;
+        clanBadge?: string | null;
         townHall?: number | null;
         totalDonated?: number | null;
         totalReceived?: number | null;
         clanGames?: number | null;
-        capitalGoldLooted?: number | null;
-        capitalGoldContributed?: number | null;
-        activityScore?: number | null;
         ownerName?: string | null;
         ownerImage?: string | null;
         ownerRole?: string | null;
@@ -47,7 +46,7 @@
     import { townHallUrl } from "#lib/components/ui/TownHall.svelte";
     import type { Role } from "#lib/config/roles.js";
     import { cn } from "#lib/utils.js";
-    import { builderHallUrl, clanLine, equipmentUrl, heroUrl, homeHeroes, lifetime, type Player } from "#lib/utils/game.js";
+    import { builderHallUrl, clanLine, equipmentUrl, formatWeight, heroUrl, homeHeroes, lifetime, type Player } from "#lib/utils/game.js";
     import SolarAltArrowRight from "~icons/solar/alt-arrow-right-linear";
     import SolarSquareArrowRightUp from "~icons/solar/square-arrow-right-up-linear";
 
@@ -91,17 +90,13 @@
         { icon: "labels/clan-capital", value: fmt(player?.clanCapitalContributions), label: "Capital gold given" },
     ]);
 
-    // The sheet leaves 0 for anything it doesn't know.
     const records = $derived([
-        { label: "War weight", value: account.warWeight ? fmt(account.warWeight) : "Not set" },
+        { label: "War weight", value: formatWeight(account.warWeight, account.weightEstimated) },
         ...(
             [
-                ["Activity score", account.activityScore],
-                ["Total donated", account.totalDonated],
-                ["Total received", account.totalReceived],
-                ["Clan games", account.clanGames],
-                ["Capital looted", account.capitalGoldLooted],
-                ["Capital contributed", account.capitalGoldContributed],
+                ["Donated, 120 days", account.totalDonated],
+                ["Received, 120 days", account.totalReceived],
+                ["Clan games, 120 days", account.clanGames],
             ] as const
         ).flatMap(([label, value]) => (value ? [{ label, value: fmt(value) }] : [])),
     ]);
@@ -166,8 +161,8 @@
                 <Badge variant="ghost" content={clanLine(player)} icon={player.clan?.badgeUrls.small} iconSize="size-4" class="min-w-0 shrink" />
             {:else if playerLoading}
                 <div class="h-5 w-32 skeleton rounded-lg"></div>
-            {:else if account.currentClan}
-                <Badge variant="ghost" content={account.currentClan} class="min-w-0 shrink" />
+            {:else if account.clanName}
+                <Badge variant="ghost" content={account.clanName} icon={account.clanBadge ?? undefined} iconSize="size-4" class="min-w-0 shrink" />
             {/if}
         </div>
         <Button
@@ -233,7 +228,7 @@
             </section>
         {/if}
         <section class="flex flex-col gap-2">
-            <h3 class="text-sm font-semibold text-taupe-50">Staff records</h3>
+            <h3 class="text-sm font-semibold text-taupe-50">Our records</h3>
             <dl class="grid grid-cols-2 gap-x-4 gap-y-3 rounded-2xl bg-taupe-800 p-3">
                 {#each records as record, i (record.label)}
                     {const wide = $derived(i === 0 && records.length % 2 === 1)}

@@ -33,13 +33,19 @@
 </script>
 
 <form {@attach attach} method="POST" class="flex flex-col">
-    <Field {form} name="guildId" label="Server" help={servers.length ? undefined : "Add the bot to your server in Discord, then reload this page."}>
+    <Field
+        {form}
+        name="guildId"
+        label="Discord server"
+        class="[&_label]:sr-only"
+        help={servers.length ? undefined : "Add the bot to your server in Discord, then reload this page."}
+    >
         {#snippet children(props)}
             <ServerPicker {...props} bind:value={$values.guildId} {servers} disabled={$submitting} />
         {/snippet}
     </Field>
     {#if changed}
-        <div class="flex flex-col gap-3 pt-3" transition:slide={{ duration: 200 }}>
+        <div class="flex flex-col gap-3 px-5 pt-3 pb-5" transition:slide={{ duration: 200 }}>
             <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
                 {#if guildId}
                     <p class="min-w-0 flex-1 text-xs {TONE_TEXT.amber}">

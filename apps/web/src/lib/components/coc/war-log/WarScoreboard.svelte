@@ -3,7 +3,18 @@
     import Icon from "#lib/components/ui/Icon.svelte";
     import { cn } from "#lib/utils.js";
     import Momentum from "./Momentum.svelte";
-    import { formatCountdown, formatDateTime, isActive, pct, RESULT_LABEL, RESULT_TEXT, STATE_LABEL, type Side, type WarDetail } from "./warLog";
+    import {
+        formatCountdown,
+        formatDateTime,
+        isActive,
+        MODIFIER_LABEL,
+        pct,
+        RESULT_LABEL,
+        RESULT_TEXT,
+        STATE_LABEL,
+        type Side,
+        type WarDetail,
+    } from "./warLog";
 
     let { war, now, fwaCall = null }: { war: WarDetail; now: number; fwaCall?: "win" | "lose" | null } = $props();
 
@@ -13,6 +24,7 @@
         warEnded: "from-taupe-400 to-taupe-600",
     };
 
+    const modifier = $derived(MODIFIER_LABEL[war.battleModifier ?? ""]);
     const totalAttacks = $derived(war.teamSize * war.attacksPerMember);
     const countdown = $derived.by(() => {
         if (!isActive(war.state)) return null;
@@ -85,8 +97,8 @@
             >
                 {STATE_LABEL[war.state] ?? war.state}
             </span>
-            {#if war.battleModifier && war.battleModifier !== "none"}
-                <span class="rounded-md px-2 py-0.5 font-coc text-xs text-parchment coc-slot">Hard mode</span>
+            {#if modifier}
+                <span class="rounded-md px-2 py-0.5 font-coc text-xs text-parchment coc-slot">{modifier}</span>
             {/if}
             {#if fwaCall}
                 <span
