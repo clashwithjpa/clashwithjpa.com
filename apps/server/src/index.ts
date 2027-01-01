@@ -31,6 +31,7 @@ import analytics from "./routes/analytics";
 import apiKeys from "./routes/api-keys";
 import coc from "./routes/coc";
 import community from "./routes/community";
+import cwl from "./routes/cwl";
 import meta from "./routes/meta";
 import strikes from "./routes/strikes";
 import upload from "./routes/upload";
@@ -184,6 +185,7 @@ app.get(
 
 app.route("/coc/war-log", warLog);
 app.route("/coc/strikes", strikes);
+app.route("/coc/cwl", cwl);
 app.route("/coc", coc);
 app.route("/community", community);
 app.route("/admin/strikes", adminStrikes);

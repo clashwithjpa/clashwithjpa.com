@@ -472,6 +472,195 @@ export const getClanStrikesPathSchema = z.object({
     tag: getClanStrikesPathTagSchema,
 });
 
+export const getCwlMonitorStatus200Schema = z.strictObject({
+    success: z.literal(true),
+    data: z.strictObject({
+        season: z.string().nullable(),
+        checkedAt: z.string(),
+        clans: z.array(
+            z.strictObject({
+                tag: z.string(),
+                name: z.string(),
+                badge: z.string().nullable(),
+                league: z.string(),
+                status: z.enum(["inWar", "preparation", "waiting", "ended", "idle", "unknown"]),
+                day: z.number().nullable(),
+                days: z.array(
+                    z.union([
+                        z.strictObject({
+                            state: z.string(),
+                            startTime: z.string(),
+                            endTime: z.string(),
+                            size: z.number(),
+                            clan: z.strictObject({
+                                tag: z.string(),
+                                name: z.string(),
+                                badge: z.string(),
+                                stars: z.number(),
+                                destruction: z.number(),
+                                attacks: z.number(),
+                                townHalls: z.array(
+                                    z.strictObject({
+                                        level: z.number(),
+                                        count: z.number(),
+                                    }),
+                                ),
+                            }),
+                            opponent: z.strictObject({
+                                tag: z.string(),
+                                name: z.string(),
+                                badge: z.string(),
+                                stars: z.number(),
+                                destruction: z.number(),
+                                attacks: z.number(),
+                                townHalls: z.array(
+                                    z.strictObject({
+                                        level: z.number(),
+                                        count: z.number(),
+                                    }),
+                                ),
+                            }),
+                            result: z.union([z.enum(["win", "lose", "tie"]), z.null().nullable()]),
+                        }),
+                        z.null().nullable(),
+                    ]),
+                ),
+                place: z.number().nullable(),
+                stars: z.number(),
+                zone: z.union([z.enum(["up", "down"]), z.null().nullable()]),
+                groupSize: z.number(),
+            }),
+        ),
+    }),
+});
+
+export const getCwlMonitorStatus500Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const getCwlMonitorResponseSchema = getCwlMonitorStatus200Schema;
+
+export const getCwlMonitorErrorSchema = getCwlMonitorStatus500Schema;
+
+export const getCwlMonitorClanPathTagSchema = z.string().min(1).max(20).regex(/^#/);
+
+export const getCwlMonitorClanStatus200Schema = z.strictObject({
+    success: z.literal(true),
+    data: z.strictObject({
+        season: z.string().nullable(),
+        checkedAt: z.string(),
+        clan: z.strictObject({
+            tag: z.string(),
+            name: z.string(),
+            badge: z.string().nullable(),
+            league: z.string(),
+            status: z.enum(["inWar", "preparation", "waiting", "ended", "idle", "unknown"]),
+            day: z.number().nullable(),
+            days: z.array(
+                z.union([
+                    z.strictObject({
+                        state: z.string(),
+                        startTime: z.string(),
+                        endTime: z.string(),
+                        size: z.number(),
+                        clan: z.strictObject({
+                            tag: z.string(),
+                            name: z.string(),
+                            badge: z.string(),
+                            stars: z.number(),
+                            destruction: z.number(),
+                            attacks: z.number(),
+                            townHalls: z.array(
+                                z.strictObject({
+                                    level: z.number(),
+                                    count: z.number(),
+                                }),
+                            ),
+                        }),
+                        opponent: z.strictObject({
+                            tag: z.string(),
+                            name: z.string(),
+                            badge: z.string(),
+                            stars: z.number(),
+                            destruction: z.number(),
+                            attacks: z.number(),
+                            townHalls: z.array(
+                                z.strictObject({
+                                    level: z.number(),
+                                    count: z.number(),
+                                }),
+                            ),
+                        }),
+                        result: z.union([z.enum(["win", "lose", "tie"]), z.null().nullable()]),
+                    }),
+                    z.null().nullable(),
+                ]),
+            ),
+            place: z.number().nullable(),
+            stars: z.number(),
+            zone: z.union([z.enum(["up", "down"]), z.null().nullable()]),
+            groupSize: z.number(),
+            standings: z.array(
+                z.strictObject({
+                    tag: z.string(),
+                    name: z.string(),
+                    badge: z.string(),
+                    place: z.number().nullable(),
+                    stars: z.number(),
+                    destruction: z.number(),
+                    zone: z.union([z.enum(["up", "down"]), z.null().nullable()]),
+                }),
+            ),
+            lineups: z.array(
+                z.array(
+                    z.strictObject({
+                        tag: z.string(),
+                        name: z.string(),
+                        townHall: z.number(),
+                        position: z.number(),
+                        attack: z.union([
+                            z.strictObject({
+                                stars: z.number(),
+                                destruction: z.number(),
+                            }),
+                            z.null().nullable(),
+                        ]),
+                    }),
+                ),
+            ),
+        }),
+    }),
+});
+
+export const getCwlMonitorClanStatus400Schema = z.object({
+    success: z.literal(false),
+    error: z.array(z.unknown()),
+    data: z.unknown(),
+});
+
+export const getCwlMonitorClanStatus404Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const getCwlMonitorClanStatus500Schema = z.strictObject({
+    success: z.literal(false),
+    error: z.union([z.string(), z.record(z.string(), z.unknown())]),
+});
+
+export const getCwlMonitorClanResponseSchema = getCwlMonitorClanStatus200Schema;
+
+export const getCwlMonitorClanErrorSchema = z.union([
+    getCwlMonitorClanStatus400Schema,
+    getCwlMonitorClanStatus404Schema,
+    getCwlMonitorClanStatus500Schema,
+]);
+
+export const getCwlMonitorClanPathSchema = z.object({
+    tag: getCwlMonitorClanPathTagSchema,
+});
+
 export const getCOCPlayerPathTagSchema = z.string().min(1).max(20).regex(/^#/);
 
 export const getCOCPlayerStatus200Schema = z.strictObject({

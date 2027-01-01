@@ -488,15 +488,15 @@ body {
 }
 
 .press {
-    transition-property: transform, color, background-color, border-color, box-shadow;
-    transition-duration: 300ms, 200ms, 200ms, 200ms, 200ms;
-    transition-timing-function: cubic-bezier(0.25, 1.5, 0.5, 3), ease, ease, ease, ease;
+    transition-property: transform, color, background-color, border-color, box-shadow, filter;
+    transition-duration: 300ms, 200ms, 200ms, 200ms, 200ms, 200ms;
+    transition-timing-function: cubic-bezier(0.25, 1.5, 0.5, 3), ease, ease, ease, ease, ease;
 }
 
 .press:active:not(:disabled, [aria-disabled="true"]) {
     transform: scale(0.95);
-    transition-duration: 100ms, 200ms, 200ms, 200ms, 200ms;
-    transition-timing-function: cubic-bezier(0.33, 1, 0.68, 1), ease, ease, ease, ease;
+    transition-duration: 100ms, 200ms, 200ms, 200ms, 200ms, 200ms;
+    transition-timing-function: cubic-bezier(0.33, 1, 0.68, 1), ease, ease, ease, ease, ease;
 }
 
 @media (prefers-reduced-motion: reduce) {

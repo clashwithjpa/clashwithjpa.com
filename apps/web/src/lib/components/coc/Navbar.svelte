@@ -116,7 +116,7 @@
     </a>
 
     <div class="hidden md:absolute md:left-1/2 md:block md:-translate-x-1/2">
-        <CocTabs label="Site" options={navOptions} value={activeHref} />
+        <CocTabs label="Site" options={navOptions} value={activeHref} class="*:px-2 lg:*:px-3" />
     </div>
 
     <div class="md:hidden">

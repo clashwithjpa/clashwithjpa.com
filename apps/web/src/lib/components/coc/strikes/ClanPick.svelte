@@ -7,10 +7,7 @@
     let { clan, href }: { clan: StrikeClan; href: string } = $props();
 </script>
 
-<a
-    {href}
-    class="press group flex min-w-0 items-center gap-3 rounded-2xl p-3 font-coc coc-plank transition-[filter] duration-200 hover:brightness-115 focus-visible:brightness-115"
->
+<a {href} class="press group flex min-w-0 items-center gap-3 rounded-2xl p-3 font-coc coc-plank hover:brightness-115 focus-visible:brightness-115">
     <ClanBadge src={clan.badge} class="size-14" />
     <span class="flex min-w-0 flex-1 flex-col gap-1.5">
         <span class="truncate text-lg leading-tight font-black text-white text-outline">{clan.name ?? clan.code}</span>

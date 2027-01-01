@@ -146,6 +146,10 @@ import type {
     GetCwlApplicationsResponses,
     GetCwlClanRosterOptions,
     GetCwlClanRosterResponses,
+    GetCwlMonitorClanOptions,
+    GetCwlMonitorClanResponses,
+    GetCwlMonitorOptions,
+    GetCwlMonitorResponses,
     GetCwlPingChannelsOptions,
     GetCwlPingChannelsResponses,
     GetCwlPingSettingsOptions,
@@ -414,6 +418,44 @@ export function getClanStrikes<ThrowOnError extends boolean = false>(
         apiClient<GetClanStrikesResponses, ThrowOnError>({
             method: "GET",
             url: "/coc/strikes/{tag}",
+            ...config,
+            throwOnError: resolveThrowOnError(config.throwOnError, false),
+        }),
+    );
+}
+
+/**
+ * `GET /coc/cwl`
+ * @description Every clan playing CWL for us this month, with its league war for each day and its place in the group. `day` is the one being fought or prepared, counted from 1.
+ */
+export function getCwlMonitor<ThrowOnError extends boolean = false>(
+    options: Options<GetCwlMonitorOptions, ThrowOnError> = {},
+): Unwrappable<RequestResult<GetCwlMonitorResponses, ThrowOnError>> {
+    const { client: apiClient = client, ...config } = options;
+
+    return withUnwrap<RequestResult<GetCwlMonitorResponses, ThrowOnError>>(
+        apiClient<GetCwlMonitorResponses, ThrowOnError>({
+            method: "GET",
+            url: "/coc/cwl",
+            ...config,
+            throwOnError: resolveThrowOnError(config.throwOnError, false),
+        }),
+    );
+}
+
+/**
+ * `GET /coc/cwl/{tag}`
+ * @description One clan's CWL, with the group's standings and its own line-up for each day.
+ */
+export function getCwlMonitorClan<ThrowOnError extends boolean = false>(
+    options: Options<GetCwlMonitorClanOptions, ThrowOnError>,
+): Unwrappable<RequestResult<GetCwlMonitorClanResponses, ThrowOnError>> {
+    const { client: apiClient = client, ...config } = options;
+
+    return withUnwrap<RequestResult<GetCwlMonitorClanResponses, ThrowOnError>>(
+        apiClient<GetCwlMonitorClanResponses, ThrowOnError>({
+            method: "GET",
+            url: "/coc/cwl/{tag}",
             ...config,
             throwOnError: resolveThrowOnError(config.throwOnError, false),
         }),

@@ -611,6 +611,205 @@ export type GetClanStrikesResponses = {
  */
 export type GetClanStrikesResponse = GetClanStrikesStatus200;
 
+export type GetCwlMonitorStatus200 = {
+    success: true;
+    data: {
+        season: string | null;
+        checkedAt: string;
+        clans: {
+            tag: string;
+            name: string;
+            badge: string | null;
+            league: string;
+            status: "inWar" | "preparation" | "waiting" | "ended" | "idle" | "unknown";
+            day: number | null;
+            days: ({
+                state: string;
+                startTime: string;
+                endTime: string;
+                size: number;
+                clan: {
+                    tag: string;
+                    name: string;
+                    badge: string;
+                    stars: number;
+                    destruction: number;
+                    attacks: number;
+                    townHalls: {
+                        level: number;
+                        count: number;
+                    }[];
+                };
+                opponent: {
+                    tag: string;
+                    name: string;
+                    badge: string;
+                    stars: number;
+                    destruction: number;
+                    attacks: number;
+                    townHalls: {
+                        level: number;
+                        count: number;
+                    }[];
+                };
+                result: ("win" | "lose" | "tie") | null;
+            } | null)[];
+            place: number | null;
+            stars: number;
+            zone: ("up" | "down") | null;
+            groupSize: number;
+        }[];
+    };
+};
+
+export type GetCwlMonitorStatus500 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type GetCwlMonitorOptions = {
+    body?: never;
+    path?: never;
+    query?: never;
+    headers?: never;
+};
+
+export type GetCwlMonitorResponses = {
+    "200": GetCwlMonitorStatus200;
+    "500": GetCwlMonitorStatus500;
+};
+
+/**
+ * @description Union of all possible responses
+ */
+export type GetCwlMonitorResponse = GetCwlMonitorStatus200;
+
+export type GetCwlMonitorClanPath = {
+    /**
+     * @minLength 1
+     * @maxLength 20
+     * @pattern ^#
+     */
+    tag: string;
+};
+
+export type GetCwlMonitorClanStatus200 = {
+    success: true;
+    data: {
+        season: string | null;
+        checkedAt: string;
+        clan: {
+            tag: string;
+            name: string;
+            badge: string | null;
+            league: string;
+            status: "inWar" | "preparation" | "waiting" | "ended" | "idle" | "unknown";
+            day: number | null;
+            days: ({
+                state: string;
+                startTime: string;
+                endTime: string;
+                size: number;
+                clan: {
+                    tag: string;
+                    name: string;
+                    badge: string;
+                    stars: number;
+                    destruction: number;
+                    attacks: number;
+                    townHalls: {
+                        level: number;
+                        count: number;
+                    }[];
+                };
+                opponent: {
+                    tag: string;
+                    name: string;
+                    badge: string;
+                    stars: number;
+                    destruction: number;
+                    attacks: number;
+                    townHalls: {
+                        level: number;
+                        count: number;
+                    }[];
+                };
+                result: ("win" | "lose" | "tie") | null;
+            } | null)[];
+            place: number | null;
+            stars: number;
+            zone: ("up" | "down") | null;
+            groupSize: number;
+            standings: {
+                tag: string;
+                name: string;
+                badge: string;
+                place: number | null;
+                stars: number;
+                destruction: number;
+                zone: ("up" | "down") | null;
+            }[];
+            lineups: {
+                tag: string;
+                name: string;
+                townHall: number;
+                position: number;
+                attack: {
+                    stars: number;
+                    destruction: number;
+                } | null;
+            }[][];
+        };
+    };
+};
+
+export type GetCwlMonitorClanStatus400 = {
+    success: false;
+    error: unknown[];
+    data: unknown;
+};
+
+export type GetCwlMonitorClanStatus404 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type GetCwlMonitorClanStatus500 = {
+    success: false;
+    error:
+        | string
+        | {
+              [key: string]: unknown;
+          };
+};
+
+export type GetCwlMonitorClanOptions = {
+    body?: never;
+    path: GetCwlMonitorClanPath;
+    query?: never;
+    headers?: never;
+};
+
+export type GetCwlMonitorClanResponses = {
+    "200": GetCwlMonitorClanStatus200;
+    "400": GetCwlMonitorClanStatus400;
+    "404": GetCwlMonitorClanStatus404;
+    "500": GetCwlMonitorClanStatus500;
+};
+
+/**
+ * @description Union of all possible responses
+ */
+export type GetCwlMonitorClanResponse = GetCwlMonitorClanStatus200;
+
 export type GetCOCPlayerPath = {
     /**
      * @minLength 1
