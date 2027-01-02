@@ -26,6 +26,6 @@
         "typescript": "catalog:"
     },
     "peerDependencies": {
-        "better-auth": "^1.7.30"
+        "better-auth": "^1.7.32"
     }
 }
